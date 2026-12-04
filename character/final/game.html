@@ -244,6 +244,7 @@ class Game extends Phaser.Scene {
     this.heroHP--; this.invulnUntil = this.time.now + HERO_INVULN;
     this.sleeping = false; this.crouchUntil = 0;
     h.body.setVelocity(dir * 260, -220);
+    this.impact(h, (h.x + this.boss.x) / 2, h.y - 70, 0xff5a4a, 0.012);
     this.tweens.add({ targets: h, alpha: 0.35, duration: 90, yoyo: true, repeat: 4, onComplete: () => h.setAlpha(1) });
     if (this.heroHP <= 0) {
       this.heroKO = true; this.busy = null; this.down = true; this.restSince = this.time.now;
@@ -257,7 +258,7 @@ class Game extends Phaser.Scene {
     const b = this.boss, h = this.hero, dx = b.x - h.x;
     if (this.bossMode === "dead" || Math.abs(dx) > HERO_REACH || (dx > 0) === h.flipX) return; // out of reach or facing away
     b.hp--;
-    b.setTint(0xff9a8a); this.time.delayedCall(140, () => b.clearTint());
+    this.impact(b, h.x + Math.sign(dx) * 70, h.y - 60, 0xffe066, b.hp <= 0 ? 0.014 : 0.006);
     if (b.hp <= 0) {
       this.bossMode = "dead"; b.body.setVelocityX(0); b.setFlipX(dx > 0).play("boss_faint");
       this.banner.setText("Boss kalah!");
@@ -266,6 +267,24 @@ class Game extends Phaser.Scene {
       b.body.setVelocityX(Math.sign(dx) * 160);
     }
     this.drawHud();
+  }
+
+  // hit feedback: white flash then red tint on the target, camera shake, short hit-stop, spark burst at the contact point
+  impact(target, x, y, color, shake) {
+    target.setTintFill(0xffffff);
+    this.time.delayedCall(60, () => target.setTint(0xff7a6a));
+    this.time.delayedCall(200, () => target.clearTint());
+    this.cameras.main.shake(140, shake);
+    this.physics.world.pause(); this.anims.pauseAll();
+    this.time.delayedCall(70, () => { this.physics.world.resume(); this.anims.resumeAll(); });
+    const ring = this.add.circle(x, y, 10).setStrokeStyle(4, color).setDepth(20);
+    this.tweens.add({ targets: ring, scale: 4, alpha: 0, duration: 220, onComplete: () => ring.destroy() });
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2 + Math.random() * 0.5, d = 40 + Math.random() * 30;
+      const p = this.add.circle(x, y, 4, color).setDepth(20);
+      this.tweens.add({ targets: p, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, scale: 0.2, alpha: 0,
+                        duration: 260, ease: "Quad.easeOut", onComplete: () => p.destroy() });
+    }
   }
 
   drawHud() {

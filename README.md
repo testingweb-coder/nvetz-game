@@ -4,7 +4,7 @@ Sprite pipeline and keyboard test game for **hero-teal**, a side-view cat charac
 
 ## Play the test game
 
-**Quickest:** double-click `character/final/game-standalone.html`. Phaser and the atlas are embedded in it, so it runs with no server and can be shared as a single file (~3.8 MB).
+**Quickest:** double-click `character/final/game-standalone.html`. Phaser and the atlas are embedded in it, so it runs with no server and can be shared as a single file (~8.5 MB).
 
 **From the source files:** `game.html` loads the atlas with `fetch`, so it needs a local web server (opening it directly will not work):
 
@@ -24,6 +24,18 @@ Then open http://localhost:8765/game.html.
 | `H` | hurt |
 | `K` | faint; any key gets back up (faint plays backwards) |
 | no input for 10 s | sleep; any key wakes up (`faint_2` → `faint_0`) |
+
+## Boss fight
+
+A bulldog boss waits at the station (right end of the world).
+
+- When the cat comes within 520 px, the boss roars, then chases and bites.
+- The cat has 5 HP and the boss has 6. `X` hits when the cat faces the boss and is close.
+- A boss bite misses if the cat is in the air (jump over it).
+- At 0 HP the cat faints ("Kalah!"). Any key gets it up, refills HP and resets the boss.
+- At 0 HP the boss faints ("Boss kalah!").
+
+Tuning constants (`BOSS_HP`, `HERO_HP`, `BOSS_WAKE`, `BOSS_SPEED`, `BOSS_REACH`, `HERO_REACH`, `BOSS_COOLDOWN`) are at the top of `game.html`.
 
 ## Animations
 
@@ -52,6 +64,9 @@ character/
   run1/                     idle, attack, jump, wave (first run)
   run2/                     walk, run
   run3/                     all 9 states, side view (source of the final atlas)
+  Boss/                     boss source art (bulldog)
+  request-boss.json         boss sprite request (idle, walk, roar, attack, hurt, faint)
+  boss-run1/                boss sprite-gen run (source of final/boss.png)
   backup-attack-v1/         older attack frames
   gif/                      preview GIFs (output of make_gifs.py)
   final/
@@ -60,12 +75,15 @@ character/
     hero-teal-phaser.json   Phaser atlas JSON, animations in meta.animations
     game.html               keyboard test game (Phaser 3)
     game-standalone.html    same game, Phaser + atlas + background inlined (generated, do not edit)
+    boss.png                boss atlas, 6 states × 4 frames, 384×288 cells (feet at y = 261)
+    boss-phaser.json        boss Phaser atlas JSON, animations in meta.animations
     world.jpeg              game background: 4 scenes stitched (riverside, market, park, station)
     phaser-test.html        Phaser animation viewer
     test.html               plain canvas atlas viewer
     old/                    previous atlas built from run1 + run2
   build_final.py            builds final/ from run3 (fringe clean-up, fur colour, head size, sharpness)
-  build_standalone.py       builds final/game-standalone.html from game.html (run by build_final.py)
+  build_boss.py             builds final/boss.png from boss-run1 (evens out row sizes; runs build_standalone)
+  build_standalone.py       builds final/game-standalone.html from game.html (run by build_final.py and build_boss.py)
   make_gifs.py              preview GIFs per state from the final atlas
 ```
 
@@ -76,6 +94,7 @@ Both scripts need Python with `numpy` and `Pillow`:
 ```powershell
 cd character
 python build_final.py
+python build_boss.py
 python make_gifs.py
 ```
 

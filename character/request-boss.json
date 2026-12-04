@@ -1,0 +1,40 @@
+{
+  "states": {
+    "side_idle": {
+      "frames": 4,
+      "fps": 4,
+      "loop": true,
+      "action": "strict 90-degree side profile like a side-scrolling game sprite, NOT the three-quarter view of the base image: the whole body seen from the side, head in profile facing right with only one eye visible, nose pointing right, the spiked collar seen from the side, the curled tail at the left end, the two near legs in front of the two far legs. Standing on all four legs in a wide, heavy stance, glaring ahead; slow heavy breathing: chest and shoulders rise and fall slightly, jowls move a little, one blink; paws stay planted"
+    },
+    "side_walk": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true,
+      "action": "slow heavy four-legged walk cycle in place, legs alternate clearly (diagonal pairs), shoulders roll with each step, body stays low and level, head forward, angry glare; body full size like idle"
+    },
+    "side_roar": {
+      "frames": 4,
+      "fps": 6,
+      "loop": false,
+      "action": "intimidating bark: frame 1 lowers head and draws back, lips curling; frame 2 head thrust forward and up, mouth wide open barking, all teeth showing; frame 3 still barking, mouth wide, jowls shaking; frame 4 mouth closing back to an angry snarl. All four paws stay planted. Anger shows through brows, eyes, mouth and pose. No sound lines, no spit, no detached effects"
+    },
+    "side_attack": {
+      "frames": 4,
+      "fps": 8,
+      "loop": false,
+      "action": "compact bite attack, every frame no wider than the idle pose plus a short step: frame 1 crouch low, weight on the hind legs, snarling; frame 2 short lunge forward, front paws reaching, jaws wide open; frame 3 jaws snapping shut in front of the face, head thrust forward; frame 4 back to the standing stance, still snarling. Ears and collar stay the same. No motion lines, no detached effects"
+    },
+    "side_hurt": {
+      "frames": 4,
+      "fps": 8,
+      "loop": false,
+      "action": "hit reaction: frame 1 flinch backward, eyes squeezed shut, head pulled back; frame 2 recoil further back, body leaning away, mouth open in a yelp; frame 3 shaking it off, one eye opening, angry again; frame 4 back to the standing stance, furious glare. All four paws stay on the ground. No stars, no sweat drops, no detached effects"
+    },
+    "side_faint": {
+      "frames": 4,
+      "fps": 6,
+      "loop": false,
+      "action": "defeat: frame 1 dizzy wobble, eyes half closed, mouth slack; frame 2 legs buckle, heavy body sinking low; frame 3 tipping over onto its side; frame 4 lying flat on its side on the ground, eyes closed, tongue slightly out, tail limp. Lying down is allowed in this state (it is still a four-legged dog, never standing on hind legs). No stars, no swirls, no detached effects"
+    }
+  }
+}

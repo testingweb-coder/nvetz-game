@@ -1,0 +1,209 @@
+{
+  "ok": true,
+  "engine": "component-row",
+  "kind": "sprite-gen-inspect-report",
+  "run_dir": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1",
+  "states": [
+    "side_idle",
+    "side_walk",
+    "side_roar",
+    "side_attack",
+    "side_hurt",
+    "side_faint"
+  ],
+  "thresholds": {
+    "histogram_min": 0.0,
+    "dhash_min": 0.55,
+    "motion_min": 0.01
+  },
+  "rows": [
+    {
+      "state": "side_idle",
+      "source": "frames",
+      "expected_frames": 4,
+      "found_frames": 4,
+      "natural_pose_count": 4,
+      "frame_files": [
+        "frames/side/idle/frame-0.png",
+        "frames/side/idle/frame-1.png",
+        "frames/side/idle/frame-2.png",
+        "frames/side/idle/frame-3.png"
+      ],
+      "metrics": {
+        "histogram_intersection": {
+          "min": 0.9723839764188195,
+          "mean": 0.978970724728326
+        },
+        "dhash_similarity": {
+          "min": 0.90625,
+          "mean": 0.9427083333333334
+        },
+        "motion_presence": 0.04559389999489379,
+        "centroid_sigma": {
+          "x": 0.4691945832586433,
+          "y": 3.7653861979758596
+        }
+      },
+      "ok": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "state": "side_walk",
+      "source": "frames",
+      "expected_frames": 4,
+      "found_frames": 4,
+      "natural_pose_count": 4,
+      "frame_files": [
+        "frames/side/walk/frame-0.png",
+        "frames/side/walk/frame-1.png",
+        "frames/side/walk/frame-2.png",
+        "frames/side/walk/frame-3.png"
+      ],
+      "metrics": {
+        "histogram_intersection": {
+          "min": 0.9586431904365116,
+          "mean": 0.968357885827596
+        },
+        "dhash_similarity": {
+          "min": 0.859375,
+          "mean": 0.90625
+        },
+        "motion_presence": 0.05988649854473039,
+        "centroid_sigma": {
+          "x": 2.1888024063101157,
+          "y": 0.9502749758285699
+        }
+      },
+      "ok": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "state": "side_roar",
+      "source": "frames",
+      "expected_frames": 4,
+      "found_frames": 4,
+      "natural_pose_count": 4,
+      "frame_files": [
+        "frames/side/roar/frame-0.png",
+        "frames/side/roar/frame-1.png",
+        "frames/side/roar/frame-2.png",
+        "frames/side/roar/frame-3.png"
+      ],
+      "metrics": {
+        "histogram_intersection": {
+          "min": 0.9416916550382978,
+          "mean": 0.9655609842439656
+        },
+        "dhash_similarity": {
+          "min": 0.90625,
+          "mean": 0.953125
+        },
+        "motion_presence": 0.05134500740400327,
+        "centroid_sigma": {
+          "x": 1.038829870700584,
+          "y": 6.54876572300326
+        }
+      },
+      "ok": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "state": "side_attack",
+      "source": "frames",
+      "expected_frames": 4,
+      "found_frames": 4,
+      "natural_pose_count": 4,
+      "frame_files": [
+        "frames/side/attack/frame-0.png",
+        "frames/side/attack/frame-1.png",
+        "frames/side/attack/frame-2.png",
+        "frames/side/attack/frame-3.png"
+      ],
+      "metrics": {
+        "histogram_intersection": {
+          "min": 0.9402841449207178,
+          "mean": 0.9484338221591525
+        },
+        "dhash_similarity": {
+          "min": 0.75,
+          "mean": 0.8307291666666666
+        },
+        "motion_presence": 0.09410591873468138,
+        "centroid_sigma": {
+          "x": 13.543969432069892,
+          "y": 6.920400782877777
+        }
+      },
+      "ok": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "state": "side_hurt",
+      "source": "frames",
+      "expected_frames": 4,
+      "found_frames": 4,
+      "natural_pose_count": 4,
+      "frame_files": [
+        "frames/side/hurt/frame-0.png",
+        "frames/side/hurt/frame-1.png",
+        "frames/side/hurt/frame-2.png",
+        "frames/side/hurt/frame-3.png"
+      ],
+      "metrics": {
+        "histogram_intersection": {
+          "min": 0.9356023215814906,
+          "mean": 0.9550037960685831
+        },
+        "dhash_similarity": {
+          "min": 0.828125,
+          "mean": 0.8802083333333334
+        },
+        "motion_presence": 0.08251075495302287,
+        "centroid_sigma": {
+          "x": 7.655110845477244,
+          "y": 2.87092124277831
+        }
+      },
+      "ok": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "state": "side_faint",
+      "source": "frames",
+      "expected_frames": 4,
+      "found_frames": 4,
+      "natural_pose_count": 4,
+      "frame_files": [
+        "frames/side/faint/frame-0.png",
+        "frames/side/faint/frame-1.png",
+        "frames/side/faint/frame-2.png",
+        "frames/side/faint/frame-3.png"
+      ],
+      "metrics": {
+        "histogram_intersection": {
+          "min": 0.9101932335526948,
+          "mean": 0.9411495470724175
+        },
+        "dhash_similarity": {
+          "min": 0.765625,
+          "mean": 0.8333333333333334
+        },
+        "motion_presence": 0.08941243489583334,
+        "centroid_sigma": {
+          "x": 5.5497614678659435,
+          "y": 14.28506674333768
+        }
+      },
+      "ok": true,
+      "errors": [],
+      "warnings": []
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

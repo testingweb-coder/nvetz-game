@@ -1,0 +1,86 @@
+{
+  "kind": "sprite-gen-gen-set-report",
+  "run_dir": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1",
+  "states": [
+    "side_walk",
+    "side_roar",
+    "side_attack",
+    "side_hurt",
+    "side_faint"
+  ],
+  "ok": 5,
+  "failed": [],
+  "not_started": [],
+  "items": [
+    {
+      "state": "side_walk",
+      "out": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1\\raw\\side\\walk.png",
+      "report": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1\\reports\\gen-set\\side_walk.json",
+      "refs": [
+        "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1\\references\\anchors\\side-anchor-x8.png",
+        "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1\\references\\layout-guides\\side\\walk.png"
+      ],
+      "provider": "codex",
+      "provider_resolved_from": "explicit",
+      "auth_source": "codex-login",
+      "elapsed_seconds": 53.6,
+      "ok": true
+    },
+    {
+      "state": "side_roar",
+      "out": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1\\raw\\side\\roar.png",
+      "report": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1\\reports\\gen-set\\side_roar.json",
+      "refs": [
+        "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1\\references\\anchors\\side-anchor-x8.png",
+        "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1\\references\\layout-guides\\side\\roar.png"
+      ],
+      "provider": "codex",
+      "provider_resolved_from": "explicit",
+      "auth_source": "codex-login",
+      "elapsed_seconds": 57.8,
+      "ok": true
+    },
+    {
+      "state": "side_attack",
+      "out": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1\\raw\\side\\attack.png",
+      "report": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1\\reports\\gen-set\\side_attack.json",
+      "refs": [
+        "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1\\references\\anchors\\side-anchor-x8.png",
+        "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1\\references\\layout-guides\\side\\attack.png"
+      ],
+      "provider": "codex",
+      "provider_resolved_from": "explicit",
+      "auth_source": "codex-login",
+      "elapsed_seconds": 59.6,
+      "ok": true
+    },
+    {
+      "state": "side_hurt",
+      "out": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1\\raw\\side\\hurt.png",
+      "report": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1\\reports\\gen-set\\side_hurt.json",
+      "refs": [
+        "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1\\references\\anchors\\side-anchor-x8.png",
+        "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1\\references\\layout-guides\\side\\hurt.png"
+      ],
+      "provider": "codex",
+      "provider_resolved_from": "explicit",
+      "auth_source": "codex-login",
+      "elapsed_seconds": 53.6,
+      "ok": true
+    },
+    {
+      "state": "side_faint",
+      "out": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1\\raw\\side\\faint.png",
+      "report": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1\\reports\\gen-set\\side_faint.json",
+      "refs": [
+        "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1\\references\\anchors\\side-anchor-x8.png",
+        "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1\\references\\layout-guides\\side\\faint.png"
+      ],
+      "provider": "codex",
+      "provider_resolved_from": "explicit",
+      "auth_source": "codex-login",
+      "elapsed_seconds": 56.9,
+      "ok": true
+    }
+  ]
+}

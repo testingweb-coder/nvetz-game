@@ -20,7 +20,10 @@ def main():
 
     # "</" escaped so no string in the JSON can end the <script> element
     bg = base64.b64encode((FIN / "world.jpeg").read_bytes()).decode("ascii")
-    src = json.dumps({"png": "data:image/png;base64," + png, "json": atlas, "bg": "data:image/jpeg;base64," + bg},
+    boss_png = base64.b64encode((FIN / "boss.png").read_bytes()).decode("ascii")
+    boss_json = json.loads((FIN / "boss-phaser.json").read_text(encoding="utf-8"))
+    src = json.dumps({"png": "data:image/png;base64," + png, "json": atlas, "bg": "data:image/jpeg;base64," + bg,
+                      "bossPng": "data:image/png;base64," + boss_png, "bossJson": boss_json},
                      separators=(",", ":")).replace("</", "<\\/")
     inline = f"<script>{phaser}</script>\n<script>window.HERO_SRC = {src};</script>"
     out = FIN / "game-standalone.html"

@@ -1,0 +1,453 @@
+{
+  "ok": true,
+  "engine": "component-row",
+  "engine_revision": "1296f035910b",
+  "extract_args": {},
+  "run_dir": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss-run1",
+  "cell": {
+    "shape": "rect",
+    "width": 384,
+    "height": 288,
+    "safe_margin_x": 36,
+    "safe_margin_y": 27
+  },
+  "chroma_key": {
+    "name": "green",
+    "hex": "#00FF00",
+    "rgb": [
+      0,
+      255,
+      0
+    ],
+    "selection": "auto",
+    "score": 217.75,
+    "min_subject_distance": 212.16,
+    "background": {
+      "mode": "flat",
+      "hex": "#FEFEFE",
+      "rgb": [
+        254,
+        254,
+        254
+      ],
+      "opaque_border_fraction": 1.0,
+      "border_coverage": 1.0,
+      "enclosed_background_pixels": 1887,
+      "enclosed_material_pixels": 1166,
+      "subject_pixels": 22216
+    },
+    "candidates": [
+      {
+        "name": "magenta",
+        "hex": "#FF00FF",
+        "score": 197.01,
+        "min_subject_distance": 177.15,
+        "clears_erase_radius": true
+      },
+      {
+        "name": "green",
+        "hex": "#00FF00",
+        "score": 217.75,
+        "min_subject_distance": 212.16,
+        "clears_erase_radius": true
+      },
+      {
+        "name": "cyan",
+        "hex": "#00FFFF",
+        "score": 211.23,
+        "min_subject_distance": 207.63,
+        "clears_erase_radius": true
+      },
+      {
+        "name": "blue",
+        "hex": "#004DFF",
+        "score": 178.73,
+        "min_subject_distance": 174.06,
+        "clears_erase_radius": true
+      }
+    ],
+    "selection_reason": "highest 1st-percentile subject distance among the 4 candidate(s) clearing the 96 erase radius"
+  },
+  "rows": [
+    {
+      "state": "side_idle",
+      "frames": 4,
+      "method": "components",
+      "files": [
+        "frames/side/idle/frame-0.png",
+        "frames/side/idle/frame-1.png",
+        "frames/side/idle/frame-2.png",
+        "frames/side/idle/frame-3.png"
+      ],
+      "frame_records": [
+        {
+          "index": 0,
+          "nontransparent_pixels": 40731,
+          "bbox": [
+            74,
+            42,
+            345,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        },
+        {
+          "index": 1,
+          "nontransparent_pixels": 42954,
+          "bbox": [
+            75,
+            28,
+            347,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        },
+        {
+          "index": 2,
+          "nontransparent_pixels": 43044,
+          "bbox": [
+            75,
+            27,
+            346,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        },
+        {
+          "index": 3,
+          "nontransparent_pixels": 40491,
+          "bbox": [
+            74,
+            45,
+            346,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        }
+      ],
+      "ok": true,
+      "engine_revision": "1296f035910b"
+    },
+    {
+      "state": "side_walk",
+      "frames": 4,
+      "method": "components",
+      "files": [
+        "frames/side/walk/frame-0.png",
+        "frames/side/walk/frame-1.png",
+        "frames/side/walk/frame-2.png",
+        "frames/side/walk/frame-3.png"
+      ],
+      "frame_records": [
+        {
+          "index": 0,
+          "nontransparent_pixels": 38508,
+          "bbox": [
+            75,
+            59,
+            346,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        },
+        {
+          "index": 1,
+          "nontransparent_pixels": 37487,
+          "bbox": [
+            80,
+            60,
+            342,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        },
+        {
+          "index": 2,
+          "nontransparent_pixels": 36851,
+          "bbox": [
+            78,
+            61,
+            348,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        },
+        {
+          "index": 3,
+          "nontransparent_pixels": 35565,
+          "bbox": [
+            81,
+            60,
+            338,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        }
+      ],
+      "ok": true,
+      "engine_revision": "1296f035910b"
+    },
+    {
+      "state": "side_roar",
+      "frames": 4,
+      "method": "components",
+      "files": [
+        "frames/side/roar/frame-0.png",
+        "frames/side/roar/frame-1.png",
+        "frames/side/roar/frame-2.png",
+        "frames/side/roar/frame-3.png"
+      ],
+      "frame_records": [
+        {
+          "index": 0,
+          "nontransparent_pixels": 39955,
+          "bbox": [
+            68,
+            70,
+            341,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        },
+        {
+          "index": 1,
+          "nontransparent_pixels": 42685,
+          "bbox": [
+            69,
+            31,
+            332,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        },
+        {
+          "index": 2,
+          "nontransparent_pixels": 43668,
+          "bbox": [
+            70,
+            27,
+            336,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        },
+        {
+          "index": 3,
+          "nontransparent_pixels": 42148,
+          "bbox": [
+            69,
+            36,
+            335,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        }
+      ],
+      "ok": true,
+      "engine_revision": "1296f035910b"
+    },
+    {
+      "state": "side_attack",
+      "frames": 4,
+      "method": "components",
+      "files": [
+        "frames/side/attack/frame-0.png",
+        "frames/side/attack/frame-1.png",
+        "frames/side/attack/frame-2.png",
+        "frames/side/attack/frame-3.png"
+      ],
+      "frame_records": [
+        {
+          "index": 0,
+          "nontransparent_pixels": 25127,
+          "bbox": [
+            83,
+            114,
+            307,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        },
+        {
+          "index": 1,
+          "nontransparent_pixels": 26931,
+          "bbox": [
+            115,
+            81,
+            348,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        },
+        {
+          "index": 2,
+          "nontransparent_pixels": 27651,
+          "bbox": [
+            83,
+            90,
+            315,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        },
+        {
+          "index": 3,
+          "nontransparent_pixels": 29231,
+          "bbox": [
+            89,
+            78,
+            317,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        }
+      ],
+      "ok": true,
+      "engine_revision": "1296f035910b"
+    },
+    {
+      "state": "side_hurt",
+      "frames": 4,
+      "method": "components",
+      "files": [
+        "frames/side/hurt/frame-0.png",
+        "frames/side/hurt/frame-1.png",
+        "frames/side/hurt/frame-2.png",
+        "frames/side/hurt/frame-3.png"
+      ],
+      "frame_records": [
+        {
+          "index": 0,
+          "nontransparent_pixels": 38580,
+          "bbox": [
+            72,
+            39,
+            308,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        },
+        {
+          "index": 1,
+          "nontransparent_pixels": 39157,
+          "bbox": [
+            62,
+            27,
+            307,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        },
+        {
+          "index": 2,
+          "nontransparent_pixels": 38816,
+          "bbox": [
+            76,
+            39,
+            315,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        },
+        {
+          "index": 3,
+          "nontransparent_pixels": 37699,
+          "bbox": [
+            82,
+            51,
+            328,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        }
+      ],
+      "ok": true,
+      "engine_revision": "1296f035910b"
+    },
+    {
+      "state": "side_faint",
+      "frames": 4,
+      "method": "components",
+      "files": [
+        "frames/side/faint/frame-0.png",
+        "frames/side/faint/frame-1.png",
+        "frames/side/faint/frame-2.png",
+        "frames/side/faint/frame-3.png"
+      ],
+      "frame_records": [
+        {
+          "index": 0,
+          "nontransparent_pixels": 35860,
+          "bbox": [
+            86,
+            55,
+            337,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        },
+        {
+          "index": 1,
+          "nontransparent_pixels": 31858,
+          "bbox": [
+            80,
+            87,
+            326,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        },
+        {
+          "index": 2,
+          "nontransparent_pixels": 29750,
+          "bbox": [
+            82,
+            102,
+            348,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        },
+        {
+          "index": 3,
+          "nontransparent_pixels": 26447,
+          "bbox": [
+            63,
+            130,
+            333,
+            261
+          ],
+          "edge_pixels": 0,
+          "chroma_adjacent_pixels": 0
+        }
+      ],
+      "ok": true,
+      "engine_revision": "1296f035910b"
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

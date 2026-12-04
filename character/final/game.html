@@ -17,7 +17,7 @@
 </head>
 <body>
 <h1>hero-teal · keyboard test</h1>
-<div id="keys"><kbd>←</kbd> <kbd>→</kbd> walk &nbsp; <kbd>Shift</kbd> + arrow run &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>X</kbd> attack &nbsp; <kbd>Z</kbd> wave &nbsp; <kbd>H</kbd> hurt &nbsp; <kbd>K</kbd> faint &nbsp; idle 10 s → sleep</div>
+<div id="keys"><kbd>←</kbd> <kbd>→</kbd> walk &nbsp; <kbd>Shift</kbd> + arrow run &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>X</kbd> attack &nbsp; <kbd>Z</kbd> wave &nbsp; <kbd>H</kbd> hurt &nbsp; <kbd>K</kbd> faint &nbsp; idle 10 s → sleep &nbsp; · &nbsp; boss menunggu di stesen (hujung kanan)</div>
 <div id="game"></div>
 <script>
 // world.jpeg: four street scenes stitched into one strip (background/stitch.py); the world is as wide as the strip
@@ -30,6 +30,15 @@ const WALK = 120, RUN = 260, JUMP_V = 560, GRAVITY = 1500;
 const SLEEP_AFTER = 10000; // ms of no input before the cat curls up
 const CROUCH = 90;        // ms on jump_0 before take-off: long enough to see, short enough not to feel laggy
 
+// boss: bulldog waiting at the station (atlas from build_boss.py, cells 384x288, drawn facing right)
+const BOSS_SCALE = 0.75, BOSS_FEET = 261; // feet line in the 288 cell
+const BOSS_HP = 6, HERO_HP = 5;
+const BOSS_WAKE = 520;    // hero this close (px between centres): the boss roars and starts the fight
+const BOSS_SPEED = 75;
+const BOSS_REACH = 175;   // centre distance at which the boss bites, and its bite lands
+const HERO_REACH = 165;   // centre distance at which the cat's swipe lands
+const BOSS_COOLDOWN = 1100, HERO_INVULN = 900; // ms
+
 class Game extends Phaser.Scene {
   constructor() { super("game"); }
 
@@ -37,13 +46,19 @@ class Game extends Phaser.Scene {
     if (window.HERO_SRC) return; // standalone build: atlas and background are embedded, added in create()
     const v = Date.now(); // cache-buster: always load the latest atlas
     this.load.atlas("hero", "hero-teal.png?v=" + v, "hero-teal-phaser.json?v=" + v);
+    this.load.atlas("boss", "boss.png?v=" + v, "boss-phaser.json?v=" + v);
     this.load.image("bg", "world.jpeg?v=" + v);
   }
 
   create() {
     if (window.HERO_SRC) {
       this.textures.addAtlas("hero", HERO_SRC.img, HERO_SRC.json);
+      this.textures.addAtlas("boss", HERO_SRC.bossImg, HERO_SRC.bossJson);
       this.textures.addImage("bg", HERO_SRC.bgImg);
+    }
+    // boss animations are prefixed "boss_" so they never clash with the cat's
+    for (const [key, a] of Object.entries(this.textures.get("boss").customData.meta.animations)) {
+      this.anims.create({ key: "boss_" + key, frames: a.frames.map(frame => ({ key: "boss", frame })), frameRate: a.fps, repeat: a.loop ? -1 : 0 });
     }
     // animation table comes from the atlas JSON meta (written by build_final.py)
     const anims = this.textures.get("hero").customData.meta.animations;
@@ -66,6 +81,7 @@ class Game extends Phaser.Scene {
     this.physics.world.setBounds(40, 0, WORLD - 80, H); // 40px in from each edge: the lying faint pose is wider than the body and would be cut off by the screen edge
 
     this.cameras.main.setBounds(0, 0, WORLD, H).startFollow(this.hero, true, 0.12, 0.12);
+    this.createBoss(floor);
 
     this.keys = this.input.keyboard.addKeys("LEFT,RIGHT,UP,SHIFT,SPACE,X,Z,A,D,W,H,K");
     this.input.keyboard.addCapture("LEFT,RIGHT,UP,DOWN,SPACE"); // keep the page from scrolling
@@ -74,6 +90,8 @@ class Game extends Phaser.Scene {
     this.sleeping = false;
     this.lastInput = 0;
     this.hero.on("animationcomplete", a => { if (a.key === this.busy) this.busy = null; });
+    // the cat's swipe lands on attack_2 (paw swiped across the chest)
+    this.hero.on("animationupdate", (a, f) => { if (a.key === "attack" && f.textureFrame === "attack_2") this.heroStrike(); });
     this.input.keyboard.on("keydown", () => { this.lastInput = this.time.now; });
     this.hero.play("idle");
     window.gameScene = this; // for console inspection while testing
@@ -91,13 +109,17 @@ class Game extends Phaser.Scene {
     const left = k.LEFT.isDown || k.A.isDown, right = k.RIGHT.isDown || k.D.isDown;
     const dir = (right ? 1 : 0) - (left ? 1 : 0);
     const JD = Phaser.Input.Keyboard.JustDown;
+    this.updateBoss();
 
     // fainted or asleep: lie still; any key (other than K itself while down) gets the cat up
     if (this.down || this.sleeping) {
       body.setVelocityX(0);
-      if (this.lastInput > this.restSince && !(this.down && k.K.isDown)) {
+      // after a knock-out, wait 1.2 s first: a key held (and auto-repeating) through the last bite must not get the cat straight back up
+      const settled = !this.heroKO || this.time.now - this.restSince > 1200;
+      if (settled && this.lastInput > this.restSince && !(this.down && k.K.isDown)) {
         // getting up plays the faint backwards (all of it, or "wake" from sleep); "busy" locks movement until it ends, then idle takes over
         if (this.down) { this.busy = "faint"; h.playReverse("faint"); } else { this.busy = "wake"; h.play("wake"); }
+        if (this.heroKO) this.resetFight(); // knocked out by the boss: getting up starts the fight over
         this.down = this.sleeping = false;
         for (const key of Object.values(k)) JD(key); // the wake-up press only wakes: drop it so it doesn't also attack/wave/jump
       }
@@ -115,7 +137,7 @@ class Game extends Phaser.Scene {
     }
 
     if (this.busy) {
-      body.setVelocityX(0);
+      body.setVelocityX(this.busy === "hurt" ? body.velocity.x * 0.9 : 0); // a bite's knock-back slides out
     } else {
       const speed = k.SHIFT.isDown ? RUN : WALK;
       body.setVelocityX(dir * speed);
@@ -139,6 +161,125 @@ class Game extends Phaser.Scene {
       }
     }
     this.updateShadow();
+  }
+
+  createBoss(floor) {
+    this.bossSpawn = WORLD - 420; // in front of the station
+    this.bossShadow = this.add.ellipse(0, GROUND + 2, 300 * BOSS_SCALE, 28 * BOSS_SCALE, 0x000000, 0.15).setDepth(1);
+    const b = this.boss = this.physics.add.sprite(this.bossSpawn, GROUND, "boss", "idle_0")
+      .setOrigin(0.5, BOSS_FEET / 288).setScale(BOSS_SCALE).setDepth(2);
+    b.body.setSize(230, 170).setOffset((384 - 230) / 2, BOSS_FEET - 170); // body bottom = feet line
+    b.setCollideWorldBounds(true);
+    this.physics.add.collider(b, floor);
+    b.on("animationcomplete", a => this.bossAnimDone(a.key));
+    // the bite lands on attack_2 (jaws snapping shut)
+    b.on("animationupdate", (a, f) => { if (a.key === "boss_attack" && f.textureFrame === "attack_2") this.bossStrike(); });
+    this.shadow.setDepth(1); this.hero.setDepth(3);
+
+    // HUD, fixed to the camera
+    const font = c => ({ font: "bold 14px Segoe UI, sans-serif", color: c, stroke: "#000", strokeThickness: 3 });
+    this.hud = this.add.graphics().setScrollFactor(0).setDepth(10);
+    this.add.text(20, 12, "KUCING", font("#fff")).setScrollFactor(0).setDepth(11);
+    this.bossLabel = this.add.text(W - 24, 12, "BULLDOG", font("#fff")).setOrigin(1, 0).setScrollFactor(0).setDepth(11);
+    this.banner = this.add.text(W / 2, 110, "", { font: "bold 32px Segoe UI, sans-serif", color: "#fff", stroke: "#3a2a10", strokeThickness: 6 })
+      .setOrigin(0.5).setScrollFactor(0).setDepth(11);
+    this.bossMode = "wait";
+    this.resetFight();
+  }
+
+  // full HP for the cat; the boss (unless already beaten) goes back to its spot and waits
+  resetFight() {
+    this.heroHP = HERO_HP; this.heroKO = false; this.invulnUntil = 0; this.bossReadyAt = 0;
+    const b = this.boss;
+    if (this.bossMode !== "dead") {
+      b.hp = BOSS_HP; this.bossMode = "wait";
+      b.setPosition(this.bossSpawn, GROUND).setFlipX(true).body.setVelocity(0, 0);
+      b.play("boss_idle");
+      this.banner.setText("");
+    }
+    this.drawHud();
+  }
+
+  updateBoss() {
+    const b = this.boss, h = this.hero, dx = h.x - b.x, dist = Math.abs(dx), m = this.bossMode;
+    this.bossShadow.setPosition(b.x, GROUND + 2);
+    if (m === "hurt") return void b.body.setVelocityX(b.body.velocity.x * 0.9); // knock-back slides out
+    if (m === "dead" || m === "roar" || m === "attack") return void b.body.setVelocityX(0);
+    if (m === "wait") {
+      if (dist < BOSS_WAKE && !this.heroKO) { this.bossMode = "roar"; b.setFlipX(dx < 0).play("boss_roar"); this.drawHud(); }
+      return;
+    }
+    // chase: walk up to the cat, bite when in reach and rested; stand by while the cat is knocked out
+    if (this.heroKO) { b.body.setVelocityX(0); return this.playBoss("boss_idle"); }
+    b.setFlipX(dx < 0);
+    if (dist > BOSS_REACH - 25) {
+      b.body.setVelocityX(Math.sign(dx) * BOSS_SPEED);
+      this.playBoss("boss_walk");
+    } else {
+      b.body.setVelocityX(0);
+      if (this.time.now >= this.bossReadyAt) { this.bossMode = "attack"; b.play("boss_attack"); }
+      else this.playBoss("boss_idle");
+    }
+  }
+
+  bossAnimDone(key) {
+    if (key === "boss_roar") this.bossMode = "chase";
+    if (key === "boss_attack") { this.bossMode = "chase"; this.bossReadyAt = this.time.now + BOSS_COOLDOWN; }
+    if (key === "boss_hurt") { this.bossMode = "chase"; this.bossReadyAt = this.time.now + 400; }
+  }
+
+  playBoss(key) {
+    if (this.boss.anims.currentAnim?.key !== key || !this.boss.anims.isPlaying) this.boss.play(key);
+  }
+
+  bossStrike() {
+    const b = this.boss, h = this.hero;
+    if (Math.abs(h.x - b.x) > BOSS_REACH || GROUND - h.y > 60) return; // out of reach, or jumped over the bite
+    this.hitHero(Math.sign(h.x - b.x) || 1);
+  }
+
+  hitHero(dir) {
+    const h = this.hero;
+    if (this.heroKO || this.down || this.time.now < this.invulnUntil) return;
+    this.heroHP--; this.invulnUntil = this.time.now + HERO_INVULN;
+    this.sleeping = false; this.crouchUntil = 0;
+    h.body.setVelocity(dir * 260, -220);
+    this.tweens.add({ targets: h, alpha: 0.35, duration: 90, yoyo: true, repeat: 4, onComplete: () => h.setAlpha(1) });
+    if (this.heroHP <= 0) {
+      this.heroKO = true; this.busy = null; this.down = true; this.restSince = this.time.now;
+      h.play("faint");
+      this.banner.setText("Kalah! Tekan mana-mana kekunci");
+    } else { this.busy = "hurt"; h.play("hurt"); }
+    this.drawHud();
+  }
+
+  heroStrike() {
+    const b = this.boss, h = this.hero, dx = b.x - h.x;
+    if (this.bossMode === "dead" || Math.abs(dx) > HERO_REACH || (dx > 0) === h.flipX) return; // out of reach or facing away
+    b.hp--;
+    b.setTint(0xff9a8a); this.time.delayedCall(140, () => b.clearTint());
+    if (b.hp <= 0) {
+      this.bossMode = "dead"; b.body.setVelocityX(0); b.setFlipX(dx > 0).play("boss_faint");
+      this.banner.setText("Boss kalah!");
+    } else if (this.bossMode !== "attack") { // mid-bite it shrugs the hit off
+      this.bossMode = "hurt"; b.setFlipX(dx > 0).play("boss_hurt");
+      b.body.setVelocityX(Math.sign(dx) * 160);
+    }
+    this.drawHud();
+  }
+
+  drawHud() {
+    const g = this.hud.clear();
+    for (let i = 0; i < HERO_HP; i++) {
+      g.fillStyle(0x000000, 0.45).fillRoundedRect(19 + i * 24, 33, 20, 14, 5); // dark backing: empty pips stay readable on any background
+      g.fillStyle(i < this.heroHP ? 0x19d3d3 : 0xffffff, i < this.heroHP ? 1 : 0.25).fillRoundedRect(20 + i * 24, 34, 18, 12, 4);
+    }
+    const show = this.bossMode !== "wait";
+    this.bossLabel.setVisible(show);
+    if (!show) return;
+    const w = 220, x = W - 24 - w, y = 34, hp = Math.max(0, this.boss.hp) / BOSS_HP;
+    g.fillStyle(0x000000, 0.35).fillRoundedRect(x, y, w, 12, 5);
+    if (hp > 0) g.fillStyle(0xd9432f, 1).fillRoundedRect(x + w * (1 - hp), y, w * hp, 12, Math.min(5, w * hp / 2));
   }
 
   updateShadow() {
@@ -174,7 +315,8 @@ const start = () => new Phaser.Game({
 if (window.HERO_SRC) {
   // standalone build (opened from file://, where the loader cannot fetch): decode the embedded images first
   const decode = src => new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = src; });
-  Promise.all([decode(HERO_SRC.png), decode(HERO_SRC.bg)]).then(([img, bgImg]) => { Object.assign(HERO_SRC, { img, bgImg }); start(); });
+  Promise.all([decode(HERO_SRC.png), decode(HERO_SRC.bg), decode(HERO_SRC.bossPng)])
+    .then(([img, bgImg, bossImg]) => { Object.assign(HERO_SRC, { img, bgImg, bossImg }); start(); });
 } else start();
 </script>
 </body>

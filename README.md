@@ -24,6 +24,10 @@ Then open http://localhost:8765/game.html.
 | `H` | hurt |
 | `K` | faint; any key gets back up (faint plays backwards) |
 | no input for 10 s | sleep; any key wakes up (`faint_2` → `faint_0`) |
+| `M` | sound on/off |
+| `R` | play again (on the win screen) |
+
+Sound effects and the music loop are synthesized with Web Audio in `game.html` (the `Sfx` object), so there are no audio files.
 
 ## Boss fight
 

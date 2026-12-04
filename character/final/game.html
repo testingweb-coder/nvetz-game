@@ -42,8 +42,11 @@ const BOSS_COOLDOWN = 1100, HERO_INVULN = 900; // ms
 class Game extends Phaser.Scene {
   constructor() { super("game"); }
 
+  init(data) { this.started = !!data.skipTitle; this.won = false; } // "main lagi" restarts straight into play, no title card
+
   preload() {
     if (window.HERO_SRC) return; // standalone build: atlas and background are embedded, added in create()
+    if (this.textures.exists("hero")) return; // scene restart: already loaded
     const v = Date.now(); // cache-buster: always load the latest atlas
     this.load.atlas("hero", "hero-teal.png?v=" + v, "hero-teal-phaser.json?v=" + v);
     this.load.atlas("boss", "boss.png?v=" + v, "boss-phaser.json?v=" + v);
@@ -51,11 +54,18 @@ class Game extends Phaser.Scene {
   }
 
   create() {
-    if (window.HERO_SRC) {
+    if (window.HERO_SRC && !this.textures.exists("hero")) {
       this.textures.addAtlas("hero", HERO_SRC.img, HERO_SRC.json);
       this.textures.addAtlas("boss", HERO_SRC.bossImg, HERO_SRC.bossJson);
       this.textures.addImage("bg", HERO_SRC.bgImg);
     }
+    if (!this.anims.exists("wake")) this.createAnims(); // animations are global: made once, kept across restarts
+
+    this.drawWorld();
+    this.buildScene();
+  }
+
+  createAnims() {
     // boss animations are prefixed "boss_" so they never clash with the cat's
     for (const [key, a] of Object.entries(this.textures.get("boss").customData.meta.animations)) {
       this.anims.create({ key: "boss_" + key, frames: a.frames.map(frame => ({ key: "boss", frame })), frameRate: a.fps, repeat: a.loop ? -1 : 0 });
@@ -67,9 +77,9 @@ class Game extends Phaser.Scene {
     }
     // no wake frames in the atlas: the last three faint frames run backwards (crouch, sit, stand, eyes still shut) read as waking from the curled sleep pose
     this.anims.create({ key: "wake", frames: ["faint_2", "faint_1", "faint_0"].map(frame => ({ key: "hero", frame })), frameRate: anims.faint.fps, repeat: 0 });
+  }
 
-    this.drawWorld();
-
+  buildScene() {
     const floor = this.add.rectangle(WORLD / 2, GROUND + 20, WORLD, 40);
     this.physics.add.existing(floor, true);
 
@@ -83,18 +93,31 @@ class Game extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, WORLD, H).startFollow(this.hero, true, 0.12, 0.12);
     this.createBoss(floor);
 
-    this.keys = this.input.keyboard.addKeys("LEFT,RIGHT,UP,SHIFT,SPACE,X,Z,A,D,W,H,K");
+    this.keys = this.input.keyboard.addKeys("LEFT,RIGHT,UP,SHIFT,SPACE,X,Z,A,D,W,H,K,R");
     this.input.keyboard.addCapture("LEFT,RIGHT,UP,DOWN,SPACE"); // keep the page from scrolling
     this.busy = null;    // "attack" / "wave" / "hurt": one-shot that locks movement until it ends
     this.down = false;   // fainted: stays lying on the last faint frame until a key is pressed
     this.sleeping = false;
-    this.lastInput = 0;
+    this.lastInput = this.started ? this.time.now : 0; // 0 = title card still up; on a restart the idle-to-sleep timer starts now
     this.hero.on("animationcomplete", a => { if (a.key === this.busy) this.busy = null; });
     // the cat's swipe lands on attack_2 (paw swiped across the chest)
     this.hero.on("animationupdate", (a, f) => { if (a.key === "attack" && f.textureFrame === "attack_2") this.heroStrike(); });
     this.input.keyboard.on("keydown", () => { this.lastInput = this.time.now; });
     this.hero.play("idle");
+    if (!this.started) this.titleCard = this.overlay("NVETZ", "Kalahkan bulldog di stesen, hujung kanan jalan", "Tekan mana-mana kekunci untuk mula");
     window.gameScene = this; // for console inspection while testing
+  }
+
+  // full-screen card fixed to the camera: dimmed backdrop, big title, one line, blinking hint
+  overlay(title, sub, hint) {
+    const c = this.add.container(0, 0).setScrollFactor(0).setDepth(30);
+    c.add(this.add.rectangle(W / 2, H / 2, W, H, 0x10202a, 0.55));
+    c.add(this.add.text(W / 2, H / 2 - 60, title, { font: "bold 64px Tahoma", color: "#fff", stroke: "#0d4a4a", strokeThickness: 8 }).setOrigin(0.5));
+    c.add(this.add.text(W / 2, H / 2 + 6, sub, { font: "20px Tahoma", color: "#e8f6f4", stroke: "#000", strokeThickness: 2 }).setOrigin(0.5));
+    const t = this.add.text(W / 2, H / 2 + 60, hint, { font: "bold 18px Tahoma", color: "#ffe066", stroke: "#000", strokeThickness: 3 }).setOrigin(0.5);
+    c.add(t);
+    this.tweens.add({ targets: t, alpha: 0.3, duration: 600, yoyo: true, repeat: -1 });
+    return c;
   }
 
   drawWorld() {
@@ -109,6 +132,13 @@ class Game extends Phaser.Scene {
     const left = k.LEFT.isDown || k.A.isDown, right = k.RIGHT.isDown || k.D.isDown;
     const dir = (right ? 1 : 0) - (left ? 1 : 0);
     const JD = Phaser.Input.Keyboard.JustDown;
+    if (!this.started) {
+      // title card: the world waits; the first key only starts the game
+      if (!this.lastInput) return this.updateShadow();
+      this.started = true; this.titleCard.destroy();
+      for (const key of Object.values(k)) JD(key);
+    }
+    if (this.won && JD(k.R)) return this.scene.restart({ skipTitle: true });
     this.updateBoss();
 
     // fainted or asleep: lie still; any key (other than K itself while down) gets the cat up
@@ -177,11 +207,11 @@ class Game extends Phaser.Scene {
     this.shadow.setDepth(1); this.hero.setDepth(3);
 
     // HUD, fixed to the camera
-    const font = c => ({ font: "bold 14px Segoe UI, sans-serif", color: c, stroke: "#000", strokeThickness: 3 });
+    const font = c => ({ font: "bold 14px Tahoma", color: c, stroke: "#000", strokeThickness: 3 });
     this.hud = this.add.graphics().setScrollFactor(0).setDepth(10);
     this.add.text(20, 12, "KUCING", font("#fff")).setScrollFactor(0).setDepth(11);
     this.bossLabel = this.add.text(W - 24, 12, "BULLDOG", font("#fff")).setOrigin(1, 0).setScrollFactor(0).setDepth(11);
-    this.banner = this.add.text(W / 2, 110, "", { font: "bold 32px Segoe UI, sans-serif", color: "#fff", stroke: "#3a2a10", strokeThickness: 6 })
+    this.banner = this.add.text(W / 2, 110, "", { font: "bold 32px Tahoma", color: "#fff", stroke: "#3a2a10", strokeThickness: 6 })
       .setOrigin(0.5).setScrollFactor(0).setDepth(11);
     this.bossMode = "wait";
     this.resetFight();
@@ -262,6 +292,10 @@ class Game extends Phaser.Scene {
     if (b.hp <= 0) {
       this.bossMode = "dead"; b.body.setVelocityX(0); b.setFlipX(dx > 0).play("boss_faint");
       this.banner.setText("Boss kalah!");
+      this.time.delayedCall(1800, () => { // let the faint play out, then the win card
+        this.banner.setText(""); this.won = true;
+        this.overlay("MENANG!", "Bulldog dah tumbang. Stesen selamat!", "Tekan R untuk main lagi");
+      });
     } else if (this.bossMode !== "attack") { // mid-bite it shrugs the hit off
       this.bossMode = "hurt"; b.setFlipX(dx > 0).play("boss_hurt");
       b.body.setVelocityX(Math.sign(dx) * 160);

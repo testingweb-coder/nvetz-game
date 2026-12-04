@@ -4,7 +4,9 @@ Sprite pipeline and keyboard test game for **hero-teal**, a side-view cat charac
 
 ## Play the test game
 
-The page loads its atlas with `fetch`, so it needs a local web server (opening the file directly will not work):
+**Quickest:** double-click `character/final/game-standalone.html`. Phaser and the atlas are embedded in it, so it runs with no server and can be shared as a single file (~3.8 MB).
+
+**From the source files:** `game.html` loads the atlas with `fetch`, so it needs a local web server (opening it directly will not work):
 
 ```powershell
 python -m http.server 8765 --bind 127.0.0.1 --directory character/final
@@ -57,10 +59,12 @@ character/
     hero-teal.manifest.json frame layout + metadata
     hero-teal-phaser.json   Phaser atlas JSON, animations in meta.animations
     game.html               keyboard test game (Phaser 3)
+    game-standalone.html    same game, Phaser + atlas inlined (generated, do not edit)
     phaser-test.html        Phaser animation viewer
     test.html               plain canvas atlas viewer
     old/                    previous atlas built from run1 + run2
   build_final.py            builds final/ from run3 (fringe clean-up, fur colour, head size, sharpness)
+  build_standalone.py       builds final/game-standalone.html from game.html (run by build_final.py)
   make_gifs.py              preview GIFs per state from the final atlas
 ```
 
@@ -73,3 +77,5 @@ cd character
 python build_final.py
 python make_gifs.py
 ```
+
+After editing `game.html` alone, refresh the standalone copy with `python build_standalone.py`.

@@ -1,0 +1,30 @@
+"""Build final/game-standalone.html: game.html with Phaser, the atlas PNG and its JSON inlined,
+so it runs by double-clicking (file://) with no web server. Run after build_final.py
+(build_final.py also calls it).
+"""
+import base64
+import json
+from pathlib import Path
+
+FIN = Path(__file__).resolve().parent / "final"
+PHASER_TAG = '<script src="lib/phaser.min.js"></script>'
+
+
+def main():
+    html = (FIN / "game.html").read_text(encoding="utf-8")
+    phaser = (FIN / "lib" / "phaser.min.js").read_text(encoding="utf-8")
+    png = base64.b64encode((FIN / "hero-teal.png").read_bytes()).decode("ascii")
+    atlas = json.loads((FIN / "hero-teal-phaser.json").read_text(encoding="utf-8"))
+    assert html.count(PHASER_TAG) == 1, "game.html no longer loads lib/phaser.min.js the expected way"
+    assert "</script" not in phaser.lower(), "phaser.min.js would close the inline <script> early"
+
+    # "</" escaped so no string in the JSON can end the <script> element
+    src = json.dumps({"png": "data:image/png;base64," + png, "json": atlas}, separators=(",", ":")).replace("</", "<\\/")
+    inline = f"<script>{phaser}</script>\n<script>window.HERO_SRC = {src};</script>"
+    out = FIN / "game-standalone.html"
+    out.write_text(html.replace(PHASER_TAG, inline), encoding="utf-8")
+    print(f"wrote {out} ({out.stat().st_size / 1e6:.1f} MB)")
+
+
+if __name__ == "__main__":
+    main()

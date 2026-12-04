@@ -220,3 +220,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+    import build_standalone  # keep final/game-standalone.html in step with the new atlas
+    build_standalone.main()

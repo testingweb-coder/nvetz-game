@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "kind": "sprite-gen-request",
+  "engine": "component-row",
+  "character": {
+    "id": "hero",
+    "description": "gray kitten with TEAL (#00C0C0, blue-green, not blue) collar, teal hair tuft, teal tail stripe, teal eyes",
+    "base_image": "base-source.png"
+  },
+  "cell": {
+    "shape": "square",
+    "width": 256,
+    "height": 256,
+    "safe_margin_x": 24,
+    "safe_margin_y": 24,
+    "size": 256,
+    "safe_margin": 24
+  },
+  "chroma_key": {
+    "name": "green",
+    "hex": "#00FF00",
+    "rgb": [
+      0,
+      255,
+      0
+    ],
+    "selection": "auto",
+    "score": 189.55,
+    "min_subject_distance": 175.57,
+    "background": {
+      "mode": "flat",
+      "hex": "#FEFEFE",
+      "rgb": [
+        254,
+        254,
+        254
+      ],
+      "opaque_border_fraction": 1.0,
+      "border_coverage": 1.0,
+      "enclosed_background_pixels": 192,
+      "enclosed_material_pixels": 1108,
+      "subject_pixels": 19129
+    },
+    "candidates": [
+      {
+        "name": "magenta",
+        "hex": "#FF00FF",
+        "score": 182.39,
+        "min_subject_distance": 168.59,
+        "clears_erase_radius": true
+      },
+      {
+        "name": "green",
+        "hex": "#00FF00",
+        "score": 189.55,
+        "min_subject_distance": 175.57,
+        "clears_erase_radius": true
+      },
+      {
+        "name": "cyan",
+        "hex": "#00FFFF",
+        "score": 65.28,
+        "min_subject_distance": 34.54,
+        "clears_erase_radius": false
+      },
+      {
+        "name": "blue",
+        "hex": "#004DFF",
+        "score": 122.15,
+        "min_subject_distance": 116.52,
+        "clears_erase_radius": true
+      }
+    ],
+    "selection_reason": "highest 1st-percentile subject distance among the 3 candidate(s) clearing the 96 erase radius"
+  },
+  "states": {
+    "walk": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true,
+      "action": "four-legged walk cycle in place, legs alternate clearly, body level, tail sways"
+    },
+    "run": {
+      "frames": 4,
+      "fps": 10,
+      "loop": true,
+      "action": "four-legged run cycle in place, body stretches and gathers, tail streams behind"
+    }
+  },
+  "style": "match the attached base/anchor reference image EXACTLY: same pixel density (logical pixel block size), same body proportions, same outline weight, same palette, same shading style, same level of detail. Do not restyle, do not change proportions, do not add or remove detail density.",
+  "body_plan": [
+    {
+      "plan": "quadruped",
+      "figure": ""
+    }
+  ],
+  "layout": "taxonomy/v1",
+  "chroma": {
+    "mode": "rgb",
+    "unmix_reach": 4,
+    "spill_max_fraction": 0.005
+  }
+}

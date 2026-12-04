@@ -1,0 +1,4 @@
+# sprite pipeline run locks
+*.sg-rwlock
+# local Claude settings
+.claude/settings.local.json

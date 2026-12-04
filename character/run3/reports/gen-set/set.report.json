@@ -1,0 +1,56 @@
+{
+  "kind": "sprite-gen-gen-set-report",
+  "run_dir": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\run3",
+  "states": [
+    "side_hurt",
+    "side_faint",
+    "side_sleep"
+  ],
+  "ok": 3,
+  "failed": [],
+  "not_started": [],
+  "items": [
+    {
+      "state": "side_hurt",
+      "out": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\run3\\raw\\side\\hurt.png",
+      "report": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\run3\\reports\\gen-set\\side_hurt.json",
+      "refs": [
+        "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\run3\\references\\anchors\\side-anchor-x8.png",
+        "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\run3\\references\\layout-guides\\side\\hurt.png"
+      ],
+      "provider": "codex",
+      "provider_resolved_from": "explicit",
+      "auth_source": "codex-login",
+      "elapsed_seconds": 58.2,
+      "ok": true
+    },
+    {
+      "state": "side_faint",
+      "out": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\run3\\raw\\side\\faint.png",
+      "report": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\run3\\reports\\gen-set\\side_faint.json",
+      "refs": [
+        "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\run3\\references\\anchors\\side-anchor-x8.png",
+        "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\run3\\references\\layout-guides\\side\\faint.png"
+      ],
+      "provider": "codex",
+      "provider_resolved_from": "explicit",
+      "auth_source": "codex-login",
+      "elapsed_seconds": 57.1,
+      "ok": true
+    },
+    {
+      "state": "side_sleep",
+      "out": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\run3\\raw\\side\\sleep.png",
+      "report": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\run3\\reports\\gen-set\\side_sleep.json",
+      "refs": [
+        "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\run3\\references\\anchors\\side-anchor-x8.png",
+        "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\run3\\references\\layout-guides\\side\\sleep.png"
+      ],
+      "provider": "codex",
+      "provider_resolved_from": "explicit",
+      "auth_source": "codex-login",
+      "elapsed_seconds": 54.9,
+      "ok": true
+    }
+  ]
+}

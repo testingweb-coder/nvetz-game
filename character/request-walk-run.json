@@ -1,0 +1,16 @@
+{
+  "states": {
+    "walk": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true,
+      "action": "four-legged walk cycle in place, legs alternate clearly, body level, tail sways"
+    },
+    "run": {
+      "frames": 4,
+      "fps": 10,
+      "loop": true,
+      "action": "four-legged run cycle in place, body stretches and gathers, tail streams behind"
+    }
+  }
+}

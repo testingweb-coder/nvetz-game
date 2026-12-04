@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>hero-teal atlas test</title>
+<style>
+  body { background: #fff; font-family: sans-serif; margin: 16px; }
+  canvas { image-rendering: pixelated; border: 1px solid #ccc; background: #fff; }
+  button { margin: 2px; }
+  #info { margin-top: 8px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="btns"></div>
+<canvas id="c" width="256" height="256"></canvas>
+<div id="info">loading…</div>
+<script>
+const SCALE = 2;
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+let manifest, img, current = null, frame = 0, last = 0, acc = 0;
+
+function drawFrame(state, i) {
+  const cell = manifest.frame_layout.rows[state][i];
+  canvas.width = cell.w * SCALE;
+  canvas.height = cell.h * SCALE;
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, cell.x, cell.y, cell.w, cell.h, 0, 0, cell.w * SCALE, cell.h * SCALE);
+}
+
+function play(state) {
+  current = state; frame = 0; acc = 0; last = performance.now();
+  document.getElementById("info").textContent = `state: ${state}  fps: ${manifest.animation.rows[state].fps}  loop: ${manifest.animation.rows[state].loop}`;
+  drawFrame(state, 0);
+}
+
+function tick(now) {
+  if (current) {
+    const st = current;
+    const fps = manifest.animation.rows[st].fps;
+    acc += now - last; last = now;
+    const step = 1000 / fps;
+    while (acc >= step) {
+      acc -= step;
+      frame = (frame + 1) % manifest.frame_layout.rows[st].length;
+    }
+    drawFrame(st, frame);
+  }
+  requestAnimationFrame(tick);
+}
+
+Promise.all([
+  fetch("hero-teal.manifest.json").then(r => r.json()),
+  new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = "hero-teal.png"; })
+]).then(([m, i]) => {
+  manifest = m; img = i;
+  const btns = document.getElementById("btns");
+  for (const s of Object.keys(manifest.frame_layout.rows)) {
+    const b = document.createElement("button");
+    b.textContent = s;
+    b.onclick = () => play(s);
+    btns.appendChild(b);
+  }
+  play(Object.keys(manifest.frame_layout.rows)[0]);
+  requestAnimationFrame(tick);
+}).catch(e => { document.getElementById("info").textContent = "error: " + e; });
+</script>
+</body>
+</html>

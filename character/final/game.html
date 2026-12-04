@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>hero-teal · keyboard</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+         background: linear-gradient(160deg, #e9eef5, #f8fafc); font-family: "Segoe UI", sans-serif; color: #223; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; }
+  #keys { font-size: 14px; color: #556; text-align: center; }
+  kbd { background: #fff; border: 1px solid #c9d3e0; border-bottom-width: 2px; border-radius: 6px; padding: 1px 7px; font-family: inherit; }
+  #game { width: min(960px, 96vw); aspect-ratio: 960 / 440; border-radius: 16px; overflow: hidden;
+          box-shadow: 0 10px 30px rgba(20,40,60,.12); border: 1px solid #dde4ee; }
+</style>
+<script src="lib/phaser.min.js"></script>
+</head>
+<body>
+<h1>hero-teal · keyboard test</h1>
+<div id="keys"><kbd>←</kbd> <kbd>→</kbd> walk &nbsp; <kbd>Shift</kbd> + arrow run &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>X</kbd> attack &nbsp; <kbd>Z</kbd> wave &nbsp; <kbd>H</kbd> hurt &nbsp; <kbd>K</kbd> faint &nbsp; idle 10 s → sleep</div>
+<div id="game"></div>
+<script>
+const W = 960, H = 440, WORLD = 2400, GROUND = H - 70; // GROUND: y of the floor surface
+const FEET = 232;                                     // feet line in the 256 cell
+const WALK = 120, RUN = 260, JUMP_V = 560, GRAVITY = 1500;
+const SLEEP_AFTER = 10000; // ms of no input before the cat curls up
+const CROUCH = 90;        // ms on jump_0 before take-off: long enough to see, short enough not to feel laggy
+
+class Game extends Phaser.Scene {
+  constructor() { super("game"); }
+
+  preload() {
+    const v = Date.now(); // cache-buster: always load the latest atlas
+    this.load.atlas("hero", "hero-teal.png?v=" + v, "hero-teal-phaser.json?v=" + v);
+  }
+
+  create() {
+    // animation table comes from the atlas JSON meta (written by build_final.py)
+    const anims = this.textures.get("hero").customData.meta.animations;
+    for (const [key, a] of Object.entries(anims)) {
+      this.anims.create({ key, frames: a.frames.map(frame => ({ key: "hero", frame })), frameRate: a.fps, repeat: a.loop ? -1 : 0 });
+    }
+    // no wake frames in the atlas: the last three faint frames run backwards (crouch, sit, stand, eyes still shut) read as waking from the curled sleep pose
+    this.anims.create({ key: "wake", frames: ["faint_2", "faint_1", "faint_0"].map(frame => ({ key: "hero", frame })), frameRate: anims.faint.fps, repeat: 0 });
+
+    this.drawWorld();
+
+    const floor = this.add.rectangle(WORLD / 2, GROUND + 20, WORLD, 40);
+    this.physics.add.existing(floor, true);
+
+    this.shadow = this.add.ellipse(0, GROUND + 2, 190, 22, 0x000000, 0.13);
+    this.hero = this.physics.add.sprite(300, GROUND, "hero", "idle_0").setOrigin(0.5, FEET / 256);
+    this.hero.body.setSize(110, 150).setOffset(73, FEET - 150); // body bottom = feet line, so it stands on the floor
+    this.hero.setCollideWorldBounds(true);
+    this.physics.add.collider(this.hero, floor);
+    this.physics.world.setBounds(0, 0, WORLD, H);
+
+    this.cameras.main.setBounds(0, 0, WORLD, H).startFollow(this.hero, true, 0.12, 0.12);
+
+    this.keys = this.input.keyboard.addKeys("LEFT,RIGHT,UP,SHIFT,SPACE,X,Z,A,D,W,H,K");
+    this.input.keyboard.addCapture("LEFT,RIGHT,UP,DOWN,SPACE"); // keep the page from scrolling
+    this.busy = null;    // "attack" / "wave" / "hurt": one-shot that locks movement until it ends
+    this.down = false;   // fainted: stays lying on the last faint frame until a key is pressed
+    this.sleeping = false;
+    this.lastInput = 0;
+    this.hero.on("animationcomplete", a => { if (a.key === this.busy) this.busy = null; });
+    this.input.keyboard.on("keydown", () => { this.lastInput = this.time.now; });
+    this.hero.play("idle");
+    window.gameScene = this; // for console inspection while testing
+  }
+
+  drawWorld() {
+    const g = this.add.graphics();
+    g.fillGradientStyle(0xdcebf7, 0xdcebf7, 0xf6f8fb, 0xf6f8fb, 1).fillRect(0, 0, WORLD, GROUND);
+    // far hills: parallax so walking reads as movement
+    const hills = this.add.graphics().setScrollFactor(0.4);
+    hills.fillStyle(0xcfe3d6, 1);
+    for (let x = -100; x < WORLD; x += 260) hills.fillEllipse(x, GROUND, 320, 150 + (x % 3) * 30);
+    const ground = this.add.graphics(); // after the hills, so the hills' lower halves are covered
+    // grass edge starts 6px above the physics floor: a curled-up cat's round belly sits ~5px above its lowest pixel, so it rests in the grass instead of over a strip of sky
+    ground.fillStyle(0xb9d8b0, 1).fillRect(0, GROUND - 6, WORLD, 16);
+    ground.fillStyle(0xe8dcc6, 1).fillRect(0, GROUND + 10, WORLD, H - GROUND - 10); // dirt
+    ground.fillStyle(0xd7c7aa, 1);
+    for (let x = 40; x < WORLD; x += 120) ground.fillRoundedRect(x, GROUND + 26 + (x % 240 ? 14 : 0), 34, 6, 3);
+  }
+
+  update() {
+    const k = this.keys, h = this.hero, body = h.body;
+    const onGround = body.blocked.down;
+    const left = k.LEFT.isDown || k.A.isDown, right = k.RIGHT.isDown || k.D.isDown;
+    const dir = (right ? 1 : 0) - (left ? 1 : 0);
+    const JD = Phaser.Input.Keyboard.JustDown;
+
+    // fainted or asleep: lie still; any key (other than K itself while down) gets the cat up
+    if (this.down || this.sleeping) {
+      body.setVelocityX(0);
+      if (this.lastInput > this.restSince && !(this.down && k.K.isDown)) {
+        // getting up plays the faint backwards (all of it, or "wake" from sleep); "busy" locks movement until it ends, then idle takes over
+        if (this.down) { this.busy = "faint"; h.playReverse("faint"); } else { this.busy = "wake"; h.play("wake"); }
+        this.down = this.sleeping = false;
+        for (const key of Object.values(k)) JD(key); // the wake-up press only wakes: drop it so it doesn't also attack/wave/jump
+      }
+      return this.updateShadow();
+    }
+
+    if (onGround && !this.busy && !this.crouchUntil) {
+      if (JD(k.K)) { this.down = true; this.restSince = this.time.now; h.play("faint"); return this.updateShadow(); }
+      if (JD(k.H)) this.oneShot("hurt");
+      else if (JD(k.X)) this.oneShot("attack");
+      else if (Phaser.Input.Keyboard.JustDown(k.Z)) this.oneShot("wave");
+      else if (Phaser.Input.Keyboard.JustDown(k.SPACE) || Phaser.Input.Keyboard.JustDown(k.UP) || Phaser.Input.Keyboard.JustDown(k.W)) {
+        this.crouchUntil = this.time.now + CROUCH; // take off after a short crouch on jump_0
+      }
+    }
+
+    if (this.busy) {
+      body.setVelocityX(0);
+    } else {
+      const speed = k.SHIFT.isDown ? RUN : WALK;
+      body.setVelocityX(dir * speed);
+      if (dir) h.setFlipX(dir < 0);
+
+      if (this.crouchUntil) {
+        h.anims.stop();
+        h.setFrame("jump_0");
+        if (this.time.now >= this.crouchUntil) { this.crouchUntil = 0; body.setVelocityY(-JUMP_V); }
+      } else if (!onGround || body.velocity.y < 0) {
+        // airborne: pick the jump pose from vertical speed (rise, apex, fall) instead of playing on a timer
+        const vy = body.velocity.y;
+        h.anims.stop();
+        h.setFrame(vy < -200 ? "jump_1" : vy < 150 ? "jump_2" : "jump_3");
+      } else if (dir) {
+        this.playIf(k.SHIFT.isDown ? "run" : "walk");
+      } else if (this.time.now - this.lastInput > SLEEP_AFTER) {
+        this.sleeping = true; this.restSince = this.time.now; h.play("sleep");
+      } else {
+        this.playIf("idle");
+      }
+    }
+    this.updateShadow();
+  }
+
+  updateShadow() {
+    const h = this.hero;
+    // shadow stays on the floor, shrinks with height
+    const lift = Math.max(0, GROUND - h.y);
+    const s = Math.max(0.5, 1 - lift / 250);
+    this.shadow.setPosition(h.x, GROUND + 2).setScale(s).setAlpha(s);
+  }
+
+  oneShot(key) {
+    this.busy = key;
+    this.hero.play(key);
+  }
+
+  playIf(key) {
+    if (this.hero.anims.currentAnim?.key !== key || !this.hero.anims.isPlaying) this.hero.play(key);
+  }
+}
+
+new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: "game",
+  width: W,
+  height: H,
+  backgroundColor: "#f6f8fb",
+  pixelArt: false,
+  physics: { default: "arcade", arcade: { gravity: { y: GRAVITY } } },
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  scene: Game,
+});
+</script>
+</body>
+</html>

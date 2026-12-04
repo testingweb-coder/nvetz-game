@@ -1,0 +1,26 @@
+{
+  "kind": "sprite-gen-gen-set-report",
+  "run_dir": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\run1",
+  "states": [
+    "attack"
+  ],
+  "ok": 1,
+  "failed": [],
+  "not_started": [],
+  "items": [
+    {
+      "state": "attack",
+      "out": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\run1\\raw\\attack.png",
+      "report": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\run1\\reports\\gen-set\\attack.json",
+      "refs": [
+        "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\run1\\base-source.png",
+        "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\run1\\references\\layout-guides\\attack.png"
+      ],
+      "provider": "codex",
+      "provider_resolved_from": "explicit",
+      "auth_source": "codex-login",
+      "elapsed_seconds": 53.4,
+      "ok": true
+    }
+  ]
+}

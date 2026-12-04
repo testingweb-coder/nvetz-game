@@ -1,0 +1,58 @@
+{
+  "states": {
+    "side_idle": {
+      "frames": 4,
+      "fps": 4,
+      "loop": true,
+      "action": "subtle breathing and blinking"
+    },
+    "side_attack": {
+      "frames": 4,
+      "fps": 8,
+      "loop": false,
+      "action": "compact claw attack, every frame no wider than the idle pose (same body length as idle, no long stretched lunge): frame 1 crouch low, rear raised, ears back, fierce narrowed eyes; frame 2 short step forward, front paw swiping forward at chest height with claws out, mouth open hissing; frame 3 front paw swiped down and across in front of the chest, claws out; frame 4 back to standing, still glaring. Tail held up and curled over the back, not stretched out. Angry expression in frames 1-3, never smiling. Eyes: copy the anchor's eyes exactly: same eye size, same oval shape, same teal iris size, same pupil and highlight; do not enlarge, round out or restyle the eyes. Same head size and same fur detail level as the anchor. Fur: smooth and tidy exactly like the anchor, same soft fur clumps on head, cheeks and chest; do NOT make the fur spiky, shaggy, bristled or messier when angry; hair tuft same thickness and curve as the anchor. Anger shows only through eyes, brows, mouth, ears and pose. No detached effects"
+    },
+    "side_jump": {
+      "frames": 4,
+      "fps": 8,
+      "loop": false,
+      "action": "jump arc through body position only; body same size as idle"
+    },
+    "side_wave": {
+      "frames": 4,
+      "fps": 6,
+      "loop": false,
+      "action": "friendly front paw wave; other three paws stay planted"
+    },
+    "side_walk": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true,
+      "action": "four-legged walk cycle in place, legs alternate clearly, body level, tail sways; body full height like idle"
+    },
+    "side_run": {
+      "frames": 4,
+      "fps": 10,
+      "loop": true,
+      "action": "four-legged run cycle in place, body stretches and gathers, tail streams behind; head same size as idle. Eyes: copy the anchor's eyes exactly: same eye size, same oval shape, same teal iris size, same pupil and highlight; do not enlarge, round out or restyle the eyes. Same head size and same fur detail level as the anchor"
+    },
+    "side_hurt": {
+      "frames": 4,
+      "fps": 8,
+      "loop": false,
+      "action": "hit reaction: frame 1 flinch backward, eyes squeezed shut, ears flattened; frame 2 recoil further back, body leaning away, mouth open in a yelp; frame 3 shake it off, one eye opening; frame 4 back to standing, slightly dazed. All four paws stay on the ground. Copy the anchor's eyes, fur (smooth, tidy), hair tuft, collar and tag exactly; same head size as the anchor. Lying down is allowed in this state (it is still a four-legged cat, never standing on hind legs). No stars, no sweat drops, no detached effects"
+    },
+    "side_faint": {
+      "frames": 4,
+      "fps": 6,
+      "loop": false,
+      "action": "faint (defeat): frame 1 dizzy wobble, eyes half closed; frame 2 legs buckle, body sinking low; frame 3 tipping over onto its side; frame 4 lying flat on its side on the ground, eyes closed, tail limp. Copy the anchor's eyes, fur (smooth, tidy), hair tuft, collar and tag exactly; same head size as the anchor. Lying down is allowed in this state (it is still a four-legged cat, never standing on hind legs). No stars, no swirls, no detached effects"
+    },
+    "side_sleep": {
+      "frames": 4,
+      "fps": 3,
+      "loop": true,
+      "action": "asleep: curled up lying on its belly on the ground, eyes closed, head resting on front paws, tail wrapped around the body; slow breathing: the body rises and falls slightly across the 4 frames, everything else still. Copy the anchor's eyes, fur (smooth, tidy), hair tuft, collar and tag exactly; same head size as the anchor. Lying down is allowed in this state (it is still a four-legged cat, never standing on hind legs). No Zzz letters, no detached effects"
+    }
+  }
+}

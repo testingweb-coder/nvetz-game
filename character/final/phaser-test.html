@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>hero-teal Phaser test</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+         background: linear-gradient(160deg, #e9eef5, #f8fafc); font-family: "Segoe UI", sans-serif; color: #223; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: .3px; }
+  #bar { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  button { font-size: 15px; padding: 8px 18px; border-radius: 999px; border: 1px solid #c9d3e0; background: #fff;
+           color: #223; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.06); transition: all .15s; }
+  button:hover { background: #14b8b8; color: #fff; border-color: #14b8b8; }
+  button.active { background: #0d9494; color: #fff; border-color: #0d9494; }
+  #game { border-radius: 16px; overflow: hidden; box-shadow: 0 10px 30px rgba(20,40,60,.12); border: 1px solid #dde4ee; }
+  canvas { display: block; }
+</style>
+<script src="lib/phaser.min.js"></script>
+</head>
+<body>
+<h1>hero-teal · Phaser test</h1>
+<div id="bar"></div>
+<div id="game"></div>
+<script>
+const SCALE = 1; // native cell size: no resampling, so no blur
+
+class HeroScene extends Phaser.Scene {
+  constructor() { super("hero"); }
+
+  preload() {
+    const v = Date.now(); // cache-buster: always load the latest atlas
+    this.load.atlas("hero", "hero-teal.png?v=" + v, "hero-teal-phaser.json?v=" + v);
+    this.load.on("loaderror", f => { window.loadError = "load error: " + f.src; });
+  }
+
+  create() {
+    window.heroScene = this; // for console inspection while testing
+    const anims = heroAnims = this.textures.get("hero").customData.meta.animations;
+    for (const [state, a] of Object.entries(anims)) {
+      this.anims.create({
+        key: state,
+        frames: a.frames.map(f => ({ key: "hero", frame: f })),
+        frameRate: a.fps,
+        repeat: a.loop ? -1 : 0,
+      });
+    }
+
+    const groundY = this.scale.height - 70;
+    this.groundY = groundY;
+    this.ground = this.add.ellipse(this.scale.width / 2, groundY + 2, 190, 22, 0x000000, 0.12);
+    this.hero = this.add.sprite(this.scale.width / 2, groundY, "hero", "idle_0");
+    this.hero.setScale(SCALE);
+    // feet sit at cell y≈232 of 256 (measured from the sheet); origin at the feet, not the cell bottom
+    this.hero.setOrigin(0.5, 232 / 256);
+    this.hero.play("idle");
+    this.state = "idle";
+    // one-shot states (attack, jump, wave) end on their last pose; go back to idle like a game would
+    this.hero.on("animationcomplete", () => { if (!heroAnims[this.state].loop) this.setState("idle"); });
+    this.stateLabel = this.add.text(this.scale.width / 2, this.scale.height - 28, "state: idle",
+      { fontSize: "18px", color: "#334", fontFamily: "Segoe UI, sans-serif" }).setOrigin(0.5, 0);
+
+    const bar = document.getElementById("bar");
+    for (const s of Object.keys(anims)) {
+      const b = document.createElement("button");
+      b.textContent = s;
+      b.dataset.state = s;
+      b.onclick = () => this.setState(s);
+      bar.appendChild(b);
+    }
+    this.markActive("idle");
+
+    // walk across the screen so movement is visible in test
+    this.walkDir = 1;
+  }
+
+  markActive(s) {
+    document.querySelectorAll("#bar button").forEach(b => b.classList.toggle("active", b.dataset.state === s));
+  }
+
+  setState(s) {
+    this.state = s;
+    this.hero.play(s);
+    this.hero.x = this.scale.width / 2; // always restart from centre
+    this.walkDir = 1;
+    this.hero.setFlipX(false);
+    this.ground.x = this.scale.width / 2;
+    // the jump row is drawn in place (feet on the cell floor), so the height comes from code
+    this.tweens.killTweensOf([this.hero, this.ground]);
+    this.hero.y = this.groundY;
+    this.ground.setScale(1).setAlpha(1);
+    if (s === "jump") {
+      const ms = 1000 * heroAnims.jump.frames.length / heroAnims.jump.fps;
+      this.tweens.add({ targets: this.hero, y: this.groundY - 70, duration: ms / 2, ease: "Sine.easeOut", yoyo: true });
+      this.tweens.add({ targets: this.ground, scaleX: 0.6, scaleY: 0.6, alpha: 0.5, duration: ms / 2, ease: "Sine.easeOut", yoyo: true });
+    }
+    this.stateLabel.setText("state: " + s);
+    this.markActive(s);
+  }
+
+  update(time, delta) {
+    if (this.state === "walk" || this.state === "run") {
+      const speed = this.state === "run" ? 0.12 : 0.06;
+      this.hero.x += this.walkDir * speed * delta;
+      const cx = this.scale.width / 2, span = 120;
+      if (this.hero.x > cx + span) this.walkDir = -1;
+      if (this.hero.x < cx - span) this.walkDir = 1;
+      this.ground.x = this.hero.x;
+      this.hero.setFlipX(this.walkDir < 0);
+    }
+  }
+}
+
+// animation definitions: read from hero-teal-phaser.json meta.animations in create()
+let heroAnims;
+
+new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: "game",
+  width: 640,
+  height: 420,
+  backgroundColor: "#f6f8fb",
+  pixelArt: false, // painted art, not pixel art: nearest-neighbour at 1.5x made uneven pixels
+  scene: HeroScene,
+});
+</script>
+</body>
+</html>

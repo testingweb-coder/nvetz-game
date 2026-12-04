@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "kind": "sprite-gen-curation",
+  "states": {
+    "attack": {
+      "selected": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "transforms": {
+        "0": {
+          "rotate": 0,
+          "scale": 1.2,
+          "dx": -20,
+          "dy": -20,
+          "flipX": 0
+        },
+        "1": {
+          "rotate": 0,
+          "scale": 1.2,
+          "dx": -20,
+          "dy": -20,
+          "flipX": 0
+        },
+        "2": {
+          "rotate": 0,
+          "scale": 1.2,
+          "dx": -20,
+          "dy": -20,
+          "flipX": 0
+        },
+        "3": {
+          "rotate": 0,
+          "scale": 1.2,
+          "dx": -20,
+          "dy": -20,
+          "flipX": 0
+        }
+      },
+      "revision": [
+        "614516c84d50"
+      ]
+    }
+  },
+  "run_revision": "f00092daf0f66f14"
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "kind": "sprite-gen-curation",
+  "states": {},
+  "anchors": {
+    "side": {
+      "state": "side_idle",
+      "index": 1,
+      "revision": [
+        "214df9d5444a"
+      ]
+    }
+  },
+  "run_revision": "08106838bb7fdf3e"
+}

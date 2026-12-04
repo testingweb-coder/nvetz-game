@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "kind": "sprite-gen-request",
+  "engine": "component-row",
+  "character": {
+    "id": "hero",
+    "description": "gray kitten: single curved TEAL (#00C0C0, blue-green, not blue) hair tuft, teal collar with round silver tag and teal V, tail with one teal stripe and white-lavender tip, teal eyes",
+    "base_image": "base-source.png"
+  },
+  "cell": {
+    "shape": "square",
+    "width": 256,
+    "height": 256,
+    "safe_margin_x": 24,
+    "safe_margin_y": 24,
+    "size": 256,
+    "safe_margin": 24
+  },
+  "chroma_key": {
+    "name": "green",
+    "hex": "#00FF00",
+    "rgb": [
+      0,
+      255,
+      0
+    ],
+    "selection": "auto",
+    "score": 189.55,
+    "min_subject_distance": 175.57,
+    "background": {
+      "mode": "flat",
+      "hex": "#FEFEFE",
+      "rgb": [
+        254,
+        254,
+        254
+      ],
+      "opaque_border_fraction": 1.0,
+      "border_coverage": 1.0,
+      "enclosed_background_pixels": 192,
+      "enclosed_material_pixels": 1108,
+      "subject_pixels": 19129
+    },
+    "candidates": [
+      {
+        "name": "magenta",
+        "hex": "#FF00FF",
+        "score": 182.39,
+        "min_subject_distance": 168.59,
+        "clears_erase_radius": true
+      },
+      {
+        "name": "green",
+        "hex": "#00FF00",
+        "score": 189.55,
+        "min_subject_distance": 175.57,
+        "clears_erase_radius": true
+      },
+      {
+        "name": "cyan",
+        "hex": "#00FFFF",
+        "score": 65.28,
+        "min_subject_distance": 34.54,
+        "clears_erase_radius": false
+      },
+      {
+        "name": "blue",
+        "hex": "#004DFF",
+        "score": 122.15,
+        "min_subject_distance": 116.52,
+        "clears_erase_radius": true
+      }
+    ],
+    "selection_reason": "highest 1st-percentile subject distance among the 3 candidate(s) clearing the 96 erase radius"
+  },
+  "states": {
+    "side_idle": {
+      "frames": 4,
+      "fps": 4,
+      "loop": true,
+      "action": "subtle breathing and blinking"
+    },
+    "side_attack": {
+      "frames": 4,
+      "fps": 8,
+      "loop": false,
+      "action": "compact claw attack, every frame no wider than the idle pose (same body length as idle, no long stretched lunge): frame 1 crouch low, rear raised, ears back, fierce narrowed eyes; frame 2 short step forward, front paw swiping forward at chest height with claws out, mouth open hissing; frame 3 front paw swiped down and across in front of the chest, claws out; frame 4 back to standing, still glaring. Tail held up and curled over the back, not stretched out. Angry expression in frames 1-3, never smiling. Eyes: copy the anchor's eyes exactly: same eye size, same oval shape, same teal iris size, same pupil and highlight; do not enlarge, round out or restyle the eyes. Same head size and same fur detail level as the anchor. Fur: smooth and tidy exactly like the anchor, same soft fur clumps on head, cheeks and chest; do NOT make the fur spiky, shaggy, bristled or messier when angry; hair tuft same thickness and curve as the anchor. Anger shows only through eyes, brows, mouth, ears and pose. No detached effects"
+    },
+    "side_jump": {
+      "frames": 4,
+      "fps": 8,
+      "loop": false,
+      "action": "jump arc through body position only; body same size as idle"
+    },
+    "side_wave": {
+      "frames": 4,
+      "fps": 6,
+      "loop": false,
+      "action": "friendly front paw wave; other three paws stay planted"
+    },
+    "side_walk": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true,
+      "action": "four-legged walk cycle in place, legs alternate clearly, body level, tail sways; body full height like idle"
+    },
+    "side_run": {
+      "frames": 4,
+      "fps": 10,
+      "loop": true,
+      "action": "four-legged run cycle in place, body stretches and gathers, tail streams behind; head same size as idle. Eyes: copy the anchor's eyes exactly: same eye size, same oval shape, same teal iris size, same pupil and highlight; do not enlarge, round out or restyle the eyes. Same head size and same fur detail level as the anchor"
+    }
+  },
+  "style": "match the attached base/anchor reference image EXACTLY: same pixel density (logical pixel block size), same body proportions, same outline weight, same palette, same shading style, same level of detail. Do not restyle, do not change proportions, do not add or remove detail density.",
+  "directions": {
+    "set": [
+      "side"
+    ],
+    "mirror": {},
+    "anchor_suffix": "idle"
+  },
+  "body_plan": [
+    {
+      "plan": "quadruped",
+      "figure": ""
+    }
+  ],
+  "layout": "taxonomy/v1",
+  "chroma": {
+    "mode": "rgb",
+    "unmix_reach": 0,
+    "spill_max_fraction": 0.0
+  }
+}

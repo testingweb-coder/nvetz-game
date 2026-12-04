@@ -1,0 +1,75 @@
+# nvetz-game
+
+Sprite pipeline and keyboard test game for **hero-teal**, a side-view cat character with 9 animations.
+
+## Play the test game
+
+The page loads its atlas with `fetch`, so it needs a local web server (opening the file directly will not work):
+
+```powershell
+python -m http.server 8765 --bind 127.0.0.1 --directory character/final
+```
+
+Then open http://localhost:8765/game.html.
+
+| Key | Action |
+|---|---|
+| `←` `→` (or `A` `D`) | walk |
+| `Shift` + arrow | run |
+| `Space` (or `↑` `W`) | jump (short crouch on `jump_0`, then take-off) |
+| `X` | attack |
+| `Z` | wave |
+| `H` | hurt |
+| `K` | faint; any key gets back up (faint plays backwards) |
+| no input for 10 s | sleep; any key wakes up (`faint_2` → `faint_0`) |
+
+## Animations
+
+9 states × 4 frames, 256×256 cells, atlas `character/final/hero-teal.png` (1024×2304).
+
+| State | fps | Loop |
+|---|---|---|
+| idle | 4 | yes |
+| walk | 8 | yes |
+| run | 10 | yes |
+| jump | 8 | no |
+| attack | 8 | no |
+| wave | 6 | no |
+| hurt | 8 | no |
+| faint | 6 | no |
+| sleep | 3 | yes |
+
+Feet line is at y = 232 in each cell (Phaser origin `0.5, 232/256`).
+
+## Layout
+
+```
+character/
+  base.png, base-real.png   source character art
+  request-*.json            sprite generation requests
+  run1/                     idle, attack, jump, wave (first run)
+  run2/                     walk, run
+  run3/                     all 9 states, side view (source of the final atlas)
+  backup-attack-v1/         older attack frames
+  gif/                      preview GIFs (output of make_gifs.py)
+  final/
+    hero-teal.png           final atlas
+    hero-teal.manifest.json frame layout + metadata
+    hero-teal-phaser.json   Phaser atlas JSON, animations in meta.animations
+    game.html               keyboard test game (Phaser 3)
+    phaser-test.html        Phaser animation viewer
+    test.html               plain canvas atlas viewer
+    old/                    previous atlas built from run1 + run2
+  build_final.py            builds final/ from run3 (fringe clean-up, fur colour, head size, sharpness)
+  make_gifs.py              preview GIFs per state from the final atlas
+```
+
+## Rebuild the atlas
+
+Both scripts need Python with `numpy` and `Pillow`:
+
+```powershell
+cd character
+python build_final.py
+python make_gifs.py
+```

@@ -59,7 +59,8 @@ character/
     hero-teal.manifest.json frame layout + metadata
     hero-teal-phaser.json   Phaser atlas JSON, animations in meta.animations
     game.html               keyboard test game (Phaser 3)
-    game-standalone.html    same game, Phaser + atlas inlined (generated, do not edit)
+    game-standalone.html    same game, Phaser + atlas + background inlined (generated, do not edit)
+    background-2.jpeg       game background (1600px JPEG of background/gen/background-2.png)
     phaser-test.html        Phaser animation viewer
     test.html               plain canvas atlas viewer
     old/                    previous atlas built from run1 + run2

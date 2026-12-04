@@ -1,4 +1,4 @@
-"""Build final/game-standalone.html: game.html with Phaser, the atlas PNG and its JSON inlined,
+"""Build final/game-standalone.html: game.html with Phaser, the atlas PNG, its JSON and the background inlined,
 so it runs by double-clicking (file://) with no web server. Run after build_final.py
 (build_final.py also calls it).
 """
@@ -19,7 +19,9 @@ def main():
     assert "</script" not in phaser.lower(), "phaser.min.js would close the inline <script> early"
 
     # "</" escaped so no string in the JSON can end the <script> element
-    src = json.dumps({"png": "data:image/png;base64," + png, "json": atlas}, separators=(",", ":")).replace("</", "<\\/")
+    bg = base64.b64encode((FIN / "background-2.jpeg").read_bytes()).decode("ascii")
+    src = json.dumps({"png": "data:image/png;base64," + png, "json": atlas, "bg": "data:image/jpeg;base64," + bg},
+                     separators=(",", ":")).replace("</", "<\\/")
     inline = f"<script>{phaser}</script>\n<script>window.HERO_SRC = {src};</script>"
     out = FIN / "game-standalone.html"
     out.write_text(html.replace(PHASER_TAG, inline), encoding="utf-8")

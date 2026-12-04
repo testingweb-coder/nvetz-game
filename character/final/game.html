@@ -20,8 +20,11 @@
 <div id="keys"><kbd>←</kbd> <kbd>→</kbd> walk &nbsp; <kbd>Shift</kbd> + arrow run &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>X</kbd> attack &nbsp; <kbd>Z</kbd> wave &nbsp; <kbd>H</kbd> hurt &nbsp; <kbd>K</kbd> faint &nbsp; idle 10 s → sleep</div>
 <div id="game"></div>
 <script>
-const W = 960, H = 440, WORLD = 2400, GROUND = H - 70; // GROUND: y of the floor surface
-const FEET = 232;                                     // feet line in the 256 cell
+// background-2.jpeg is one composed street scene (buildings frame both edges), so the world is one screen wide
+const W = 960, H = 440, WORLD = W;
+const GROUND = 352;     // y of the floor surface: the middle of the background's pavement (y 337-367 once scaled)
+const FEET = 232;       // feet line in the 256 cell
+const HERO_SCALE = 0.6; // 256px cells at full size dwarf the bench and shop in the background
 const WALK = 120, RUN = 260, JUMP_V = 560, GRAVITY = 1500;
 const SLEEP_AFTER = 10000; // ms of no input before the cat curls up
 const CROUCH = 90;        // ms on jump_0 before take-off: long enough to see, short enough not to feel laggy
@@ -30,13 +33,17 @@ class Game extends Phaser.Scene {
   constructor() { super("game"); }
 
   preload() {
-    if (window.HERO_SRC) return; // standalone build: atlas is embedded, added in create()
+    if (window.HERO_SRC) return; // standalone build: atlas and background are embedded, added in create()
     const v = Date.now(); // cache-buster: always load the latest atlas
     this.load.atlas("hero", "hero-teal.png?v=" + v, "hero-teal-phaser.json?v=" + v);
+    this.load.image("bg", "background-2.jpeg?v=" + v);
   }
 
   create() {
-    if (window.HERO_SRC) this.textures.addAtlas("hero", HERO_SRC.img, HERO_SRC.json);
+    if (window.HERO_SRC) {
+      this.textures.addAtlas("hero", HERO_SRC.img, HERO_SRC.json);
+      this.textures.addImage("bg", HERO_SRC.bgImg);
+    }
     // animation table comes from the atlas JSON meta (written by build_final.py)
     const anims = this.textures.get("hero").customData.meta.animations;
     for (const [key, a] of Object.entries(anims)) {
@@ -50,12 +57,12 @@ class Game extends Phaser.Scene {
     const floor = this.add.rectangle(WORLD / 2, GROUND + 20, WORLD, 40);
     this.physics.add.existing(floor, true);
 
-    this.shadow = this.add.ellipse(0, GROUND + 2, 190, 22, 0x000000, 0.13);
-    this.hero = this.physics.add.sprite(300, GROUND, "hero", "idle_0").setOrigin(0.5, FEET / 256);
+    this.shadow = this.add.ellipse(0, GROUND + 2, 190 * HERO_SCALE, 22 * HERO_SCALE, 0x000000, 0.13);
+    this.hero = this.physics.add.sprite(300, GROUND, "hero", "idle_0").setOrigin(0.5, FEET / 256).setScale(HERO_SCALE);
     this.hero.body.setSize(110, 150).setOffset(73, FEET - 150); // body bottom = feet line, so it stands on the floor
     this.hero.setCollideWorldBounds(true);
     this.physics.add.collider(this.hero, floor);
-    this.physics.world.setBounds(0, 0, WORLD, H);
+    this.physics.world.setBounds(40, 0, WORLD - 80, H); // 40px in from each edge: the lying faint pose is wider than the body and would be cut off by the screen edge
 
     this.cameras.main.setBounds(0, 0, WORLD, H).startFollow(this.hero, true, 0.12, 0.12);
 
@@ -72,18 +79,8 @@ class Game extends Phaser.Scene {
   }
 
   drawWorld() {
-    const g = this.add.graphics();
-    g.fillGradientStyle(0xdcebf7, 0xdcebf7, 0xf6f8fb, 0xf6f8fb, 1).fillRect(0, 0, WORLD, GROUND);
-    // far hills: parallax so walking reads as movement
-    const hills = this.add.graphics().setScrollFactor(0.4);
-    hills.fillStyle(0xcfe3d6, 1);
-    for (let x = -100; x < WORLD; x += 260) hills.fillEllipse(x, GROUND, 320, 150 + (x % 3) * 30);
-    const ground = this.add.graphics(); // after the hills, so the hills' lower halves are covered
-    // grass edge starts 6px above the physics floor: a curled-up cat's round belly sits ~5px above its lowest pixel, so it rests in the grass instead of over a strip of sky
-    ground.fillStyle(0xb9d8b0, 1).fillRect(0, GROUND - 6, WORLD, 16);
-    ground.fillStyle(0xe8dcc6, 1).fillRect(0, GROUND + 10, WORLD, H - GROUND - 10); // dirt
-    ground.fillStyle(0xd7c7aa, 1);
-    for (let x = 40; x < WORLD; x += 120) ground.fillRoundedRect(x, GROUND + 26 + (x % 240 ? 14 : 0), 34, 6, 3);
+    const bg = this.add.image(WORLD / 2, H / 2, "bg");
+    bg.setScale(Math.max(WORLD / bg.width, H / bg.height)); // cover: fill the view, crop the overflow
   }
 
   update() {
@@ -173,10 +170,9 @@ const start = () => new Phaser.Game({
 });
 
 if (window.HERO_SRC) {
-  // standalone build (opened from file://, where the loader cannot fetch): decode the embedded PNG first
-  const img = new Image();
-  img.onload = () => { HERO_SRC.img = img; start(); };
-  img.src = HERO_SRC.png;
+  // standalone build (opened from file://, where the loader cannot fetch): decode the embedded images first
+  const decode = src => new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = src; });
+  Promise.all([decode(HERO_SRC.png), decode(HERO_SRC.bg)]).then(([img, bgImg]) => { Object.assign(HERO_SRC, { img, bgImg }); start(); });
 } else start();
 </script>
 </body>

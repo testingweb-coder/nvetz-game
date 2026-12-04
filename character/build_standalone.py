@@ -19,7 +19,7 @@ def main():
     assert "</script" not in phaser.lower(), "phaser.min.js would close the inline <script> early"
 
     # "</" escaped so no string in the JSON can end the <script> element
-    bg = base64.b64encode((FIN / "background-2.jpeg").read_bytes()).decode("ascii")
+    bg = base64.b64encode((FIN / "world.jpeg").read_bytes()).decode("ascii")
     src = json.dumps({"png": "data:image/png;base64," + png, "json": atlas, "bg": "data:image/jpeg;base64," + bg},
                      separators=(",", ":")).replace("</", "<\\/")
     inline = f"<script>{phaser}</script>\n<script>window.HERO_SRC = {src};</script>"

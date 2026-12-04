@@ -60,7 +60,7 @@ character/
     hero-teal-phaser.json   Phaser atlas JSON, animations in meta.animations
     game.html               keyboard test game (Phaser 3)
     game-standalone.html    same game, Phaser + atlas + background inlined (generated, do not edit)
-    background-2.jpeg       game background (1600px JPEG of background/gen/background-2.png)
+    world.jpeg              game background: 4 scenes stitched (riverside, market, park, station)
     phaser-test.html        Phaser animation viewer
     test.html               plain canvas atlas viewer
     old/                    previous atlas built from run1 + run2
@@ -80,3 +80,12 @@ python make_gifs.py
 ```
 
 After editing `game.html` alone, refresh the standalone copy with `python build_standalone.py`.
+
+## Background
+
+`background/gen/background-2.png` … `background-5.png` are generated scenes (GPT Image 2.5). Each next scene was generated from a seed made by `background/make_seed.py` (the right 900px of the previous scene plus grey to fill), so neighbours line up. `background/stitch.py` aligns and crossfades them into `character/final/world.jpeg`:
+
+```powershell
+python background/stitch.py background/gen/background-2.png background/gen/background-3.png background/gen/background-4.png background/gen/background-5.png
+python character/build_standalone.py
+```

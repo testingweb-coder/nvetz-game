@@ -20,8 +20,9 @@
 <div id="keys"><kbd>←</kbd> <kbd>→</kbd> walk &nbsp; <kbd>Shift</kbd> + arrow run &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>X</kbd> attack &nbsp; <kbd>Z</kbd> wave &nbsp; <kbd>H</kbd> hurt &nbsp; <kbd>K</kbd> faint &nbsp; idle 10 s → sleep</div>
 <div id="game"></div>
 <script>
-// background-2.jpeg is one composed street scene (buildings frame both edges), so the world is one screen wide
-const W = 960, H = 440, WORLD = W;
+// world.jpeg: four street scenes stitched into one strip (background/stitch.py); the world is as wide as the strip
+const W = 960, H = 440;
+let WORLD = W;          // set from the strip's size in drawWorld()
 const GROUND = 352;     // y of the floor surface: the middle of the background's pavement (y 337-367 once scaled)
 const FEET = 232;       // feet line in the 256 cell
 const HERO_SCALE = 0.6; // 256px cells at full size dwarf the bench and shop in the background
@@ -36,7 +37,7 @@ class Game extends Phaser.Scene {
     if (window.HERO_SRC) return; // standalone build: atlas and background are embedded, added in create()
     const v = Date.now(); // cache-buster: always load the latest atlas
     this.load.atlas("hero", "hero-teal.png?v=" + v, "hero-teal-phaser.json?v=" + v);
-    this.load.image("bg", "background-2.jpeg?v=" + v);
+    this.load.image("bg", "world.jpeg?v=" + v);
   }
 
   create() {
@@ -79,8 +80,9 @@ class Game extends Phaser.Scene {
   }
 
   drawWorld() {
-    const bg = this.add.image(WORLD / 2, H / 2, "bg");
-    bg.setScale(Math.max(WORLD / bg.width, H / bg.height)); // cover: fill the view, crop the overflow
+    const bg = this.add.image(0, 0, "bg").setOrigin(0, 0);
+    bg.setScale(H / bg.height); // fit the height; the strip's width becomes the world
+    WORLD = Math.floor(bg.displayWidth);
   }
 
   update() {

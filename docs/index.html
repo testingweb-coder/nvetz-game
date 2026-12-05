@@ -2,9 +2,15 @@
 <html>
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>nvetz</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1a22; }
+  /* phones: no pinch-zoom, scrolling or long-press menu while thumbs are on the on-screen buttons */
+  body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #rotate { display: none; position: fixed; inset: 0; z-index: 5; background: #0d1a22; color: #ffe066;
+            font: bold 22px Georgia, serif; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+  @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } } /* the world is 440 high: upright it would be a sliver */
   /* the game fills the window; Phaser FIT keeps 960:440, the dark body shows in any leftover bars */
   #game { position: fixed; inset: 0; overflow: hidden; }
   #game canvas { display: block; } /* inline canvas leaves a gap at the bottom that shows the light Phaser background */
@@ -14,6 +20,7 @@
 </head>
 <body>
 <div id="game"></div>
+<div id="rotate">Turn your phone sideways to play</div>
 <script>
 // world.jpeg: four street scenes stitched into one strip (background/stitch.py); the world is as wide as the strip
 const W = 960, H = 440;
@@ -171,6 +178,7 @@ class Game extends Phaser.Scene {
   }
 
   buildScene() {
+    this.touch = window.matchMedia("(pointer: coarse)").matches; // phone or tablet: tap wording and on-screen buttons
     const floor = this.add.rectangle(WORLD / 2, GROUND + 20, WORLD, 40);
     this.physics.add.existing(floor, true);
 
@@ -198,15 +206,98 @@ class Game extends Phaser.Scene {
     // the cat's swipe lands on attack_2 (paw swiped across the chest)
     this.hero.on("animationupdate", (a, f) => { if (a.key === "attack" && f.textureFrame === "attack_2") this.heroStrike(); });
     this.input.keyboard.on("keydown", () => { this.lastInput = this.time.now; });
-    // the select screen's ✕ (part of the panel art) is clickable: back to the main menu, like Esc
-    this.input.on("pointerdown", p => {
-      if (this.started || this.titleView !== "select") return;
-      const z = this.scale.gameSize.height / H, c = this.selectClose; // pointer is in screen pixels, the panel in 440-high view units
-      if (Math.abs(p.x / z - c.x) < c.r && Math.abs(p.y / z - c.y) < c.r) this.leaveSelect();
-    });
+    // menus, the select screen and the win card answer taps and clicks; phones also get on-screen buttons in play
+    this.input.addPointer(2); // three fingers at once: walk, run and jump/claw together
+    this.input.on("pointerdown", p => { this.onTap(p); this.padPress(p); });
+    this.input.on("pointermove", p => { if (p.isDown) this.padPress(p); }); // a thumb sliding from ◀ to ▶
+    this.input.on("pointerup", p => this.padRelease(p));
+    this.input.on("pointerupoutside", p => this.padRelease(p));
+    if (this.touch) this.buildPad();
     this.hero.play("idle");
     if (!this.started) { this.menuIndex = 0; this.titleView = "menu"; this.buildTitle(); this.setHudVisible(false); }
     window.gameScene = this; // for console inspection while testing
+  }
+
+  // taps press the same Phaser keys the keyboard does, so every key check in the game works for touch unchanged
+  keyDown(name) { this.keys[name].onDown({ timeStamp: performance.now() }); this.lastInput = this.time.now; }
+  keyUp(name) { this.keys[name].onUp({ timeStamp: performance.now() }); }
+  tapKey(name) { this.keyDown(name); this.time.delayedCall(100, () => this.keyUp(name)); } // held a moment: a release clears JustDown
+
+  // a tap or click outside play: pick a menu button, turn the carousel, confirm, close, play again
+  onTap(p) {
+    this.lastInput = this.time.now; // also wakes the cat, and gets it up after a knock-out
+    const z = this.scale.gameSize.height / H, x = p.x / z, y = p.y / z; // pointer is in screen pixels, the view 440 high
+    const near = (c, rx, ry = rx) => Math.abs(x - c.x) < rx && Math.abs(y - c.y) < ry;
+    if (this.started) { if (this.won) this.tapKey("R"); return; } // in play the pad has its own buttons
+    if (this.titleView === "controls") return this.tapKey("ESC");
+    if (this.titleView === "menu") {
+      const i = this.menuBtns.findIndex(b => near(b, 125, 22));
+      if (i < 0) return;
+      if (i !== this.menuIndex) { this.menuIndex = i; this.paintMenu(); }
+      return this.tapKey("ENTER");
+    }
+    const s = this.selectScale, [l, m, r] = this.selectSlots, body = p => ({ x: p.x, y: p.y - 150 * s }); // a character above its pedestal
+    if (near(this.selectClose, this.selectClose.r)) this.leaveSelect();
+    else if (near(this.selectArrows[0], 50 * s) || near(body(l), 140 * s, 170 * s)) this.tapKey("LEFT");
+    else if (near(this.selectArrows[1], 50 * s) || near(body(r), 140 * s, 170 * s)) this.tapKey("RIGHT");
+    else if (near(this.selectConfirm, 230 * s, 45 * s) || near(body(m), 160 * s, 170 * s)) this.tapKey("ENTER");
+  }
+
+  // phones: round buttons over the road, fixed to the screen, shown only in play.
+  // hold: pressed while the finger stays on it (walk, run); otherwise one tap per touch (jump, claw)
+  buildPad() {
+    this.pad = [
+      { key: "LEFT", dx: 62, dy: 58, r: 36, arrow: -1, hold: true },
+      { key: "RIGHT", dx: 150, dy: 58, r: 36, arrow: 1, hold: true },
+      { key: "SHIFT", dx: -250, dy: 48, r: 28, label: "RUN", hold: true },
+      { key: "SPACE", dx: -158, dy: 58, r: 36, label: "JUMP" },
+      { key: "X", dx: -64, dy: 74, r: 44, label: "CLAW" },
+    ];
+    this.padTouch = new Map(); // pointer id -> the button under that finger
+    this.padG = this.add.graphics();
+    const font = { font: "bold 13px Tahoma", color: "#ffffff", stroke: "#06121a", strokeThickness: 3 };
+    this.pad.forEach(b => { if (b.label) b.text = this.add.text(0, 0, b.label, font).setOrigin(0.5); });
+    this.padBox = this.add.container(0, 0, [this.padG, ...this.pad.filter(b => b.text).map(b => b.text)]).setScrollFactor(0).setDepth(25);
+    this.padBox.setVisible(this.started);
+    this.layoutPad();
+  }
+
+  layoutPad() { // anchored to the bottom corners: the view's width follows the window
+    const VW = this.viewW();
+    for (const b of this.pad) { b.x = b.dx < 0 ? VW + b.dx : b.dx; b.y = H - b.dy; b.text?.setPosition(b.x, b.y); }
+    this.drawPad();
+  }
+
+  drawPad() {
+    const g = this.padG.clear(), held = new Set(this.padTouch.values());
+    for (const b of this.pad) {
+      const on = held.has(b);
+      g.fillStyle(on ? 0x19d3d3 : 0x0b1a22, on ? 0.6 : 0.45).fillCircle(b.x, b.y, b.r);
+      g.lineStyle(2.5, 0xf2c14e, on ? 1 : 0.8).strokeCircle(b.x, b.y, b.r);
+      if (!b.arrow) continue;
+      const d = b.arrow, s = b.r * 0.42;
+      g.fillStyle(0xffffff, 0.95).fillTriangle(b.x + d * s, b.y, b.x - d * s * 0.6, b.y - s, b.x - d * s * 0.6, b.y + s);
+    }
+  }
+
+  padPress(p) {
+    if (!this.pad || !this.started || this.won) return;
+    const z = this.scale.gameSize.height / H, x = p.x / z, y = p.y / z;
+    const b = this.pad.find(b => Math.hypot(x - b.x, y - b.y) < b.r * 1.25) || null; // a little slack around each button
+    const prev = this.padTouch.get(p.id) || null;
+    if (b === prev) return;
+    if (prev?.hold) this.keyUp(prev.key);
+    if (b) { this.padTouch.set(p.id, b); if (b.hold) this.keyDown(b.key); else this.tapKey(b.key); }
+    else this.padTouch.delete(p.id);
+    this.drawPad();
+  }
+
+  padRelease(p) {
+    if (!this.pad) return;
+    const prev = this.padTouch.get(p.id);
+    if (prev?.hold) this.keyUp(prev.key);
+    this.padTouch.delete(p.id);
+    this.drawPad();
   }
 
   // logical width that fits the window at the fixed 440 height (the world's visible width)
@@ -226,11 +317,13 @@ class Game extends Phaser.Scene {
     if (this.bossLabel) this.bossLabel.setX(this.viewW() - 24);
     if (this.banner) this.banner.setX(this.viewW() / 2);
     if (this.boss) this.drawHud();
+    if (this.pad) this.layoutPad();
     if (this.titleCard && !this.started) this.rebuildTitle(); // re-centre the title screen on the new width
   }
 
   setHudVisible(on) {
     for (const o of [this.hud, this.manaBar, this.portrait, this.nameLabel, this.banner]) o.setVisible(on);
+    this.padBox?.setVisible(on);
     this.bossLabel.setVisible(on && this.bossMode !== "wait"); // the boss name shows only once the boss has woken
   }
 
@@ -265,7 +358,7 @@ class Game extends Phaser.Scene {
     c.add([glow, logo]);
     if (this.titleView === "controls") this.buildControls(c, cx); else this.buildMenu(c, cx);
     const ver = this.add.text(32, H - 22, "v0.1", foot).setOrigin(0.5);
-    const hint = this.add.text(VW - 28, H - 22, this.titleView === "controls" ? "Esc / Enter  back" : "↑ ↓  select    |    Enter  confirm", foot).setOrigin(1, 0.5);
+    const hint = this.add.text(VW - 28, H - 22, this.titleView === "controls" ? (this.touch ? "Tap to go back" : "Esc / Enter  back") : (this.touch ? "Tap a button" : "↑ ↓  select    |    Enter  confirm"), foot).setOrigin(1, 0.5);
     this.plate(g, ver.x, ver.y, ver.width + 30, 22, 0x0b3338, 0.9, 1.5);
     this.plate(g, hint.x - hint.width / 2, hint.y, hint.width + 30, 22, 0x0b3338, 0.9, 1.5);
     c.add([ver, hint]);
@@ -286,6 +379,8 @@ class Game extends Phaser.Scene {
     const at = (ix, iy) => ({ x: cx + (ix - 836) * s, y: H / 2 + (iy - 458) * s });
     this.selectSlots = [at(487, 575), at(835, 585), at(1180, 575)]; // left, middle, right pedestal centres in the art
     this.selectClose = { ...at(1370, 115), r: 34 * s }; // the ✕ button in the art: centre and half-size of its hit box
+    this.selectArrows = [at(301, 428), at(1369, 428)]; // the ◀ ▶ buttons in the art, and CONFIRM: tappable
+    this.selectConfirm = at(836, 776);
     this.selectScale = s;
     this.makeSelectFx();
     const mid = this.selectSlots[1], ADD = Phaser.BlendModes.ADD;
@@ -305,7 +400,7 @@ class Game extends Phaser.Scene {
     gold.addColorStop(0, "#fff3c4"); gold.addColorStop(0.5, "#f4c25a"); gold.addColorStop(1, "#c07a22");
     title.setFill(gold).setShadow(0, 2 * s, "#000000", 4 * s, true, false);
     const g = this.add.graphics(), foot = { font: "bold 11px Georgia", color: "#ffffff" };
-    const hint = this.add.text(VW - 28, H - 22, "← →  choose    |    Enter  confirm    |    Esc  back", foot).setOrigin(1, 0.5);
+    const hint = this.add.text(VW - 28, H - 22, this.touch ? "Tap the arrows to choose    |    CONFIRM to play" : "← →  choose    |    Enter  confirm    |    Esc  back", foot).setOrigin(1, 0.5);
     this.plate(g, hint.x - hint.width / 2, hint.y, hint.width + 30, 22, 0x0b3338, 0.9, 1.5);
     c.add([back, bg, title, this.selectRays, this.selectGlow, this.selectBase, this.selectRing, ...this.selectChars, this.selectName, g, hint]);
     this.titleTweens.push(this.tweens.add({ targets: this.selectRing, alpha: 0.4, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
@@ -424,7 +519,8 @@ class Game extends Phaser.Scene {
 
   // controls panel: one row per key, drawn as a keycap followed by its action
   buildControls(c, cx) {
-    const rows = [["← →", "Walk"], ["Shift", "Run"], ["Space", "Jump"], ["X", "Attack  (25 mana)"], ["Z", "Wave"], ["M", "Sound on / off"]];
+    const rows = this.touch ? [["◀ ▶", "Walk"], ["RUN", "Hold to run"], ["JUMP", "Jump"], ["CLAW", "Attack  (25 mana)"]]
+      : [["← →", "Walk"], ["Shift", "Run"], ["Space", "Jump"], ["X", "Attack  (25 mana)"], ["Z", "Wave"], ["M", "Sound on / off"]];
     const pw = 360, ph = 40 + rows.length * 28, px = cx - pw / 2, py = 196;
     const g = this.add.graphics().fillStyle(0x0b2a30, 0.92).fillRoundedRect(px, py, pw, ph, 14).lineStyle(3, 0xf2c14e, 1).strokeRoundedRect(px, py, pw, ph, 14)
       .lineStyle(1, 0x3fd1c4, 0.6).strokeRoundedRect(px + 5, py + 5, pw - 10, ph - 10, 10);
@@ -692,7 +788,7 @@ class Game extends Phaser.Scene {
     if (this.heroHP <= 0) {
       this.heroKO = true; this.busy = null; this.down = true; this.restSince = this.time.now;
       h.play("faint"); Sfx.lose();
-      this.banner.setText("Defeated! Press any key");
+      this.banner.setText(this.touch ? "Defeated! Tap to get up" : "Defeated! Press any key");
     } else { this.busy = "hurt"; h.play("hurt"); }
     this.drawHud(); this.hudHit();
   }
@@ -711,7 +807,8 @@ class Game extends Phaser.Scene {
       this.time.delayedCall(600, () => Sfx.thud()); // the body hits the ground on faint_3
       this.time.delayedCall(1800, () => { // let the faint play out, then the win card
         this.banner.setText(""); this.won = true; Sfx.win();
-        this.overlay("YOU WIN!", "The bulldog is down. The station is safe!", "Press R to play again");
+        if (this.pad) { for (const id of [...this.padTouch.keys()]) this.padRelease({ id }); this.padBox.setVisible(false); }
+        this.overlay("YOU WIN!", "The bulldog is down. The station is safe!", this.touch ? "Tap to play again" : "Press R to play again");
       });
     } else if (this.bossMode !== "attack") { // mid-bite it shrugs the hit off
       this.bossMode = "hurt"; b.setFlipX(dx > 0).play("boss_hurt");

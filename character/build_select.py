@@ -1,7 +1,7 @@
 """Build the character-select assets:
   final/select-panel.png   the gold-framed panel, empty: "select character/gen/gen-panel.png", the mock-up ("select
                            character/Fantasy RPG Character Selection Screen.png") regenerated without its characters,
-                           pedestals and glow, scaled back onto the mock-up's pixels; cropped to CROP, the village
+                           pedestals, glow and title (game.html writes the title as text, so it stays sharp), scaled back onto the mock-up's pixels; cropped to CROP, the village
                            around it made transparent so the game can size it freely
   final/select-<name>.png  each character in FIGURES, keyed off the flat background of its own picture (no glow, no
                            pedestal), trimmed and sized to its height; a locked one is turned into a dark
@@ -19,7 +19,10 @@ from scipy.ndimage import binary_dilation, gaussian_filter, label
 ROOT = Path(__file__).resolve().parent
 FIN = ROOT / "final"
 GEN = ROOT.parent / "select character" / "gen"
-PANEL_SHIFT = -2  # px up: gen-panel.png, scaled to 1672x941, sits this much lower than the mock-up it was made from
+# gen-panel.png scaled to 1672x941 is a little taller than the mock-up it was made from: squash it by this and move it
+# this many px down to land its frame on the mock-up's (frame lines measured at y 56.5/865 against 57/859)
+PANEL_SQUASH = 0.992
+PANEL_SHIFT = 1
 # name: (picture on a flat background, keyer, height in mock-up pixels, locked); carousel order left, middle, right
 FIGURES = {
     "capybara": (ROOT / "Chibi Capybara Explorer with Crystal Staff.png", "white", 310, True),
@@ -126,8 +129,8 @@ def main():
         d = np.abs(xx - cx) + np.abs(yy - cy)
         ring = (d > 21) & (d < 40) & (np.sign(xx - cx) == inner)
         g[ring] = g[yy[ring], 2 * cx - xx[ring]]
-    gen = Image.fromarray(g)
-    panel = Image.new("RGB", gen.size)
+    gen = Image.fromarray(g).resize((1672, round(941 * PANEL_SQUASH)), Image.LANCZOS)
+    panel = Image.new("RGB", (1672, 941))
     panel.paste(gen, (0, PANEL_SHIFT))
     # keep only the framed panel and its two gems
     mask = Image.new("L", panel.size, 0)

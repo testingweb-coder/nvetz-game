@@ -271,7 +271,7 @@ class Game extends Phaser.Scene {
   }
 
   // character select: over the game world at the start spot (lightly dimmed), the gold panel from the select-screen art
-  // (characters painted out) and the three generated characters (build_select.py) on a rotating carousel:
+  // (regenerated empty, its title written here as text) and the three generated characters (build_select.py) on a rotating carousel:
   // ← → turn the chosen one onto the middle pedestal. Pedestals, glow and light rays are drawn here.
   // Only Mochi, the cat, is playable: the capybara and bird are locked.
   buildSelect() {
@@ -297,10 +297,16 @@ class Game extends Phaser.Scene {
     this.selectChars = [["sel_capybara", 0.469], ["sel_cat", 0.572], ["sel_bird", 0.475]]
       .map(([key, ox]) => this.add.image(0, 0, key).setOrigin(ox, 1));
     this.selectName = this.add.text(0, 0, "", { font: "bold 16px Georgia", color: "#ffe066", stroke: "#06242a", strokeThickness: 3 }).setOrigin(0.5);
+    // the title is text, not part of the panel picture, so it stays sharp at any window size
+    const tp = at(836, 110), title = this.add.text(tp.x, tp.y, "SELECT CHARACTER",
+      { font: `bold ${Math.round(53 * s)}px Georgia`, stroke: "#3b2208", strokeThickness: Math.max(2, 4 * s) }).setOrigin(0.5);
+    const gold = title.context.createLinearGradient(0, 0, 0, title.height);
+    gold.addColorStop(0, "#fff3c4"); gold.addColorStop(0.5, "#f4c25a"); gold.addColorStop(1, "#c07a22");
+    title.setFill(gold).setShadow(0, 2 * s, "#000000", 4 * s, true, false);
     const g = this.add.graphics(), foot = { font: "bold 11px Georgia", color: "#ffffff" };
     const hint = this.add.text(VW - 28, H - 22, "← →  choose    |    Enter  confirm    |    Esc  back", foot).setOrigin(1, 0.5);
     this.plate(g, hint.x - hint.width / 2, hint.y, hint.width + 30, 22, 0x0b3338, 0.9, 1.5);
-    c.add([back, bg, this.selectRays, this.selectGlow, this.selectBase, this.selectRing, ...this.selectChars, this.selectName, g, hint]);
+    c.add([back, bg, title, this.selectRays, this.selectGlow, this.selectBase, this.selectRing, ...this.selectChars, this.selectName, g, hint]);
     this.titleTweens.push(this.tweens.add({ targets: this.selectRing, alpha: 0.4, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
     this.titleTweens.push(this.tweens.add({ targets: this.selectRays, angle: 360, duration: 24000, repeat: -1 }));
     this.titleTweens.push(this.tweens.add({ targets: this.selectGlow, alpha: 0.3, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));

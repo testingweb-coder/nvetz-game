@@ -209,7 +209,7 @@ class Game extends Phaser.Scene {
     c.add(this.add.rectangle(VW / 2, H / 2, VW, H, 0x10202a, keys.length ? 0.65 : 0.55));
     if (title) c.add(this.add.text(VW / 2, H / 2 - 60 + y0, title, { font: "bold 64px Tahoma", color: "#fff", stroke: "#0d4a4a", strokeThickness: 8 }).setOrigin(0.5));
     else {
-      const logo = this.add.image(VW / 2, H / 2 - 74 + y0, "logo").setScale(0.5);
+      const logo = this.add.image(VW / 2, H / 2 - 74 + y0, "logo").setScale(0.25); // 1120px source drawn 280 wide: sharp at the 2x camera zoom
       // soft white glow keeps the dark letters readable on the dim backdrop; the logo itself stays unaltered (WebGL only)
       if (logo.preFX) {
         const glow = logo.preFX.addGlow(0xffffff, 3, 0, false, 0.1, 16);

@@ -86,7 +86,7 @@ character/
     game-standalone.html    same game, Phaser + atlas + background inlined (generated, do not edit)
     boss.png                boss atlas, 6 states × 4 frames, 384×288 cells (feet at y = 261)
     boss-phaser.json        boss Phaser atlas JSON, animations in meta.animations
-    logo.png                nvetz logo (title card), resized from ../../logo/nvetz-logo.png
+    logo.png                title card logo, cropped and resized from ../../logo/Nvetz Universe Fantasy Crest.png
     world.jpeg              game background: 4 scenes stitched (riverside, market, park, station)
     phaser-test.html        Phaser animation viewer
     test.html               plain canvas atlas viewer

@@ -1,7 +1,8 @@
 """Build the character-select assets:
-  final/select-panel.png   the gold-framed panel from the generated mock-up ("select character/Fantasy RPG Character
-                           Selection Screen.png"), characters and pedestals painted out (an empty panel to rotate them
-                           over); cropped to CROP, the village around it made transparent so the game can size it freely
+  final/select-panel.png   the gold-framed panel, empty: "select character/gen/gen-panel.png", the mock-up ("select
+                           character/Fantasy RPG Character Selection Screen.png") regenerated without its characters,
+                           pedestals and glow, scaled back onto the mock-up's pixels; cropped to CROP, the village
+                           around it made transparent so the game can size it freely
   final/select-<name>.png  each character in FIGURES, keyed off the flat background of its own picture (no glow, no
                            pedestal), trimmed and sized to its height; a locked one is turned into a dark
                            silhouette with a light rim and the gold padlock badge from gen-bear.png on its chest
@@ -16,9 +17,9 @@ from PIL import Image, ImageDraw, ImageFilter
 from scipy.ndimage import binary_dilation, gaussian_filter, label
 
 ROOT = Path(__file__).resolve().parent
-SRC = ROOT.parent / "select character" / "Fantasy RPG Character Selection Screen.png"
 FIN = ROOT / "final"
 GEN = ROOT.parent / "select character" / "gen"
+PANEL_SHIFT = -2  # px up: gen-panel.png, scaled to 1672x941, sits this much lower than the mock-up it was made from
 # name: (picture on a flat background, keyer, height in mock-up pixels, locked); carousel order left, middle, right
 FIGURES = {
     "capybara": (ROOT / "Chibi Capybara Explorer with Crystal Staff.png", "white", 310, True),
@@ -28,15 +29,9 @@ FIGURES = {
 # the gold padlock in a gold diamond on gen-bear.png (the old locked bear): diamond centre and half-diagonal
 BADGE = ((637, 720), 155)
 
-# the mock-up's characters with their pedestals and glow, painted out of the panel: (left, top, right, bottom) in
-# mock-up pixels (1672x941)
-HOLES = [(330, 285, 652, 628), (640, 192, 1032, 640), (1018, 285, 1340, 628)]
-
-
-PANEL = (255, 185, 1415, 655)                          # inner panel area the characters sit in
-ARROWS = [(262, 388, 342, 472), (1330, 388, 1410, 472)]  # kept out of the background fit
 FRAME = (227, 53, 1444, 864)   # outer edge of the panel's dark border (rounded corners, radius 32)
 DIAMONDS = [[(835, 20), (868, 54), (835, 88), (802, 54)], [(835, 896), (864, 863), (835, 830), (806, 863)]]  # top/bottom gems
+ARROWS = [(301, 430, 1), (1369, 430, -1)]  # arrow diamonds on gen-panel.png at 1672x941: centre, side facing inward
 CROP = (220, 18, 1452, 898)    # game.html centres the panel on the middle of this box
 
 
@@ -106,31 +101,7 @@ def key_white(path):
     return np.dstack([np.clip(col, 0, 255), a * 255]).astype(np.uint8)
 
 
-def fit_background(img, skip):
-    """Smooth panel colour: a quadratic surface in x, y per channel, fitted to the panel pixels not in skip."""
-    l, t, r, b = PANEL
-    yy, xx = np.mgrid[0:img.shape[0], 0:img.shape[1]].astype(np.float32)
-    u, v = (xx - 836) / 836, (yy - 470) / 470
-    basis = np.stack([np.ones_like(u), u, v, u * u, u * v, v * v], -1)
-    use = np.zeros(skip.shape, bool)
-    use[t:b, l:r] = True
-    use &= ~skip
-    coef, *_ = np.linalg.lstsq(basis[use], img[use], rcond=None)
-    return basis @ coef
-
-
 def main():
-    img = np.asarray(Image.open(SRC).convert("RGB"), np.float32)
-    h, w = img.shape[:2]
-    hole = np.zeros((h, w), bool)
-    skip = np.zeros((h, w), bool)  # holes grown a little so the glow around them stays out of the fit, plus the arrows
-    for l, t, r, b in HOLES:
-        hole[t:b, l:r] = True
-        skip[max(t - 30, 0):b + 30, l - 30:r + 30] = True
-    for l, t, r, b in ARROWS:
-        skip[t:b, l:r] = True
-    bg = fit_background(img, skip)
-
     badge = padlock_badge()
     for name, (path, keyer, height, locked) in FIGURES.items():
         rgba = key_magenta(path) if keyer == "magenta" else key_white(path)
@@ -146,10 +117,18 @@ def main():
         out.save(FIN / f"select-{name}.png", optimize=True)
         print(f"{name}: origin {feet / (r - l):.3f}, 1  size {out.size}")
 
-    # empty panel: the fitted colour inside the holes, blended into the real pixels over a soft edge
-    k = np.clip(gaussian_filter(hole.astype(np.float32), 8) * 1.6, 0, 1)[..., None]
-    k = np.where(hole[..., None], 1.0, k)
-    panel = Image.fromarray(np.clip(img * (1 - k) + bg * k, 0, 255).astype(np.uint8))
+    # empty panel, on the mock-up's pixel grid (FRAME, CROP and game.html's positions are in it)
+    gen = Image.open(GEN / "gen-panel.png").convert("RGB").resize((1672, 941), Image.LANCZOS)
+    # the arrow buttons' inner halves came out a faded grey: mirror the gold outer half of each ring over them
+    g = np.asarray(gen).copy()
+    yy, xx = np.mgrid[:g.shape[0], :g.shape[1]]
+    for cx, cy, inner in ARROWS:
+        d = np.abs(xx - cx) + np.abs(yy - cy)
+        ring = (d > 21) & (d < 40) & (np.sign(xx - cx) == inner)
+        g[ring] = g[yy[ring], 2 * cx - xx[ring]]
+    gen = Image.fromarray(g)
+    panel = Image.new("RGB", gen.size)
+    panel.paste(gen, (0, PANEL_SHIFT))
     # keep only the framed panel and its two gems
     mask = Image.new("L", panel.size, 0)
     draw = ImageDraw.Draw(mask)

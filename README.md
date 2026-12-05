@@ -25,7 +25,7 @@ The game fills the browser window (it keeps its 960:440 shape, so a window of an
 | `Z` | wave |
 | `H` | hurt |
 | `K` | faint; any key gets back up (faint plays backwards) |
-| no input for 10 s | sleep; any key wakes up (`faint_2` → `faint_0`) |
+| no input for 30 s | sleep; any key wakes up (`faint_2` → `faint_0`) |
 | `M` | sound on/off |
 | `R` | play again (on the win screen) |
 

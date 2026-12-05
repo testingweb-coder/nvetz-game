@@ -96,7 +96,8 @@ character/
   build_final.py            builds final/ from run3 (fringe clean-up, fur colour, head size, sharpness)
   build_boss.py             builds final/boss.png from boss-run1 (evens out row sizes; runs build_standalone)
   build_standalone.py       builds final/game-standalone.html from game.html (run by build_final.py and build_boss.py)
-  build_web.py              builds docs/ (the Pages site): game.html as index.html, pictures as WebP (~4 MB in all)
+  build_web.py              builds docs/ (the Pages site): game.html as index.html, pictures as WebP (~4 MB in all),
+                            and the home-screen manifest and icons (Add to Home Screen opens it fullscreen)
   make_gifs.py              preview GIFs per state from the final atlas
 ```
 

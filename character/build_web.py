@@ -6,6 +6,7 @@ The asset URLs in index.html get this build's stamp instead of game.html's per-l
 reuses the cached files until the next build. game.html itself is unchanged: it still loads the PNG/JPEG files for
 local work. Needs Pillow with WebP support.
 """
+import json
 import shutil
 import time
 from pathlib import Path
@@ -59,6 +60,19 @@ def main():
         total += (DOCS / name).stat().st_size
     assert ".png?v=" not in html.replace("hero-teal-phaser.json", "") and ".jpeg?v=" not in html and ".jpg?v=" not in html, \
         "game.html loads a picture build_web.py does not convert: add it to PICTURES"
+    # home-screen app: Add to Home Screen opens it fullscreen and sideways; the icon is Mochi on the HUD's dark teal
+    cat = Image.open(FIN / "select-cat.png").convert("RGBA")
+    for size in (180, 192, 512):
+        icon = Image.new("RGBA", (size, size), (18, 58, 58, 255))
+        fig = cat.resize((round(cat.width * size * 0.86 / cat.height), round(size * 0.86)), Image.LANCZOS)
+        icon.alpha_composite(fig, ((size - fig.width) // 2, size - fig.height - round(size * 0.04)))
+        icon.convert("RGB").save(DOCS / f"icon-{size}.png", optimize=True)
+    manifest = {
+        "name": "Nvetz Universe", "short_name": "Nvetz", "start_url": ".", "display": "fullscreen",
+        "orientation": "landscape", "background_color": "#0d1a22", "theme_color": "#0d1a22",
+        "icons": [{"src": f"icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)],
+    }
+    (DOCS / "manifest.webmanifest").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     (DOCS / "index.html").write_text(html, encoding="utf-8")
     total += (DOCS / "index.html").stat().st_size
     print(f"docs/: {total / 1e6:.1f} MB in all")

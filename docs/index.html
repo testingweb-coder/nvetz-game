@@ -2,8 +2,12 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<!-- opened from the home screen: no browser bars (iPhone has no fullscreen for pages) -->
+<!-- viewport-fit=cover: the game runs edge to edge, under the iPhone notch too -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
+     icons are written by build_web.py into docs/; elsewhere these links just 404 -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -138,7 +142,7 @@ class Game extends Phaser.Scene {
   preload() {
     if (window.HERO_SRC) return; // standalone build: atlas and background are embedded, added in create()
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1796484331"; // build stamp (build_web.py): cached until the next build
+    const v = "1796485306"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     this.load.atlas("hero", "hero-teal.webp?v=" + v, "hero-teal-phaser.json?v=" + v);

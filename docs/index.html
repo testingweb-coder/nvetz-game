@@ -142,7 +142,7 @@ class Game extends Phaser.Scene {
   preload() {
     if (window.HERO_SRC) return; // standalone build: atlas and background are embedded, added in create()
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1796485730"; // build stamp (build_web.py): cached until the next build
+    const v = "1796486098"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     this.load.atlas("hero", "hero-teal.webp?v=" + v, "hero-teal-phaser.json?v=" + v);

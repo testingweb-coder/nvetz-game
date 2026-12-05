@@ -26,7 +26,7 @@ def main():
     btn_on = "data:image/png;base64," + base64.b64encode((FIN / "btn-on.png").read_bytes()).decode("ascii")
     btn_off = "data:image/png;base64," + base64.b64encode((FIN / "btn-off.png").read_bytes()).decode("ascii")
     select = {"selectPanel": "data:image/png;base64," + base64.b64encode((FIN / "select-panel.png").read_bytes()).decode("ascii")}
-    for n in ("bear", "cat", "crow"):  # carousel cut-outs, made by build_select.py
+    for n in ("capybara", "cat", "bird"):  # carousel cut-outs, made by build_select.py
         select["sel" + n.capitalize()] = "data:image/png;base64," + base64.b64encode((FIN / f"select-{n}.png").read_bytes()).decode("ascii")
     boss_json = json.loads((FIN / "boss-phaser.json").read_text(encoding="utf-8"))
     src = json.dumps({"png": "data:image/png;base64," + png, "json": atlas, "bg": "data:image/jpeg;base64," + bg,

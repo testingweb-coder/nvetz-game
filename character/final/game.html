@@ -129,7 +129,7 @@ class Game extends Phaser.Scene {
     this.load.image("btnOn", "btn-on.png?v=" + v);
     this.load.image("btnOff", "btn-off.png?v=" + v);
     this.load.image("selectPanel", "select-panel.png?v=" + v);
-    for (const n of ["bear", "cat", "crow"]) this.load.image("sel_" + n, `select-${n}.png?v=` + v);
+    for (const n of ["capybara", "cat", "bird"]) this.load.image("sel_" + n, `select-${n}.png?v=` + v);
   }
 
   create() {
@@ -145,9 +145,9 @@ class Game extends Phaser.Scene {
       this.textures.addImage("btnOn", HERO_SRC.btnOnImg);
       this.textures.addImage("btnOff", HERO_SRC.btnOffImg);
       this.textures.addImage("selectPanel", HERO_SRC.selectPanelImg);
-      this.textures.addImage("sel_bear", HERO_SRC.selBearImg);
+      this.textures.addImage("sel_capybara", HERO_SRC.selCapybaraImg);
       this.textures.addImage("sel_cat", HERO_SRC.selCatImg);
-      this.textures.addImage("sel_crow", HERO_SRC.selCrowImg);
+      this.textures.addImage("sel_bird", HERO_SRC.selBirdImg);
     }
     if (!this.anims.exists("wake")) this.createAnims(); // animations are global: made once, kept across restarts
 
@@ -197,6 +197,12 @@ class Game extends Phaser.Scene {
     // the cat's swipe lands on attack_2 (paw swiped across the chest)
     this.hero.on("animationupdate", (a, f) => { if (a.key === "attack" && f.textureFrame === "attack_2") this.heroStrike(); });
     this.input.keyboard.on("keydown", () => { this.lastInput = this.time.now; });
+    // the select screen's ✕ (part of the panel art) is clickable: back to the main menu, like Esc
+    this.input.on("pointerdown", p => {
+      if (this.started || this.titleView !== "select") return;
+      const z = this.scale.gameSize.height / H, c = this.selectClose; // pointer is in screen pixels, the panel in 440-high view units
+      if (Math.abs(p.x / z - c.x) < c.r && Math.abs(p.y / z - c.y) < c.r) this.leaveSelect();
+    });
     this.hero.play("idle");
     if (!this.started) { this.menuIndex = 0; this.titleView = "menu"; this.buildTitle(); this.setHudVisible(false); }
     window.gameScene = this; // for console inspection while testing
@@ -267,7 +273,7 @@ class Game extends Phaser.Scene {
   // character select: over the game world at the start spot (lightly dimmed), the gold panel from the select-screen art
   // (characters painted out) and the three generated characters (build_select.py) on a rotating carousel:
   // ← → turn the chosen one onto the middle pedestal. Pedestals, glow and light rays are drawn here.
-  // Only Mochi, the cat, is playable: the bear and crow are locked.
+  // Only Mochi, the cat, is playable: the capybara and bird are locked.
   buildSelect() {
     const VW = this.viewW(), cx = VW / 2;
     const c = this.titleCard = this.add.container(0, 0).setScrollFactor(0).setDepth(30);
@@ -278,6 +284,7 @@ class Game extends Phaser.Scene {
     // art pixel (in the full 1672x941 mock-up) -> view; the panel image is the mock-up cropped to 220..1452 x 18..898
     const at = (ix, iy) => ({ x: cx + (ix - 836) * s, y: H / 2 + (iy - 458) * s });
     this.selectSlots = [at(487, 575), at(835, 585), at(1180, 575)]; // left, middle, right pedestal centres in the art
+    this.selectClose = { ...at(1370, 115), r: 34 * s }; // the ✕ button in the art: centre and half-size of its hit box
     this.selectScale = s;
     this.makeSelectFx();
     const mid = this.selectSlots[1], ADD = Phaser.BlendModes.ADD;
@@ -287,7 +294,7 @@ class Game extends Phaser.Scene {
     this.selectBase = this.add.graphics(); // the three pedestals
     this.selectRing = this.add.graphics();
     // origin = the feet in each cut-out (printed by build_select.py): they stand on the pedestal centre
-    this.selectChars = [["sel_bear", 0.529], ["sel_cat", 0.572], ["sel_crow", 0.550]]
+    this.selectChars = [["sel_capybara", 0.469], ["sel_cat", 0.572], ["sel_bird", 0.475]]
       .map(([key, ox]) => this.add.image(0, 0, key).setOrigin(ox, 1));
     this.selectName = this.add.text(0, 0, "", { font: "bold 16px Georgia", color: "#ffe066", stroke: "#06242a", strokeThickness: 3 }).setOrigin(0.5);
     const g = this.add.graphics(), foot = { font: "bold 11px Georgia", color: "#ffffff" };
@@ -299,6 +306,8 @@ class Game extends Phaser.Scene {
     this.titleTweens.push(this.tweens.add({ targets: this.selectGlow, alpha: 0.3, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
     this.paintSelect(false);
   }
+
+  leaveSelect() { this.titleView = "menu"; this.rebuildTitle(); Sfx.tone(660, 440, 0.06, "square", 0.06); }
 
   // place the carousel: the chosen character on the middle pedestal, the others either side; animate: turn to it
   paintSelect(animate) {
@@ -435,7 +444,7 @@ class Game extends Phaser.Scene {
     if (this.titleView === "select") {
       const lr = (JD(k.RIGHT) || JD(k.D) ? 1 : 0) - (JD(k.LEFT) || JD(k.A) ? 1 : 0);
       if (lr) { this.selectIndex = (this.selectIndex + lr + 3) % 3; this.paintSelect(true); Sfx.tone(660, 660, 0.05, "square", 0.05); }
-      if (back) { this.titleView = "menu"; this.rebuildTitle(); Sfx.tone(660, 440, 0.06, "square", 0.06); }
+      if (back) this.leaveSelect();
       else if (ok && this.selectIndex === 1) { Sfx.tone(880, 1320, 0.1, "square", 0.08); this.startGame(); }
       else if (ok) { // locked: buzz and shake the label
         Sfx.tone(220, 160, 0.12, "square", 0.08);
@@ -859,9 +868,9 @@ if (window.HERO_SRC) {
   // standalone build (opened from file://, where the loader cannot fetch): decode the embedded images first
   const decode = src => new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = src; });
   Promise.all([decode(HERO_SRC.png), decode(HERO_SRC.bg), decode(HERO_SRC.bossPng), decode(HERO_SRC.logo), decode(HERO_SRC.menuBg), decode(HERO_SRC.btnOn), decode(HERO_SRC.btnOff),
-               decode(HERO_SRC.selectPanel), decode(HERO_SRC.selBear), decode(HERO_SRC.selCat), decode(HERO_SRC.selCrow)])
-    .then(([img, bgImg, bossImg, logoImg, menuBgImg, btnOnImg, btnOffImg, selectPanelImg, selBearImg, selCatImg, selCrowImg]) => {
-      Object.assign(HERO_SRC, { img, bgImg, bossImg, logoImg, menuBgImg, btnOnImg, btnOffImg, selectPanelImg, selBearImg, selCatImg, selCrowImg }); start();
+               decode(HERO_SRC.selectPanel), decode(HERO_SRC.selCapybara), decode(HERO_SRC.selCat), decode(HERO_SRC.selBird)])
+    .then(([img, bgImg, bossImg, logoImg, menuBgImg, btnOnImg, btnOffImg, selectPanelImg, selCapybaraImg, selCatImg, selBirdImg]) => {
+      Object.assign(HERO_SRC, { img, bgImg, bossImg, logoImg, menuBgImg, btnOnImg, btnOffImg, selectPanelImg, selCapybaraImg, selCatImg, selBirdImg }); start();
     });
 } else start();
 </script>

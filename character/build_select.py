@@ -67,20 +67,17 @@ def padlock_badge():
 
 
 def lock(rgba, badge):
-    """Locked look, like the generated bear: the figure filled dark charcoal, its dark line art redrawn in light grey so
-    the shapes still read (a staff's crystal and knot, a bow), a light grey rim round the outside, and the padlock badge
-    on its middle."""
+    """Locked look: the figure filled dark charcoal with only a faint trace of its shading, a light grey rim round the
+    outside, and the padlock badge on its middle."""
     img = rgba[..., :3].astype(np.float32)
     a = rgba[..., 3].astype(np.float32) / 255
     lum = img @ np.array([0.299, 0.587, 0.114], np.float32) / 255
-    fill, line_grey = np.array([42, 45, 51], np.float32), np.array([112, 116, 124], np.float32)
-    line = np.clip((0.33 - lum) / 0.18, 0, 1)[..., None] * 0.75  # the picture's dark outlines
-    col = fill + (lum[..., None] - 0.5) * 16 + line * (line_grey - fill)
+    col = np.array([42, 45, 51], np.float32) + (lum[..., None] - 0.5) * 24
     rim_w = max(3, round(rgba.shape[0] * 0.005))
     rim = binary_dilation(a > 0.5, iterations=rim_w)
     rim_a = gaussian_filter(rim.astype(np.float32), 1)
     out_a = np.maximum(a, rim_a)
-    out_col = np.where(a[..., None] > 0.5, col, line_grey)
+    out_col = np.where(a[..., None] > 0.5, col, np.array([112, 116, 124], np.float32))
     out = Image.fromarray(np.dstack([np.clip(out_col, 0, 255), out_a * 255]).astype(np.uint8), "RGBA")
     ys, xs = np.nonzero(a > 0.5)
     w = xs.max() - xs.min()

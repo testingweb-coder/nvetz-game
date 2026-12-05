@@ -34,7 +34,8 @@ const BOSS_REACH = 175;   // centre distance at which the boss bites, and its bi
 const HERO_REACH = 165;   // centre distance at which the cat's swipe lands
 const BOSS_COOLDOWN = 1100, HERO_INVULN = 900; // ms
 // cat HUD (screen px): portrait centre, first paw, paw spacing
-const PORTRAIT_X = 44, PORTRAIT_Y = 40, PAW_X = 90, PAW_Y = 50, PAW_GAP = 22;
+const PORTRAIT_X = 46, PORTRAIT_Y = 46, PAW_X = 96, PAW_Y = 51, PAW_GAP = 22;
+const HUD_S = 0.8; // the Mochi panel is laid out at full size above, then drawn at this scale from the top-left corner
 // mana: each X swipe costs MANA_ATTACK, refills MANA_REGEN per second
 const MANA_MAX = 100, MANA_ATTACK = 25, MANA_REGEN = 18;
 
@@ -118,6 +119,9 @@ class Game extends Phaser.Scene {
     this.load.atlas("boss", "boss.png?v=" + v, "boss-phaser.json?v=" + v);
     this.load.image("bg", "world.jpeg?v=" + v);
     this.load.image("logo", "logo.png?v=" + v);
+    this.load.image("menuBg", "menu-bg.jpg?v=" + v);
+    this.load.image("btnOn", "btn-on.png?v=" + v);
+    this.load.image("btnOff", "btn-off.png?v=" + v);
   }
 
   create() {
@@ -129,6 +133,9 @@ class Game extends Phaser.Scene {
       this.textures.addAtlas("boss", HERO_SRC.bossImg, HERO_SRC.bossJson);
       this.textures.addImage("bg", HERO_SRC.bgImg);
       this.textures.addImage("logo", HERO_SRC.logoImg);
+      this.textures.addImage("menuBg", HERO_SRC.menuBgImg);
+      this.textures.addImage("btnOn", HERO_SRC.btnOnImg);
+      this.textures.addImage("btnOff", HERO_SRC.btnOffImg);
     }
     if (!this.anims.exists("wake")) this.createAnims(); // animations are global: made once, kept across restarts
 
@@ -208,16 +215,17 @@ class Game extends Phaser.Scene {
     this.bossLabel.setVisible(on && this.bossMode !== "wait"); // the boss name shows only once the boss has woken
   }
 
-  // title screen: dimmed world, floating logo, a three-item menu (or the controls panel), footer hints
+  // title screen: key art filling the view, floating logo, a three-item menu (or the controls panel), footer tags
   buildTitle() {
-    const VW = this.viewW(), cx = VW / 2, foot = { font: "11px Tahoma", color: "#8aa3ad" };
+    const VW = this.viewW(), cx = VW / 2, foot = { font: "bold 11px Georgia", color: "#ffffff" };
     const c = this.titleCard = this.add.container(0, 0).setScrollFactor(0).setDepth(30);
     this.titleTweens = [];
+    const bg = this.add.image(cx, H / 2, "menuBg");
+    bg.setScale(Math.max(VW / bg.width, H / bg.height)); // cover: fill the view, crop the overflow
+    bg.setTint(0xb4b4b4); // a little darker so the logo and buttons stand out
     const g = this.add.graphics();
-    g.fillStyle(0x08141c, 0.4).fillRect(0, 0, VW, H);
-    g.fillGradientStyle(0x08141c, 0x08141c, 0x08141c, 0x08141c, 0, 0, 0.85, 0.85).fillRect(0, H * 0.4, VW, H * 0.6); // darker under the menu
-    g.fillGradientStyle(0x08141c, 0x08141c, 0x08141c, 0x08141c, 0.6, 0.6, 0, 0).fillRect(0, 0, VW, 50);
-    c.add(g);
+    g.fillGradientStyle(0x061018, 0x061018, 0x061018, 0x061018, 0, 0, 0.55, 0.55).fillRect(0, H - 60, VW, 60); // footer tags stay readable
+    c.add([bg, g]);
     // soft white glow behind the unaltered logo: a blurred white silhouette made once. A preFX glow snaps to whole
     // pixels while it moves, which made the floating logo stutter.
     if (!this.textures.exists("logoGlow")) {
@@ -230,14 +238,40 @@ class Game extends Phaser.Scene {
       gc.filter = "blur(28px)"; gc.drawImage(shape, 0, 0); gc.drawImage(shape, 0, 0);
       tex.refresh();
     }
-    const glow = this.add.image(cx, 110, "logoGlow").setScale(0.27).setAlpha(0.45);
-    const logo = this.add.image(cx, 110, "logo").setScale(0.27);
+    const glow = this.add.image(cx, 100, "logoGlow").setScale(0.32).setAlpha(0.45);
+    const logo = this.add.image(cx, 100, "logo").setScale(0.32);
     this.titleTweens.push(this.tweens.add({ targets: glow, alpha: 0.85, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
-    this.titleTweens.push(this.tweens.add({ targets: [glow, logo], y: 104, duration: 1800, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
+    this.titleTweens.push(this.tweens.add({ targets: [glow, logo], y: 94, duration: 1800, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
     c.add([glow, logo]);
     if (this.titleView === "controls") this.buildControls(c, cx); else this.buildMenu(c, cx);
-    c.add(this.add.text(12, H - 10, "v0.1", foot).setOrigin(0, 1));
-    c.add(this.add.text(VW - 12, H - 10, this.titleView === "controls" ? "Esc / Enter  back" : "↑ ↓  select     Enter  confirm", foot).setOrigin(1, 1));
+    const ver = this.add.text(32, H - 22, "v0.1", foot).setOrigin(0.5);
+    const hint = this.add.text(VW - 28, H - 22, this.titleView === "controls" ? "Esc / Enter  back" : "↑ ↓  select    |    Enter  confirm", foot).setOrigin(1, 0.5);
+    this.plate(g, ver.x, ver.y, ver.width + 30, 22, 0x0b3338, 0.9, 1.5);
+    this.plate(g, hint.x - hint.width / 2, hint.y, hint.width + 30, 22, 0x0b3338, 0.9, 1.5);
+    c.add([ver, hint]);
+  }
+
+  // gold-edged plate with pointed ends, centred on (x, y): the button and tag shape of the title screen
+  plate(g, x, y, w, h, fill, alpha, edge) {
+    const l = x - w / 2, r = x + w / 2, t = y - h / 2, b = y + h / 2, tip = h / 2;
+    const pts = [{ x: l, y }, { x: l + tip, y: t }, { x: r - tip, y: t }, { x: r, y }, { x: r - tip, y: b }, { x: l + tip, y: b }];
+    g.fillStyle(fill, alpha).fillPoints(pts, true);
+    if (!edge) return; // fill only: used for the soft halo
+    g.lineStyle(edge, 0xf2c14e, 1).strokePoints(pts, true);
+    const inset = pts.map(p => ({ x: p.x + Math.sign(x - p.x) * 5, y: p.y + Math.sign(y - p.y) * 3 }));
+    g.lineStyle(1, 0xf2c14e, 0.7).strokePoints(inset, true);
+  }
+
+
+
+  // small gold speaker beside SOUND; crossed out when muted
+  speaker(g, x, y, muted) {
+    g.fillStyle(0xf2c14e, 1).fillPoints([{ x: x - 7, y: y - 3 }, { x: x - 3, y: y - 3 }, { x: x + 3, y: y - 8 }, { x: x + 3, y: y + 8 },
+      { x: x - 3, y: y + 3 }, { x: x - 7, y: y + 3 }], true);
+    g.lineStyle(2, 0xf2c14e, 1);
+    if (muted) { g.lineBetween(x + 6, y - 4, x + 12, y + 4); g.lineBetween(x + 12, y - 4, x + 6, y + 4); return; }
+    g.beginPath(); g.arc(x + 4, y, 5, -0.8, 0.8); g.strokePath();
+    g.beginPath(); g.arc(x + 4, y, 9, -0.8, 0.8); g.strokePath();
   }
 
   rebuildTitle() {
@@ -247,11 +281,13 @@ class Game extends Phaser.Scene {
   }
 
   buildMenu(c, cx) {
-    this.menuCursor = this.add.graphics(); // highlight pill, drawn under the labels
-    c.add(this.menuCursor);
     const labels = ["START GAME", "CONTROLS", "SOUND: " + (Sfx.muted ? "OFF" : "ON")];
+    // generated button art (btn-on: winged, glowing; btn-off: plain), labels drawn on top
+    this.menuBtns = labels.map((_, i) => { const b = this.add.image(cx, 244 + i * 48, "btnOff"); c.add(b); return b; });
+    this.menuCursor = this.add.graphics(); // the sound icon, over the button art
+    c.add(this.menuCursor);
     this.menuTexts = labels.map((label, i) => {
-      const t = this.add.text(cx, 258 + i * 38, label, { font: "bold 22px Tahoma", color: "#ffffff", stroke: "#0b2530", strokeThickness: 5 }).setOrigin(0.5);
+      const t = this.add.text(cx, 244 + i * 48, label, { font: "bold 17px Georgia", color: "#ffffff", stroke: "#06242a", strokeThickness: 2 }).setOrigin(0.5);
       c.add(t);
       return t;
     });
@@ -259,21 +295,24 @@ class Game extends Phaser.Scene {
   }
 
   paintMenu() {
-    const i = this.menuIndex, t = this.menuTexts[i], g = this.menuCursor;
-    this.menuTexts.forEach((m, j) => m.setColor(j === i ? "#ffe066" : "#ffffff").setAlpha(j === i ? 1 : 0.6).setScale(j === i ? 1.08 : 1));
-    const w = t.width * 1.08 + 70, x = t.x - w / 2, y = t.y - 18;
-    g.clear().fillStyle(0x0f3b44, 0.8).fillRoundedRect(x, y, w, 36, 18).lineStyle(2, 0x3fd1c4, 1).strokeRoundedRect(x, y, w, 36, 18);
-    this.drawPaw(g, x + 18, t.y + 3, 0x3fd1c4, 1);
-    this.drawPaw(g, x + w - 18, t.y + 3, 0x3fd1c4, 1);
+    const i = this.menuIndex, g = this.menuCursor.clear();
+    this.menuTexts.forEach((m, j) => {
+      const on = j === i, b = this.menuBtns[j];
+      b.setTexture(on ? "btnOn" : "btnOff");
+      b.setScale((on ? 250 : 195) / b.width);
+      m.setColor(on ? "#ffe066" : "#ffffff").setScale(on ? 1.1 : 1);
+      if (j === 2 && !on) this.speaker(g, m.x - m.displayWidth / 2 - 20, m.y, Sfx.muted); // selected art has paws there instead
+    });
   }
 
   // controls panel: one row per key, drawn as a keycap followed by its action
   buildControls(c, cx) {
     const rows = [["← →", "Walk"], ["Shift", "Run"], ["Space", "Jump"], ["X", "Attack  (25 mana)"], ["Z", "Wave"], ["M", "Sound on / off"]];
-    const pw = 360, ph = 40 + rows.length * 28, px = cx - pw / 2, py = 216;
-    const g = this.add.graphics().fillStyle(0x0b1e26, 0.88).fillRoundedRect(px, py, pw, ph, 14).lineStyle(2, 0x3fd1c4, 1).strokeRoundedRect(px, py, pw, ph, 14);
+    const pw = 360, ph = 40 + rows.length * 28, px = cx - pw / 2, py = 196;
+    const g = this.add.graphics().fillStyle(0x0b2a30, 0.92).fillRoundedRect(px, py, pw, ph, 14).lineStyle(3, 0xf2c14e, 1).strokeRoundedRect(px, py, pw, ph, 14)
+      .lineStyle(1, 0x3fd1c4, 0.6).strokeRoundedRect(px + 5, py + 5, pw - 10, ph - 10, 10);
     c.add(g);
-    c.add(this.add.text(cx, py + 16, "CONTROLS", { font: "bold 14px Tahoma", color: "#3fd1c4" }).setOrigin(0.5));
+    c.add(this.add.text(cx, py + 16, "CONTROLS", { font: "bold 15px Georgia", color: "#ffe066" }).setOrigin(0.5));
     rows.forEach(([key, act], i) => {
       const y = py + 48 + i * 28, right = px + 130;
       const kt = this.add.text(0, y, key, { font: "bold 13px Tahoma", color: "#0b1e26" }).setOrigin(0.5);
@@ -440,8 +479,8 @@ class Game extends Phaser.Scene {
     this.hud = this.add.graphics().setScrollFactor(0).setDepth(10);
     this.manaBar = this.add.graphics().setScrollFactor(0).setDepth(11);
     this.makePortrait();
-    this.portrait = this.add.image(PORTRAIT_X, PORTRAIT_Y, "portrait").setScale(0.5).setScrollFactor(0).setDepth(11);
-    this.nameLabel = this.add.text(80, 14, "MOCHI", font("#fff")).setScrollFactor(0).setDepth(11);
+    this.portrait = this.add.image(PORTRAIT_X * HUD_S, PORTRAIT_Y * HUD_S, "portrait").setScale(0.6 * HUD_S).setScrollFactor(0).setDepth(11);
+    this.nameLabel = this.add.text(88 * HUD_S, 24 * HUD_S, "MOCHI", { font: "bold 12px Tahoma", color: "#ffffff", stroke: "#06121a", strokeThickness: 3 }).setLetterSpacing(2).setScale(HUD_S).setScrollFactor(0).setDepth(11);
     this.bossLabel = this.add.text(this.viewW() - 24, 12, "BULLDOG", font("#fff")).setOrigin(1, 0).setScrollFactor(0).setDepth(11);
     this.banner = this.add.text(this.viewW() / 2, 110, "", { font: "bold 32px Tahoma", color: "#fff", stroke: "#3a2a10", strokeThickness: 6 })
       .setOrigin(0.5).setScrollFactor(0).setDepth(11);
@@ -590,31 +629,47 @@ class Game extends Phaser.Scene {
   hudHit() {
     const p = this.portrait;
     p.setTint(0xff6a5a); this.time.delayedCall(250, () => p.clearTint());
-    this.tweens.add({ targets: p, x: PORTRAIT_X + 4, duration: 40, yoyo: true, repeat: 3, onComplete: () => p.setX(PORTRAIT_X) });
-    const g = this.add.graphics().setScrollFactor(0).setDepth(12);
+    this.tweens.add({ targets: p, x: (PORTRAIT_X + 4) * HUD_S, duration: 40, yoyo: true, repeat: 3, onComplete: () => p.setX(PORTRAIT_X * HUD_S) });
+    const g = this.add.graphics().setScrollFactor(0).setDepth(12).setScale(HUD_S);
     this.drawPaw(g, PAW_X + this.heroHP * PAW_GAP, PAW_Y, 0xff5a4a, 1);
     this.tweens.add({ targets: g, alpha: 0, duration: 120, yoyo: true, repeat: 2, onComplete: () => g.destroy() });
   }
 
   // blue bar under the paws, redrawn every frame as it refills; red outline flashes when a swipe needs more mana
+  // one segment per swipe (MANA_ATTACK each), so the bar shows how many attacks are left
   drawMana() {
-    const g = this.manaBar.clear(), x = PAW_X - 8, y = 64, w = HERO_HP * PAW_GAP - 6, h = 8;
-    g.fillStyle(0x000000, 0.5).fillRoundedRect(x, y, w, h, 4);
-    if (this.mana > 1) g.fillStyle(this.mana >= MANA_ATTACK ? 0x4aa8ff : 0x2a5a8a, 1).fillRoundedRect(x, y, w * this.mana / MANA_MAX, h, 4);
-    if (this.time.now - this.manaFlash < 300) g.lineStyle(2, 0xff5a4a, 1).strokeRoundedRect(x - 1, y - 1, w + 2, h + 2, 5);
+    const g = this.manaBar.clear().setScale(HUD_S), x = PAW_X - 10, y = 63, w = HERO_HP * PAW_GAP - 2, h = 6;
+    const n = MANA_MAX / MANA_ATTACK, gap = 2, sw = (w - gap * (n - 1)) / n;
+    for (let i = 0; i < n; i++) {
+      const sx = x + i * (sw + gap), f = Phaser.Math.Clamp((this.mana - i * MANA_ATTACK) / MANA_ATTACK, 0, 1);
+      g.fillStyle(0x000000, 0.5).fillRect(sx, y, sw, h);
+      if (f <= 0) continue;
+      g.fillStyle(f >= 1 ? 0x3d9bff : 0x24507a, 1).fillRect(sx, y, sw * f, h);
+      if (f >= 1) g.fillStyle(0xa8d8ff, 1).fillRect(sx, y, sw, 2); // highlight on full segments
+    }
+    if (this.time.now - this.manaFlash < 300) g.lineStyle(2, 0xff5a4a, 1).strokeRect(x - 2, y - 2, w + 4, h + 4);
   }
 
   drawHud() {
     this.drawMana(); // so the bar shows on the title card too, before update() starts redrawing it
     const g = this.hud.clear();
-    // dark panel keeps the HUD readable over any part of the background
-    g.fillStyle(0x10202a, 0.6).fillRoundedRect(10, 8, 82 + HERO_HP * PAW_GAP, 74, 14);
-    g.lineStyle(2, 0x19d3d3, 0.9).strokeRoundedRect(10, 8, 82 + HERO_HP * PAW_GAP, 74, 14);
-    g.fillStyle(0x19d3d3, 1).fillCircle(PORTRAIT_X, PORTRAIT_Y, 27); // teal ring around the portrait
+    // angled dark plate behind name, paws and mana; the portrait medallion overlaps its left end
+    g.save().scaleCanvas(HUD_S, HUD_S);
+    const px = PORTRAIT_X, py = PORTRAIT_Y, top = py - 24, bot = py + 26, right = PAW_X + HERO_HP * PAW_GAP;
+    g.fillStyle(0x0b1a22, 0.8).fillPoints([{ x: px, y: top }, { x: right + 14, y: top }, { x: right, y: bot }, { x: px, y: bot }], true);
+    g.lineStyle(2, 0x19d3d3, 1).lineBetween(px, top, right + 14, top);
+    g.lineStyle(1, 0x19d3d3, 0.35).lineBetween(px, bot, right, bot);
+    // medallion: dark disc, gold outer ring, teal inner ring
+    g.fillStyle(0x0b1a22, 1).fillCircle(px, py, 36);
+    g.lineStyle(3, 0xf2c14e, 1).strokeCircle(px, py, 34);
+    g.lineStyle(2, 0x19d3d3, 1).strokeCircle(px, py, 31);
+    // paws sit in dark sockets; lost ones stay as faint outlines
     for (let i = 0; i < HERO_HP; i++) {
-      const full = i < this.heroHP;
-      this.drawPaw(g, PAW_X + i * PAW_GAP, PAW_Y, full ? 0x19d3d3 : 0xffffff, full ? 1 : 0.25);
+      const full = i < this.heroHP, x = PAW_X + i * PAW_GAP;
+      g.fillStyle(0x000000, 0.4).fillCircle(x, PAW_Y, 10);
+      this.drawPaw(g, x, PAW_Y - 1, full ? 0x19d3d3 : 0xffffff, full ? 1 : 0.18);
     }
+    g.restore();
     const show = this.bossMode !== "wait";
     this.bossLabel.setVisible(show);
     if (!show) return;
@@ -660,8 +715,10 @@ const start = () => new Phaser.Game({
 if (window.HERO_SRC) {
   // standalone build (opened from file://, where the loader cannot fetch): decode the embedded images first
   const decode = src => new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = src; });
-  Promise.all([decode(HERO_SRC.png), decode(HERO_SRC.bg), decode(HERO_SRC.bossPng), decode(HERO_SRC.logo)])
-    .then(([img, bgImg, bossImg, logoImg]) => { Object.assign(HERO_SRC, { img, bgImg, bossImg, logoImg }); start(); });
+  Promise.all([decode(HERO_SRC.png), decode(HERO_SRC.bg), decode(HERO_SRC.bossPng), decode(HERO_SRC.logo), decode(HERO_SRC.menuBg), decode(HERO_SRC.btnOn), decode(HERO_SRC.btnOff)])
+    .then(([img, bgImg, bossImg, logoImg, menuBgImg, btnOnImg, btnOffImg]) => {
+      Object.assign(HERO_SRC, { img, bgImg, bossImg, logoImg, menuBgImg, btnOnImg, btnOffImg }); start();
+    });
 } else start();
 </script>
 </body>

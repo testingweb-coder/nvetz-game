@@ -22,9 +22,12 @@ def main():
     bg = base64.b64encode((FIN / "world.jpeg").read_bytes()).decode("ascii")
     boss_png = base64.b64encode((FIN / "boss.png").read_bytes()).decode("ascii")
     logo = "data:image/png;base64," + base64.b64encode((FIN / "logo.png").read_bytes()).decode("ascii")
+    menu_bg = "data:image/jpeg;base64," + base64.b64encode((FIN / "menu-bg.jpg").read_bytes()).decode("ascii")
+    btn_on = "data:image/png;base64," + base64.b64encode((FIN / "btn-on.png").read_bytes()).decode("ascii")
+    btn_off = "data:image/png;base64," + base64.b64encode((FIN / "btn-off.png").read_bytes()).decode("ascii")
     boss_json = json.loads((FIN / "boss-phaser.json").read_text(encoding="utf-8"))
     src = json.dumps({"png": "data:image/png;base64," + png, "json": atlas, "bg": "data:image/jpeg;base64," + bg,
-                      "bossPng": "data:image/png;base64," + boss_png, "bossJson": boss_json, "logo": logo},
+                      "bossPng": "data:image/png;base64," + boss_png, "bossJson": boss_json, "logo": logo, "menuBg": menu_bg, "btnOn": btn_on, "btnOff": btn_off},
                      separators=(",", ":")).replace("</", "<\\/")
     inline = f"<script>{phaser}</script>\n<script>window.HERO_SRC = {src};</script>"
     out = FIN / "game-standalone.html"

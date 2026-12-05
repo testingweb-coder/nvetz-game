@@ -76,6 +76,8 @@ const Sfx = {
     for (let i = 0; i < 2; i++) { this.tone(170, 85, 0.22, "sawtooth", 0.25, i * 0.28); this.noise(0.22, 0.2, 500, "lowpass", i * 0.28); }
     this.tone(95, 60, 0.6, "sawtooth", 0.18, 0.6); this.noise(0.6, 0.15, 350, "lowpass", 0.6);
   },
+  // claw swipe: three quick high hisses, one per claw, rising a little
+  scratch() { for (let i = 0; i < 3; i++) this.noise(0.07, 0.28, 3200 + i * 900, "highpass", i * 0.03); },
   jump() { this.tone(280, 760, 0.16, "square", 0.1); },
   thud() { this.noise(0.25, 0.45, 300); this.tone(90, 40, 0.3, "triangle", 0.4); },
   win()  { [72, 76, 79, 84, 79, 84].forEach((n, i) => this.tone(mtof(n), mtof(n), i < 5 ? 0.14 : 0.5, "square", 0.14, i * 0.13)); },
@@ -613,11 +615,11 @@ class Game extends Phaser.Scene {
         const ox = i * 18, oy = -i * 6, V = Phaser.Math.Vector2;
         const pts = new Phaser.Curves.QuadraticBezier(new V(-34 + ox, -48 + oy), new V(30 + ox, -30 + oy), new V(24 + ox, 46 + oy))
           .getPoints(N).slice(0, Math.max(2, Math.ceil((N + 1) * tw.p)));
-        slash(pts, 2.2, 0xffb347, 0.45); // warm glow
-        slash(pts, 1, 0xffffff, 1);      // white core
+        slash(pts, 2.2, 0x1fb5a6, 0.5); // teal glow
+        slash(pts, 1, 0xc8fff6, 1);     // pale teal core
       }
     };
-    draw();
+    draw(); Sfx.scratch();
     this.tweens.add({ targets: tw, p: 1, duration: 90, onUpdate: draw, onComplete: () =>
       this.tweens.add({ targets: g, alpha: 0, scaleY: 1.12, duration: 220, ease: "Quad.easeIn", onComplete: () => g.destroy() }) });
   }

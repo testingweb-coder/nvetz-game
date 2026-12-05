@@ -31,7 +31,8 @@ STAMP_FROM = "const v = Date.now(); // cache-buster: always load the latest atla
 def main():
     html = (FIN / "game.html").read_text(encoding="utf-8")
     assert html.count(STAMP_FROM) == 1, "game.html no longer sets its cache-buster the expected way"
-    html = html.replace(STAMP_FROM, f'const v = "{int(time.time())}"; // build stamp (build_web.py): cached until the next build')
+    stamp = str(int(time.time()))
+    html = html.replace(STAMP_FROM, f'const v = "{stamp}"; // build stamp (build_web.py): cached until the next build')
     (DOCS / "lib").mkdir(parents=True, exist_ok=True)
     total = 0
     for name, q in PICTURES.items():
@@ -62,6 +63,10 @@ def main():
         total += (DOCS / name).stat().st_size
     assert ".png?v=" not in html.replace("hero-teal-phaser.json", "") and ".jpeg?v=" not in html and ".jpg?v=" not in html, \
         "game.html loads a picture build_web.py does not convert: add it to PICTURES"
+    # the home-screen icon too: iPhone keeps an icon by its URL, so a new icon needs a new URL
+    for link in ('href="manifest.webmanifest"', 'href="icon-180.png"'):
+        assert html.count(link) == 1, f"game.html no longer has {link}"
+        html = html.replace(link, link[:-1] + f'?v={stamp}"')
     # home-screen app: Add to Home Screen opens it fullscreen and sideways. The icon file is used as it is, shrunk and
     # sharpened (a big shrink leaves it soft); the black outside its rounded frame becomes transparent, which iPhone
     # never shows (its own corner mask cuts deeper) and Android would otherwise show as black corners
@@ -76,7 +81,7 @@ def main():
     manifest = {
         "name": "Nvetz Universe", "short_name": "Nvetz", "start_url": ".", "display": "fullscreen",
         "orientation": "landscape", "background_color": "#0d1a22", "theme_color": "#0d1a22",
-        "icons": [{"src": f"icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)],
+        "icons": [{"src": f"icon-{n}.png?v={stamp}", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)],
     }
     (DOCS / "manifest.webmanifest").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     (DOCS / "index.html").write_text(html, encoding="utf-8")

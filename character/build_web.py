@@ -16,6 +16,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent
 FIN = ROOT / "final"
 DOCS = ROOT.parent / "docs"
+CREST = ROOT.parent / "logo" / "Nvetz Universe Fantasy Crest.png"  # home-screen icon
 # picture -> WebP quality; None = lossless (the title logo is shown unaltered)
 PICTURES = {
     "hero-teal.png": 90, "boss.png": 90, "world.jpeg": 85, "menu-bg.jpg": 85, "logo.png": None,
@@ -60,12 +61,15 @@ def main():
         total += (DOCS / name).stat().st_size
     assert ".png?v=" not in html.replace("hero-teal-phaser.json", "") and ".jpeg?v=" not in html and ".jpg?v=" not in html, \
         "game.html loads a picture build_web.py does not convert: add it to PICTURES"
-    # home-screen app: Add to Home Screen opens it fullscreen and sideways; the icon is Mochi on the HUD's dark teal
-    cat = Image.open(FIN / "select-cat.png").convert("RGBA")
+    # home-screen app: Add to Home Screen opens it fullscreen and sideways. The icon is the crest, unaltered (only
+    # trimmed and scaled), centred on the page's dark background: an icon cannot be transparent (iPhone fills black)
+    crest = Image.open(CREST).convert("RGBA")
+    crest = crest.crop(crest.getchannel("A").point(lambda a: 255 if a > 16 else 0).getbbox())
     for size in (180, 192, 512):
-        icon = Image.new("RGBA", (size, size), (18, 58, 58, 255))
-        fig = cat.resize((round(cat.width * size * 0.86 / cat.height), round(size * 0.86)), Image.LANCZOS)
-        icon.alpha_composite(fig, ((size - fig.width) // 2, size - fig.height - round(size * 0.04)))
+        icon = Image.new("RGBA", (size, size), (13, 26, 34, 255))
+        w = round(size * 0.94)
+        fig = crest.resize((w, round(crest.height * w / crest.width)), Image.LANCZOS)
+        icon.alpha_composite(fig, ((size - fig.width) // 2, (size - fig.height) // 2))
         icon.convert("RGB").save(DOCS / f"icon-{size}.png", optimize=True)
     manifest = {
         "name": "Nvetz Universe", "short_name": "Nvetz", "start_url": ".", "display": "fullscreen",

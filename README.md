@@ -14,6 +14,8 @@ python -m http.server 8765 --bind 127.0.0.1 --directory character/final
 
 Then open http://localhost:8765/game.html.
 
+The game fills the browser window (it keeps its 960:440 shape, so a window of another shape gets dark bars). The title card lists the controls; all game text is in English.
+
 | Key | Action |
 |---|---|
 | `←` `→` (or `A` `D`) | walk |
@@ -35,9 +37,12 @@ A bulldog boss waits at the station (right end of the world).
 
 - When the cat comes within 520 px, the boss roars, then chases and bites.
 - The cat has 5 HP and the boss has 6. `X` hits when the cat faces the boss and is close.
+- Each `X` swipe costs 25 mana (blue bar, 100 max, refills 18 per second). With too little mana the swipe does not happen.
 - A boss bite misses if the cat is in the air (jump over it).
-- At 0 HP the cat faints ("Kalah!"). Any key gets it up, refills HP and resets the boss.
-- At 0 HP the boss faints ("Boss kalah!").
+- If the cat runs more than 700 px away, the boss gives up, goes back to the station and heals.
+- The cat does not fall asleep while the boss is fighting.
+- At 0 HP the cat faints ("Defeated!"). Any key gets it up, refills HP and resets the boss.
+- At 0 HP the boss faints ("Bulldog defeated!").
 
 Tuning constants (`BOSS_HP`, `HERO_HP`, `BOSS_WAKE`, `BOSS_SPEED`, `BOSS_REACH`, `HERO_REACH`, `BOSS_COOLDOWN`) are at the top of `game.html`.
 
@@ -81,6 +86,7 @@ character/
     game-standalone.html    same game, Phaser + atlas + background inlined (generated, do not edit)
     boss.png                boss atlas, 6 states × 4 frames, 384×288 cells (feet at y = 261)
     boss-phaser.json        boss Phaser atlas JSON, animations in meta.animations
+    logo.png                nvetz logo (title card), resized from ../../logo/nvetz-logo.png
     world.jpeg              game background: 4 scenes stitched (riverside, market, park, station)
     phaser-test.html        Phaser animation viewer
     test.html               plain canvas atlas viewer

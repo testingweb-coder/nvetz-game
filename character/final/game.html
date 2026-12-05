@@ -571,6 +571,7 @@ class Game extends Phaser.Scene {
 
   heroStrike() {
     const b = this.boss, h = this.hero, dx = b.x - h.x;
+    this.clawSwipe();
     if (this.bossMode === "dead" || Math.abs(dx) > HERO_REACH || (dx > 0) === h.flipX) return; // out of reach or facing away
     b.hp--;
     this.impact(b, h.x + Math.sign(dx) * 70, h.y - 60, 0xffe066, b.hp <= 0 ? 0.014 : 0.006);
@@ -589,6 +590,36 @@ class Game extends Phaser.Scene {
       b.body.setVelocityX(Math.sign(dx) * 160);
     }
     this.drawHud();
+  }
+
+  // claw swipe on every attack, hit or miss: three tapered curved slashes drawn in fast in front of the cat, then fade
+  clawSwipe() {
+    const h = this.hero, dir = h.flipX ? -1 : 1;
+    const g = this.add.graphics().setDepth(19).setPosition(h.x + dir * 70, h.y - 60).setScale(dir, 1); // drawn facing right, mirrored when facing left
+    const N = 16, tw = { p: 0 };
+    const slash = (pts, k, color, alpha) => {
+      const L = [], R = [];
+      pts.forEach((pt, j) => {
+        const a = pts[Math.min(j + 1, pts.length - 1)], b = pts[Math.max(j - 1, 0)];
+        const ang = Math.atan2(a.y - b.y, a.x - b.x) + Math.PI / 2, w = (Math.sin(Math.PI * j / N) * 5 + 0.6) * k;
+        L.push({ x: pt.x + Math.cos(ang) * w, y: pt.y + Math.sin(ang) * w });
+        R.unshift({ x: pt.x - Math.cos(ang) * w, y: pt.y - Math.sin(ang) * w });
+      });
+      g.fillStyle(color, alpha).fillPoints(L.concat(R), true);
+    };
+    const draw = () => {
+      g.clear();
+      for (let i = -1; i <= 1; i++) {
+        const ox = i * 18, oy = -i * 6, V = Phaser.Math.Vector2;
+        const pts = new Phaser.Curves.QuadraticBezier(new V(-34 + ox, -48 + oy), new V(30 + ox, -30 + oy), new V(24 + ox, 46 + oy))
+          .getPoints(N).slice(0, Math.max(2, Math.ceil((N + 1) * tw.p)));
+        slash(pts, 2.2, 0xffb347, 0.45); // warm glow
+        slash(pts, 1, 0xffffff, 1);      // white core
+      }
+    };
+    draw();
+    this.tweens.add({ targets: tw, p: 1, duration: 90, onUpdate: draw, onComplete: () =>
+      this.tweens.add({ targets: g, alpha: 0, scaleY: 1.12, duration: 220, ease: "Quad.easeIn", onComplete: () => g.destroy() }) });
   }
 
   // hit feedback: white flash then red tint on the target, camera shake, short hit-stop, spark burst at the contact point

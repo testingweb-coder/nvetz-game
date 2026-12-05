@@ -16,6 +16,7 @@
 <script>
 // world.jpeg: four street scenes stitched into one strip (background/stitch.py); the world is as wide as the strip
 const W = 960, H = 440;
+const RES = 2; // canvas is RES x the logical size: the main camera zooms the world, a second camera zooms the HUD and overlays
 let WORLD = W;          // set from the strip's size in drawWorld()
 const GROUND = 352;     // y of the floor surface: the middle of the background's pavement (y 337-367 once scaled)
 const FEET = 232;       // feet line in the 256 cell
@@ -158,7 +159,9 @@ class Game extends Phaser.Scene {
     this.physics.add.collider(this.hero, floor);
     this.physics.world.setBounds(40, 0, WORLD - 80, H); // 40px in from each edge: the lying faint pose is wider than the body and would be cut off by the screen edge
 
-    this.cameras.main.setBounds(0, 0, WORLD, H).startFollow(this.hero, true, 0.12, 0.12);
+    this.cameras.main.setZoom(RES).setBounds(0, 0, WORLD, H).startFollow(this.hero, true, 0.12, 0.12);
+    this.uiCam = this.cameras.add(0, 0, W * RES, H * RES).setOrigin(0, 0).setZoom(RES); // HUD and overlays: scroll-fixed, drawn by this camera only
+    this.events.on("postupdate", this.splitCameras, this);
     this.createBoss(floor);
 
     this.keys = this.input.keyboard.addKeys("LEFT,RIGHT,UP,SHIFT,SPACE,X,Z,A,D,W,H,K,R,M");
@@ -175,6 +178,12 @@ class Game extends Phaser.Scene {
     if (!this.started) this.titleCard = this.overlay(null, "Defeat the bulldog at the station, far right of the street", "Press any key to start",
       ["← →  walk     Shift  run     Space  jump     X  attack     Z  wave", "M  sound on/off     ·     idle 10 s  →  sleep"]);
     window.gameScene = this; // for console inspection while testing
+  }
+
+  // every frame: scroll-fixed objects (HUD, overlays) go to the UI camera, the rest to the main camera
+  splitCameras() {
+    const main = this.cameras.main;
+    for (const o of this.children.list) o.cameraFilter = o.scrollFactorX === 0 ? main.id : this.uiCam.id;
   }
 
   // full-screen card fixed to the camera: dimmed backdrop, big title, one line, blinking hint
@@ -496,8 +505,8 @@ class Game extends Phaser.Scene {
 const start = () => new Phaser.Game({
   type: Phaser.AUTO,
   parent: "game",
-  width: W,
-  height: H,
+  width: W * RES,
+  height: H * RES,
   backgroundColor: "#f6f8fb",
   pixelArt: false,
   physics: { default: "arcade", arcade: { gravity: { y: GRAVITY } } },

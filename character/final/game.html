@@ -59,13 +59,14 @@ const Sfx = {
     o.connect(g).connect(dest); o.start(t); o.stop(t + dur + 0.02);
   },
   // filtered white-noise burst (impacts, crunches, growl texture)
-  noise(dur, vol, freq, type = "lowpass", at = 0) {
+  noise(dur, vol, freq, type = "lowpass", at = 0, freq1 = 0) { // freq1: filter sweeps freq -> freq1 over dur
     if (!this.ctx) return;
     const t = this.ctx.currentTime + at, len = Math.ceil(this.ctx.sampleRate * dur);
     const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     const s = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
-    s.buffer = buf; f.type = type; f.frequency.value = freq;
+    s.buffer = buf; f.type = type; f.frequency.setValueAtTime(freq, t);
+    if (freq1) f.frequency.exponentialRampToValueAtTime(freq1, t + dur);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f).connect(g).connect(this.out); s.start(t);
   },
@@ -76,8 +77,11 @@ const Sfx = {
     for (let i = 0; i < 2; i++) { this.tone(170, 85, 0.22, "sawtooth", 0.25, i * 0.28); this.noise(0.22, 0.2, 500, "lowpass", i * 0.28); }
     this.tone(95, 60, 0.6, "sawtooth", 0.18, 0.6); this.noise(0.6, 0.15, 350, "lowpass", 0.6);
   },
-  // claw swipe: three quick high hisses, one per claw, rising a little
-  scratch() { for (let i = 0; i < 3; i++) this.noise(0.07, 0.28, 3200 + i * 900, "highpass", i * 0.03); },
+  // claw swipe: an air whoosh under three raspy swishes (one per claw), each sweeping high -> low like a claw dragging
+  scratch() {
+    this.noise(0.16, 0.18, 1400, "bandpass", 0, 350);
+    for (let i = 0; i < 3; i++) this.noise(0.09, 0.3, 6500 - i * 600, "bandpass", 0.02 + i * 0.03, 1600);
+  },
   jump() { this.tone(280, 760, 0.16, "square", 0.1); },
   thud() { this.noise(0.25, 0.45, 300); this.tone(90, 40, 0.3, "triangle", 0.4); },
   win()  { [72, 76, 79, 84, 79, 84].forEach((n, i) => this.tone(mtof(n), mtof(n), i < 5 ? 0.14 : 0.5, "square", 0.14, i * 0.13)); },

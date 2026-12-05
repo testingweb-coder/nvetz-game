@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<!-- opened from the home screen: no browser bars (iPhone has no fullscreen for pages) -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>nvetz</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1a22; }
@@ -134,7 +138,7 @@ class Game extends Phaser.Scene {
   preload() {
     if (window.HERO_SRC) return; // standalone build: atlas and background are embedded, added in create()
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1796470995"; // build stamp (build_web.py): cached until the next build
+    const v = "1796484331"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     this.load.atlas("hero", "hero-teal.webp?v=" + v, "hero-teal-phaser.json?v=" + v);
@@ -962,18 +966,32 @@ class Game extends Phaser.Scene {
 // browsers block audio until the player presses a key or clicks: start it on the first one, anywhere on the page
 for (const ev of ["keydown", "pointerdown"]) window.addEventListener(ev, () => { Sfx.init(); if (!window.gameScene?.won) Sfx.music.start(); }); // after the win only R restarts it
 
-const start = () => new Phaser.Game({
-  type: Phaser.AUTO,
-  parent: "game",
-  width: W,
-  height: H,
-  backgroundColor: "#343a42", // road colour: shows through any sub-pixel edge row instead of white
-  pixelArt: false,
-  roundPixels: false, // the logo glow shader snaps to whole pixels when this is on, so the float stutters; the world camera sets its own
-  physics: { default: "arcade", arcade: { gravity: { y: GRAVITY } } },
-  scale: { mode: Phaser.Scale.RESIZE }, // canvas = window; the world is always 440 tall, the width grows with the window
-  scene: Game,
+// phones: a tap goes fullscreen (the first one, and again after leaving it) and holds landscape where the browser allows.
+// Fullscreen needs a finished tap, so pointerup. iPhone Safari has no fullscreen for pages: Add to Home Screen instead (meta tags above)
+if (matchMedia("(pointer: coarse)").matches) window.addEventListener("pointerup", () => {
+  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req || document.fullscreenElement || document.webkitFullscreenElement) return;
+  Promise.resolve(req.call(el, { navigationUI: "hide" })).then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
 });
+
+// the canvas has the screen's real pixels (phones are 2-3x; capped at 2 for speed) and CSS shrinks it back to the window:
+// a 1x canvas stretched up by the browser looks blurred and broken. The world is always 440 tall, the width follows the window
+const DPR = Math.min(2, window.devicePixelRatio || 1);
+const canvasSize = () => [Math.round(innerWidth * DPR), Math.round(innerHeight * DPR)];
+const start = () => {
+  const [w, h] = canvasSize();
+  const game = new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: "game",
+    backgroundColor: "#343a42", // road colour: shows through any sub-pixel edge row instead of white
+    pixelArt: false,
+    roundPixels: false, // the logo glow shader snaps to whole pixels when this is on, so the float stutters; the world camera sets its own
+    physics: { default: "arcade", arcade: { gravity: { y: GRAVITY } } },
+    scale: { mode: Phaser.Scale.NONE, width: w, height: h, zoom: 1 / DPR },
+    scene: Game,
+  });
+  window.addEventListener("resize", () => game.scale.resize(...canvasSize())); // emits "resize": the scene's fitCams re-zooms
+};
 
 if (window.HERO_SRC) {
   // standalone build (opened from file://, where the loader cannot fetch): decode the embedded images first

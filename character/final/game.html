@@ -6,7 +6,8 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1a22; }
   /* the game fills the window; Phaser FIT keeps 960:440, the dark body shows in any leftover bars */
-  #game { position: fixed; inset: 0; }
+  #game { position: fixed; inset: 0; overflow: hidden; }
+  #game canvas { display: block; } /* inline canvas leaves a gap at the bottom that shows the light Phaser background */
 </style>
 <script src="lib/phaser.min.js"></script>
 </head>
@@ -15,9 +16,8 @@
 <script>
 // world.jpeg: four street scenes stitched into one strip (background/stitch.py); the world is as wide as the strip
 const W = 960, H = 440;
-const RES = 2; // canvas is RES x the logical size: the main camera zooms the world, a second camera zooms the HUD and overlays
 let WORLD = W;          // set from the strip's size in drawWorld()
-const GROUND = 352;     // y of the floor surface: the middle of the background's pavement (y 337-367 once scaled)
+const GROUND = 324;     // y of the floor surface: the middle of the background's pavement (y 305-342 once scaled)
 const FEET = 232;       // feet line in the 256 cell
 const HERO_SCALE = 0.6; // 256px cells at full size dwarf the bench and shop in the background
 const WALK = 120, RUN = 260, JUMP_V = 560, GRAVITY = 1500;
@@ -158,8 +158,10 @@ class Game extends Phaser.Scene {
     this.physics.add.collider(this.hero, floor);
     this.physics.world.setBounds(40, 0, WORLD - 80, H); // 40px in from each edge: the lying faint pose is wider than the body and would be cut off by the screen edge
 
-    this.cameras.main.setZoom(RES).setBounds(0, 0, WORLD, H).startFollow(this.hero, true, 0.12, 0.12);
-    this.uiCam = this.cameras.add(0, 0, W * RES, H * RES).setOrigin(0, 0).setZoom(RES); // HUD and overlays: scroll-fixed, drawn by this camera only
+    this.cameras.main.setBounds(0, 0, WORLD, H).startFollow(this.hero, true, 0.12, 0.12);
+    this.uiCam = this.cameras.add(0, 0, 1, 1).setOrigin(0, 0); // HUD and overlays: scroll-fixed, drawn by this camera only
+    this.fitCams();
+    this.scale.on("resize", this.fitCams, this);
     this.events.on("postupdate", this.splitCameras, this);
     this.createBoss(floor);
 
@@ -179,6 +181,19 @@ class Game extends Phaser.Scene {
     window.gameScene = this; // for console inspection while testing
   }
 
+  // logical width that fits the window at the fixed 440 height (the world's visible width)
+  viewW() { return this.scale.gameSize.width * H / this.scale.gameSize.height; }
+
+  // zoom both cameras so 440 world pixels fill the window height; re-place the edge-anchored HUD
+  fitCams() {
+    const { width, height } = this.scale.gameSize, z = height / H;
+    this.cameras.main.setSize(width, height).setZoom(z);
+    this.uiCam.setSize(width, height).setZoom(z);
+    if (this.bossLabel) this.bossLabel.setX(this.viewW() - 24);
+    if (this.banner) this.banner.setX(this.viewW() / 2);
+    if (this.boss) this.drawHud();
+  }
+
   // every frame: scroll-fixed objects (HUD, overlays) go to the UI camera, the rest to the main camera
   splitCameras() {
     const main = this.cameras.main;
@@ -190,10 +205,11 @@ class Game extends Phaser.Scene {
   overlay(title, sub, hint, keys = []) {
     const c = this.add.container(0, 0).setScrollFactor(0).setDepth(30);
     const y0 = keys.length ? -40 : 0; // with control lines, everything moves up to make room
-    c.add(this.add.rectangle(W / 2, H / 2, W, H, 0x10202a, keys.length ? 0.65 : 0.55));
-    if (title) c.add(this.add.text(W / 2, H / 2 - 60 + y0, title, { font: "bold 64px Tahoma", color: "#fff", stroke: "#0d4a4a", strokeThickness: 8 }).setOrigin(0.5));
+    const VW = this.viewW();
+    c.add(this.add.rectangle(VW / 2, H / 2, VW, H, 0x10202a, keys.length ? 0.65 : 0.55));
+    if (title) c.add(this.add.text(VW / 2, H / 2 - 60 + y0, title, { font: "bold 64px Tahoma", color: "#fff", stroke: "#0d4a4a", strokeThickness: 8 }).setOrigin(0.5));
     else {
-      const logo = this.add.image(W / 2, H / 2 - 74 + y0, "logo").setScale(0.5);
+      const logo = this.add.image(VW / 2, H / 2 - 74 + y0, "logo").setScale(0.5);
       // soft white glow keeps the dark letters readable on the dim backdrop; the logo itself stays unaltered (WebGL only)
       if (logo.preFX) {
         const glow = logo.preFX.addGlow(0xffffff, 3, 0, false, 0.1, 16);
@@ -201,9 +217,9 @@ class Game extends Phaser.Scene {
       }
       c.add(logo);
     }
-    c.add(this.add.text(W / 2, H / 2 + 6 + y0, sub, { font: "20px Tahoma", color: "#e8f6f4", stroke: "#000", strokeThickness: 2 }).setOrigin(0.5));
-    keys.forEach((line, i) => c.add(this.add.text(W / 2, H / 2 + 6 + i * 26, line, { font: "16px Tahoma", color: "#cfe3e8", stroke: "#000", strokeThickness: 2 }).setOrigin(0.5)));
-    const t = this.add.text(W / 2, H / 2 + 60 + (keys.length ? 26 : 0), hint, { font: "bold 18px Tahoma", color: "#ffe066", stroke: "#000", strokeThickness: 3 }).setOrigin(0.5);
+    c.add(this.add.text(VW / 2, H / 2 + 6 + y0, sub, { font: "20px Tahoma", color: "#e8f6f4", stroke: "#000", strokeThickness: 2 }).setOrigin(0.5));
+    keys.forEach((line, i) => c.add(this.add.text(VW / 2, H / 2 + 6 + i * 26, line, { font: "16px Tahoma", color: "#cfe3e8", stroke: "#000", strokeThickness: 2 }).setOrigin(0.5)));
+    const t = this.add.text(VW / 2, H / 2 + 60 + (keys.length ? 26 : 0), hint, { font: "bold 18px Tahoma", color: "#ffe066", stroke: "#000", strokeThickness: 3 }).setOrigin(0.5);
     c.add(t);
     this.tweens.add({ targets: t, alpha: 0.3, duration: 600, yoyo: true, repeat: -1 });
     return c;
@@ -309,8 +325,8 @@ class Game extends Phaser.Scene {
     this.makePortrait();
     this.portrait = this.add.image(PORTRAIT_X, PORTRAIT_Y, "portrait").setScale(0.5).setScrollFactor(0).setDepth(11);
     this.add.text(80, 14, "MOCHI", font("#fff")).setScrollFactor(0).setDepth(11);
-    this.bossLabel = this.add.text(W - 24, 12, "BULLDOG", font("#fff")).setOrigin(1, 0).setScrollFactor(0).setDepth(11);
-    this.banner = this.add.text(W / 2, 110, "", { font: "bold 32px Tahoma", color: "#fff", stroke: "#3a2a10", strokeThickness: 6 })
+    this.bossLabel = this.add.text(this.viewW() - 24, 12, "BULLDOG", font("#fff")).setOrigin(1, 0).setScrollFactor(0).setDepth(11);
+    this.banner = this.add.text(this.viewW() / 2, 110, "", { font: "bold 32px Tahoma", color: "#fff", stroke: "#3a2a10", strokeThickness: 6 })
       .setOrigin(0.5).setScrollFactor(0).setDepth(11);
     this.bossMode = "wait";
     this.resetFight();
@@ -478,7 +494,7 @@ class Game extends Phaser.Scene {
     const show = this.bossMode !== "wait";
     this.bossLabel.setVisible(show);
     if (!show) return;
-    const w = 220, x = W - 24 - w, y = 34, hp = Math.max(0, this.boss.hp) / BOSS_HP;
+    const w = 220, x = this.viewW() - 24 - w, y = 34, hp = Math.max(0, this.boss.hp) / BOSS_HP;
     g.fillStyle(0x000000, 0.35).fillRoundedRect(x, y, w, 12, 5);
     if (hp > 0) g.fillStyle(0xd9432f, 1).fillRoundedRect(x + w * (1 - hp), y, w * hp, 12, Math.min(5, w * hp / 2));
   }
@@ -504,12 +520,12 @@ class Game extends Phaser.Scene {
 const start = () => new Phaser.Game({
   type: Phaser.AUTO,
   parent: "game",
-  width: W * RES,
-  height: H * RES,
-  backgroundColor: "#f6f8fb",
+  width: W,
+  height: H,
+  backgroundColor: "#343a42", // road colour: shows through any sub-pixel edge row instead of white
   pixelArt: false,
   physics: { default: "arcade", arcade: { gravity: { y: GRAVITY } } },
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  scale: { mode: Phaser.Scale.RESIZE }, // canvas = window; the world is always 440 tall, the width grows with the window
   scene: Game,
 });
 

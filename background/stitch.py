@@ -45,8 +45,12 @@ def best_shift(prev, nxt, f=4, r=40):
 
 
 def main(paths):
+    global OVERLAP, FADE
     scenes = [np.asarray(Image.open(p).convert("RGB")) for p in paths]
     H, W = scenes[0].shape[:2]
+    # the overlap and fade scale with the scene width (900 and 300 px at 2688 wide)
+    OVERLAP = round(900 * W / 2688)
+    FADE = round(300 * W / 2688)
     # place every scene on a tall canvas; y offsets accumulate, crop to the common rows at the end
     pad = 200
     placed = [(scenes[0], 0, pad)]  # (pixels, x, y)

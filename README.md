@@ -112,9 +112,11 @@ After editing `game.html` alone, refresh the standalone copy with `python build_
 
 ## Background
 
-`background/gen/background-2.png` … `background-5.png` are generated scenes (GPT Image 2.5). Each next scene was generated from a seed made by `background/make_seed.py` (the right 900px of the previous scene plus grey to fill), so neighbours line up. `background/stitch.py` aligns and crossfades them into `character/final/world.jpeg`:
+`character/final/world.jpeg` is stitched from four scenes generated with aiport image-to-image (`gpt-image-2-img2img`, 16:9, 1672x941): `background/gen/aiport2-1-river.png` (from `background/background-1.jpeg`), `aiport2-2-market.png`, `aiport2-3-park.png`, `aiport2-4-station.png`. Each next scene was generated from a seed (`seed2-*.png`): the right third of the previous scene plus grey to fill, so neighbours line up. `background/aiport_edit.py` runs one generation (needs `AIPORT_API_KEY`). `background/stitch.py` aligns and crossfades the scenes; its overlap scales with the scene width.
 
 ```powershell
-python background/stitch.py background/gen/background-2.png background/gen/background-3.png background/gen/background-4.png background/gen/background-5.png
+python background/stitch.py background/gen/aiport2-1-river.png background/gen/aiport2-2-market.png background/gen/aiport2-3-park.png background/gen/aiport2-4-station.png
 python character/build_standalone.py
 ```
+
+The older Higgsfield scenes (`background/gen/background-2.png` … `background-5.png`, 2688x1152) are kept but no longer used. If the background changes, re-measure the pavement and update `GROUND` in `game.html`.

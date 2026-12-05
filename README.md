@@ -98,6 +98,8 @@ character/
   build_standalone.py       builds final/game-standalone.html from game.html (run by build_final.py and build_boss.py)
   build_web.py              builds docs/ (the Pages site): game.html as index.html, pictures as WebP (~4 MB in all),
                             and the home-screen manifest and icons (Add to Home Screen opens it fullscreen)
+  build_pad.py              builds final/pad.png (phone buttons and the ⚙) from pad-gen/gen-pad.jpg,
+                            a nexabot gpt_image_2_5_flare sheet of round teal-and-gold buttons
   make_gifs.py              preview GIFs per state from the final atlas
 ```
 

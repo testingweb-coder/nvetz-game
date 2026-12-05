@@ -56,6 +56,9 @@ const BOSS_COOLDOWN = 1100, HERO_INVULN = 900; // ms
 // cat HUD (screen px): portrait centre, first paw, paw spacing
 const PORTRAIT_X = 46, PORTRAIT_Y = 46, PAW_X = 96, PAW_Y = 51, PAW_GAP = 22;
 const HUD_S = 0.8; // the Mochi panel is laid out at full size above, then drawn at this scale from the top-left corner
+const GEAR_X = 30, GEAR_Y = 26, GEAR_R = 17; // the ⚙ settings button: centre (in from the right edge) and radius
+const PAD_CELL = 192, PAD_FRAME = { left: 0, right: 1, run: 2, jump: 3, claw: 4, gear: 5 }; // pad.png: one button per 192 px cell
+const BOSS_HUD_X = 64; // the boss name and health bar end this far in from the right edge, left of the ⚙
 // mana: each X swipe costs MANA_ATTACK, refills MANA_REGEN per second
 const MANA_MAX = 100, MANA_ATTACK = 25, MANA_REGEN = 18;
 
@@ -153,6 +156,7 @@ class Game extends Phaser.Scene {
     this.load.image("btnOn", "btn-on.png?v=" + v);
     this.load.image("btnOff", "btn-off.png?v=" + v);
     this.load.image("selectPanel", "select-panel.png?v=" + v);
+    this.load.spritesheet("pad", "pad.png?v=" + v, { frameWidth: PAD_CELL, frameHeight: PAD_CELL }); // phone buttons and the ⚙ (build_pad.py)
     for (const n of ["capybara", "cat", "bird"]) this.load.image("sel_" + n, `select-${n}.png?v=` + v);
   }
 
@@ -169,6 +173,7 @@ class Game extends Phaser.Scene {
       this.textures.addImage("btnOn", HERO_SRC.btnOnImg);
       this.textures.addImage("btnOff", HERO_SRC.btnOffImg);
       this.textures.addImage("selectPanel", HERO_SRC.selectPanelImg);
+      this.textures.addSpriteSheet("pad", HERO_SRC.padImg, { frameWidth: PAD_CELL, frameHeight: PAD_CELL });
       this.textures.addImage("sel_capybara", HERO_SRC.selCapybaraImg);
       this.textures.addImage("sel_cat", HERO_SRC.selCatImg);
       this.textures.addImage("sel_bird", HERO_SRC.selBirdImg);
@@ -238,14 +243,23 @@ class Game extends Phaser.Scene {
   // taps press the same Phaser keys the keyboard does, so every key check in the game works for touch unchanged
   keyDown(name) { this.keys[name].onDown({ timeStamp: performance.now() }); this.lastInput = this.time.now; }
   keyUp(name) { this.keys[name].onUp({ timeStamp: performance.now() }); }
-  tapKey(name) { this.keyDown(name); this.time.delayedCall(100, () => this.keyUp(name)); } // held a moment: a release clears JustDown
+  tapKey(name) { this.keyDown(name); setTimeout(() => this.keyUp(name), 100); } // held a moment: a release clears JustDown; not the scene clock, which stops while paused
 
   // a tap or click outside play: pick a menu button, turn the carousel, confirm, close, play again
   onTap(p) {
     this.lastInput = this.time.now; // also wakes the cat, and gets it up after a knock-out
     const z = this.scale.gameSize.height / H, x = p.x / z, y = p.y / z; // pointer is in screen pixels, the view 440 high
     const near = (c, rx, ry = rx) => Math.abs(x - c.x) < rx && Math.abs(y - c.y) < ry;
-    if (this.started) { if (this.won) this.tapKey("R"); return; } // in play the pad has its own buttons
+    if (this.started) { // in play the pad has its own buttons; here: the win card, the ⚙ and its panel
+      if (this.won) return this.tapKey("R");
+      if (this.paused) {
+        const i = this.pauseBtns.findIndex(({ b }) => near(b, 115, 22));
+        if (i >= 0) { this.pauseIndex = i; this.paintPause(); this.pauseChoose(i); }
+        return;
+      }
+      if (near({ x: this.viewW() - GEAR_X, y: GEAR_Y }, GEAR_R + 8)) this.setPaused(true);
+      return;
+    }
     if (this.titleView === "controls") return this.tapKey("ESC");
     if (this.titleView === "menu") {
       const i = this.menuBtns.findIndex(b => near(b, 125, 22));
@@ -264,41 +278,43 @@ class Game extends Phaser.Scene {
   // hold: pressed while the finger stays on it (walk, run); otherwise one tap per touch (jump, claw)
   buildPad() {
     this.pad = [
-      { key: "LEFT", dx: 62, dy: 58, r: 36, arrow: -1, hold: true },
-      { key: "RIGHT", dx: 150, dy: 58, r: 36, arrow: 1, hold: true },
-      { key: "SHIFT", dx: -250, dy: 48, r: 28, label: "RUN", hold: true },
-      { key: "SPACE", dx: -158, dy: 58, r: 36, label: "JUMP" },
-      { key: "X", dx: -64, dy: 74, r: 44, label: "CLAW" },
+      { key: "LEFT", dx: 62, dy: 58, r: 36, icon: "left", hold: true },
+      { key: "RIGHT", dx: 150, dy: 58, r: 36, icon: "right", hold: true },
+      { key: "SHIFT", dx: -250, dy: 48, r: 28, icon: "run", label: "RUN", hold: true },
+      { key: "SPACE", dx: -158, dy: 58, r: 36, icon: "jump", label: "JUMP" },
+      { key: "X", dx: -64, dy: 74, r: 44, icon: "claw", label: "CLAW" },
     ];
     this.padTouch = new Map(); // pointer id -> the button under that finger
-    this.padG = this.add.graphics();
-    const font = { font: "bold 13px Tahoma", color: "#ffffff", stroke: "#06121a", strokeThickness: 3 };
-    this.pad.forEach(b => { if (b.label) b.text = this.add.text(0, 0, b.label, font).setOrigin(0.5); });
-    this.padBox = this.add.container(0, 0, [this.padG, ...this.pad.filter(b => b.text).map(b => b.text)]).setScrollFactor(0).setDepth(25);
+    this.padG = this.add.graphics(); // shadows and the glow behind a held button
+    const font = { font: "bold 9px Tahoma", color: "#ffe066", stroke: "#06121a", strokeThickness: 3 };
+    this.pad.forEach(b => {
+      b.img = this.add.image(0, 0, "pad", PAD_FRAME[b.icon]);
+      if (b.label) b.text = this.add.text(0, 0, b.label, font).setOrigin(0.5);
+    });
+    this.padBox = this.add.container(0, 0, [this.padG, ...this.pad.map(b => b.img), ...this.pad.filter(b => b.text).map(b => b.text)]).setScrollFactor(0).setDepth(25);
     this.padBox.setVisible(this.started);
     this.layoutPad();
   }
 
   layoutPad() { // anchored to the bottom corners: the view's width follows the window
     const VW = this.viewW();
-    for (const b of this.pad) { b.x = b.dx < 0 ? VW + b.dx : b.dx; b.y = H - b.dy; b.text?.setPosition(b.x, b.y); }
+    for (const b of this.pad) { b.x = b.dx < 0 ? VW + b.dx : b.dx; b.y = H - b.dy; b.text?.setPosition(b.x, b.y + b.r + 5); } // label under the rim
     this.drawPad();
   }
 
+  // the generated gold-rimmed gem buttons (pad.png); a held button glows teal, shrinks a little and sinks
   drawPad() {
     const g = this.padG.clear(), held = new Set(this.padTouch.values());
     for (const b of this.pad) {
-      const on = held.has(b);
-      g.fillStyle(on ? 0x19d3d3 : 0x0b1a22, on ? 0.6 : 0.45).fillCircle(b.x, b.y, b.r);
-      g.lineStyle(2.5, 0xf2c14e, on ? 1 : 0.8).strokeCircle(b.x, b.y, b.r);
-      if (!b.arrow) continue;
-      const d = b.arrow, s = b.r * 0.42;
-      g.fillStyle(0xffffff, 0.95).fillTriangle(b.x + d * s, b.y, b.x - d * s * 0.6, b.y - s, b.x - d * s * 0.6, b.y + s);
+      const on = held.has(b), y = b.y + (on ? 2 : 0);
+      g.fillStyle(0x000000, 0.35).fillCircle(b.x, b.y + 4, b.r); // drop shadow
+      if (on) g.fillStyle(0x3fffe8, 0.45).fillCircle(b.x, y, b.r + 6);
+      b.img.setPosition(b.x, y).setDisplaySize(b.r * 2 * (on ? 0.93 : 1), b.r * 2 * (on ? 0.93 : 1)).setAlpha(on ? 1 : 0.9);
     }
   }
 
   padPress(p) {
-    if (!this.pad || !this.started || this.won) return;
+    if (!this.pad || !this.started || this.won || this.paused) return;
     const z = this.scale.gameSize.height / H, x = p.x / z, y = p.y / z;
     const b = this.pad.find(b => Math.hypot(x - b.x, y - b.y) < b.r * 1.25) || null; // a little slack around each button
     const prev = this.padTouch.get(p.id) || null;
@@ -317,6 +333,66 @@ class Game extends Phaser.Scene {
     this.drawPad();
   }
 
+  // ⚙ in the top-right corner, the same gem button art as the pad
+  drawGear() { this.gear.setPosition(this.viewW() - GEAR_X, GEAR_Y).setDisplaySize(GEAR_R * 2, GEAR_R * 2); }
+
+  // ⚙ or Esc in play: the world, animations, tweens, timers and sound all stop under a small panel: Resume, Sound, Quit
+  setPaused(on) {
+    if (on === !!this.paused) return;
+    this.paused = on;
+    if (this.pad) for (const id of [...this.padTouch.keys()]) this.padRelease({ id }); // no key stays held through it
+    if (on) {
+      this.physics.world.pause(); this.anims.pauseAll(); this.tweens.pauseAll(); this.time.paused = true;
+      Sfx.ctx?.suspend();
+      this.pauseIndex = 0; this.buildPause();
+    } else {
+      this.pauseCard.destroy(); this.pauseCard = null;
+      this.physics.world.resume(); this.anims.resumeAll(); this.tweens.resumeAll(); this.time.paused = false;
+      Sfx.ctx?.resume();
+    }
+  }
+
+  buildPause() {
+    const VW = this.viewW(), cx = VW / 2, pw = 300, ph = 230, py = H / 2 - ph / 2;
+    const c = this.pauseCard = this.add.container(0, 0).setScrollFactor(0).setDepth(40);
+    const g = this.add.graphics().fillStyle(0x061018, 0.6).fillRect(0, 0, VW, H)
+      .fillStyle(0x0b2a30, 0.95).fillRoundedRect(cx - pw / 2, py, pw, ph, 14).lineStyle(3, 0xf2c14e, 1).strokeRoundedRect(cx - pw / 2, py, pw, ph, 14)
+      .lineStyle(1, 0x3fd1c4, 0.6).strokeRoundedRect(cx - pw / 2 + 5, py + 5, pw - 10, ph - 10, 10);
+    c.add([g, this.add.text(cx, py + 28, "PAUSED", { font: "bold 20px Georgia", color: "#ffe066", stroke: "#06242a", strokeThickness: 3 }).setOrigin(0.5)]);
+    // the main menu's button art
+    this.pauseBtns = [0, 1, 2].map(i => {
+      const y = py + 82 + i * 50, b = this.add.image(cx, y, "btnOff");
+      const t = this.add.text(cx, y, "", { font: "bold 17px Georgia", color: "#ffffff", stroke: "#06242a", strokeThickness: 2 }).setOrigin(0.5);
+      c.add([b, t]);
+      return { b, t };
+    });
+    this.paintPause();
+  }
+
+  paintPause() {
+    const labels = ["RESUME", "SOUND: " + (Sfx.muted ? "OFF" : "ON"), "QUIT"];
+    this.pauseBtns.forEach(({ b, t }, i) => {
+      const on = i === this.pauseIndex;
+      b.setTexture(on ? "btnOn" : "btnOff").setScale((on ? 230 : 190) / b.width);
+      t.setText(labels[i]).setColor(on ? "#ffe066" : "#ffffff");
+    });
+  }
+
+  updatePause() {
+    const k = this.keys, JD = Phaser.Input.Keyboard.JustDown;
+    if (JD(k.ESC)) return this.setPaused(false);
+    const up = JD(k.UP) || JD(k.W), down = JD(k.DOWN) || JD(k.S);
+    if (up || down) { this.pauseIndex = (this.pauseIndex + (down ? 1 : 2)) % 3; this.paintPause(); }
+    if (JD(k.M)) { Sfx.toggleMute(); this.paintPause(); }
+    if (JD(k.ENTER) || JD(k.SPACE) || JD(k.X)) this.pauseChoose(this.pauseIndex);
+  }
+
+  pauseChoose(i) {
+    if (i === 0) this.setPaused(false);
+    else if (i === 1) { Sfx.toggleMute(); this.paintPause(); }
+    else { this.setPaused(false); this.scene.restart(); } // quit: no skipTitle, so the title card and its menu come back
+  }
+
   // logical width that fits the window at the fixed 440 height (the world's visible width)
   viewW() { return this.scale.gameSize.width * H / this.scale.gameSize.height; }
 
@@ -331,7 +407,9 @@ class Game extends Phaser.Scene {
       const walk = list => list.forEach(o => { if (o.type === "Text") o.setResolution(res); if (o.list) walk(o.list); });
       walk(this.children.list);
     }
-    if (this.bossLabel) this.bossLabel.setX(this.viewW() - 24);
+    if (this.bossLabel) this.bossLabel.setX(this.viewW() - BOSS_HUD_X);
+    if (this.gear) this.drawGear();
+    if (this.pauseCard) { this.pauseCard.destroy(); this.buildPause(); } // re-centre the open settings panel
     if (this.banner) this.banner.setX(this.viewW() / 2);
     if (this.boss) this.drawHud();
     if (this.pad) this.layoutPad();
@@ -339,7 +417,7 @@ class Game extends Phaser.Scene {
   }
 
   setHudVisible(on) {
-    for (const o of [this.hud, this.manaBar, this.portrait, this.nameLabel, this.banner]) o.setVisible(on);
+    for (const o of [this.hud, this.manaBar, this.portrait, this.nameLabel, this.banner, this.gear]) o.setVisible(on);
     this.padBox?.setVisible(on);
     this.bossLabel.setVisible(on && this.bossMode !== "wait"); // the boss name shows only once the boss has woken
   }
@@ -641,6 +719,8 @@ class Game extends Phaser.Scene {
       this.updateTitle();
       if (!this.started) return this.updateShadow();
     }
+    if (this.paused) return this.updatePause();
+    if (JD(k.ESC) && !this.won) return this.setPaused(true);
     if (JD(k.M)) Sfx.toggleMute();
     if (this.won && JD(k.R)) { Sfx.music.start(); return this.scene.restart({ skipTitle: true }); }
     this.mana = Math.min(MANA_MAX, this.mana + MANA_REGEN * this.game.loop.delta / 1000);
@@ -720,7 +800,9 @@ class Game extends Phaser.Scene {
     this.makePortrait();
     this.portrait = this.add.image(PORTRAIT_X * HUD_S, PORTRAIT_Y * HUD_S, "portrait").setScale(0.6 * HUD_S).setScrollFactor(0).setDepth(11);
     this.nameLabel = this.add.text(88 * HUD_S, 24 * HUD_S, "MOCHI", { font: "bold 12px Tahoma", color: "#ffffff", stroke: "#06121a", strokeThickness: 3 }).setLetterSpacing(2).setScale(HUD_S).setScrollFactor(0).setDepth(11);
-    this.bossLabel = this.add.text(this.viewW() - 24, 12, "BULLDOG", font("#fff")).setOrigin(1, 0).setScrollFactor(0).setDepth(11);
+    this.gear = this.add.image(0, 0, "pad", PAD_FRAME.gear).setScrollFactor(0).setDepth(11);
+    this.drawGear();
+    this.bossLabel = this.add.text(this.viewW() - BOSS_HUD_X, 12, "BULLDOG", font("#fff")).setOrigin(1, 0).setScrollFactor(0).setDepth(11);
     this.banner = this.add.text(this.viewW() / 2, 110, "", { font: "bold 32px Tahoma", color: "#fff", stroke: "#3a2a10", strokeThickness: 6 })
       .setOrigin(0.5).setScrollFactor(0).setDepth(11);
     this.bossMode = "wait";
@@ -823,6 +905,7 @@ class Game extends Phaser.Scene {
       this.time.delayedCall(1800, () => { // let the faint play out, then the win card
         this.banner.setText(""); this.won = true; Sfx.win();
         if (this.pad) { for (const id of [...this.padTouch.keys()]) this.padRelease({ id }); this.padBox.setVisible(false); }
+        this.gear.setVisible(false);
         this.overlay("YOU WIN!", "The bulldog is down. The station is safe!", this.touch ? "Tap to play again" : "Press R to play again");
       });
     } else if (this.bossMode !== "attack") { // mid-bite it shrugs the hit off
@@ -944,7 +1027,7 @@ class Game extends Phaser.Scene {
     const show = this.bossMode !== "wait";
     this.bossLabel.setVisible(show);
     if (!show) return;
-    const w = 220, x = this.viewW() - 24 - w, y = 34, hp = Math.max(0, this.boss.hp) / BOSS_HP;
+    const w = 220, x = this.viewW() - BOSS_HUD_X - w, y = 34, hp = Math.max(0, this.boss.hp) / BOSS_HP;
     g.fillStyle(0x000000, 0.35).fillRoundedRect(x, y, w, 12, 5);
     if (hp > 0) g.fillStyle(0xd9432f, 1).fillRoundedRect(x + w * (1 - hp), y, w * hp, 12, Math.min(5, w * hp / 2));
   }
@@ -1001,9 +1084,9 @@ if (window.HERO_SRC) {
   // standalone build (opened from file://, where the loader cannot fetch): decode the embedded images first
   const decode = src => new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = src; });
   Promise.all([decode(HERO_SRC.png), decode(HERO_SRC.bg), decode(HERO_SRC.bossPng), decode(HERO_SRC.logo), decode(HERO_SRC.menuBg), decode(HERO_SRC.btnOn), decode(HERO_SRC.btnOff),
-               decode(HERO_SRC.selectPanel), decode(HERO_SRC.selCapybara), decode(HERO_SRC.selCat), decode(HERO_SRC.selBird)])
-    .then(([img, bgImg, bossImg, logoImg, menuBgImg, btnOnImg, btnOffImg, selectPanelImg, selCapybaraImg, selCatImg, selBirdImg]) => {
-      Object.assign(HERO_SRC, { img, bgImg, bossImg, logoImg, menuBgImg, btnOnImg, btnOffImg, selectPanelImg, selCapybaraImg, selCatImg, selBirdImg }); start();
+               decode(HERO_SRC.selectPanel), decode(HERO_SRC.selCapybara), decode(HERO_SRC.selCat), decode(HERO_SRC.selBird), decode(HERO_SRC.pad)])
+    .then(([img, bgImg, bossImg, logoImg, menuBgImg, btnOnImg, btnOffImg, selectPanelImg, selCapybaraImg, selCatImg, selBirdImg, padImg]) => {
+      Object.assign(HERO_SRC, { img, bgImg, bossImg, logoImg, menuBgImg, btnOnImg, btnOffImg, selectPanelImg, selCapybaraImg, selCatImg, selBirdImg, padImg }); start();
     });
 } else start();
 </script>

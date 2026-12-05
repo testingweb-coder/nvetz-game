@@ -21,7 +21,7 @@ ICON_RADIUS = 0.272  # that frame's corner radius / width (measured: the frame s
 # picture -> WebP quality; None = lossless (the title logo is shown unaltered)
 PICTURES = {
     "hero-teal.png": 90, "boss.png": 90, "world.jpeg": 85, "menu-bg.jpg": 85, "logo.png": None,
-    "btn-on.png": 90, "btn-off.png": 90, "select-panel.png": 90,
+    "btn-on.png": 90, "btn-off.png": 90, "select-panel.png": 90, "pad.png": 90,
     "select-capybara.png": 90, "select-cat.png": 90, "select-bird.png": 90,
 }
 COPY = ["hero-teal-phaser.json", "boss-phaser.json", "lib/phaser.min.js"]

@@ -28,6 +28,7 @@ def main():
     select = {"selectPanel": "data:image/png;base64," + base64.b64encode((FIN / "select-panel.png").read_bytes()).decode("ascii")}
     for n in ("capybara", "cat", "bird"):  # carousel cut-outs, made by build_select.py
         select["sel" + n.capitalize()] = "data:image/png;base64," + base64.b64encode((FIN / f"select-{n}.png").read_bytes()).decode("ascii")
+    select["pad"] = "data:image/png;base64," + base64.b64encode((FIN / "pad.png").read_bytes()).decode("ascii")  # phone buttons (build_pad.py)
     boss_json = json.loads((FIN / "boss-phaser.json").read_text(encoding="utf-8"))
     src = json.dumps({"png": "data:image/png;base64," + png, "json": atlas, "bg": "data:image/jpeg;base64," + bg,
                       "bossPng": "data:image/png;base64," + boss_png, "bossJson": boss_json, "logo": logo, "menuBg": menu_bg, "btnOn": btn_on, "btnOff": btn_off, **select},

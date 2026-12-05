@@ -4,7 +4,9 @@ Sprite pipeline and keyboard test game for **hero-teal**, a side-view cat charac
 
 ## Play the test game
 
-**Quickest:** double-click `character/final/game-standalone.html`. Phaser and the atlas are embedded in it, so it runs with no server and can be shared as a single file (~8.5 MB).
+**Online:** https://testingweb-coder.github.io/nvetz-game/ (GitHub Pages serves `docs/`).
+
+**Offline:** double-click `character/final/game-standalone.html`. Phaser and every picture are embedded in it, so it runs with no server and can be shared as a single file (~14 MB).
 
 **From the source files:** `game.html` loads the atlas with `fetch`, so it needs a local web server (opening it directly will not work):
 
@@ -94,6 +96,7 @@ character/
   build_final.py            builds final/ from run3 (fringe clean-up, fur colour, head size, sharpness)
   build_boss.py             builds final/boss.png from boss-run1 (evens out row sizes; runs build_standalone)
   build_standalone.py       builds final/game-standalone.html from game.html (run by build_final.py and build_boss.py)
+  build_web.py              builds docs/ (the Pages site): game.html as index.html, pictures as WebP (~4 MB in all)
   make_gifs.py              preview GIFs per state from the final atlas
 ```
 
@@ -108,7 +111,7 @@ python build_boss.py
 python make_gifs.py
 ```
 
-After editing `game.html` alone, refresh the standalone copy with `python build_standalone.py`.
+After editing `game.html` or an asset, refresh the standalone copy and the site with `python build_standalone.py` and `python build_web.py`.
 
 ## Background
 

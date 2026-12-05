@@ -23,11 +23,11 @@ The game fills the browser window (it keeps its 960:440 shape, so a window of an
 | `Space` (or `↑` `W`) | jump (short crouch on `jump_0`, then take-off) |
 | `X` | attack |
 | `Z` | wave |
-| `H` | hurt |
-| `K` | faint; any key gets back up (faint plays backwards) |
 | no input for 30 s | sleep; any key wakes up (`faint_2` → `faint_0`) |
 | `M` | sound on/off |
 | `R` | play again (on the win screen) |
+
+On a phone (held sideways) on-screen buttons replace the keys: ◀ ▶ walk, RUN (hold), JUMP and CLAW; menus, the select screen and the win card are tapped.
 
 Sound effects and the music loop are synthesized with Web Audio in `game.html` (the `Sfx` object), so there are no audio files.
 

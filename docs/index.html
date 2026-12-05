@@ -107,6 +107,8 @@ const Sfx = {
       this.step = 0; this.next = S.ctx.currentTime + 0.05;
       const e = 60 / this.BPM / 2; // one eighth note, s
       this.timer = setInterval(() => {
+        // a background tab slows this timer to ~1 s: drop the missed notes instead of playing them all at once
+        if (this.next < S.ctx.currentTime) this.next = S.ctx.currentTime + 0.05;
         while (this.next < S.ctx.currentTime + 0.25) {
           const at = this.next - S.ctx.currentTime, n = this.LEAD[this.step % 32];
           if (n) S.tone(mtof(n), mtof(n), e * 0.9, "square", 0.08, at, this.gain);
@@ -196,7 +198,7 @@ class Game extends Phaser.Scene {
     this.events.on("postupdate", this.splitCameras, this);
     this.createBoss(floor);
 
-    this.keys = this.input.keyboard.addKeys("LEFT,RIGHT,UP,DOWN,SHIFT,SPACE,ENTER,ESC,X,Z,A,D,W,S,H,K,R,M");
+    this.keys = this.input.keyboard.addKeys("LEFT,RIGHT,UP,DOWN,SHIFT,SPACE,ENTER,ESC,X,Z,A,D,W,S,R,M");
     this.input.keyboard.addCapture("LEFT,RIGHT,UP,DOWN,SPACE"); // keep the page from scrolling
     this.busy = null;    // "attack" / "wave" / "hurt": one-shot that locks movement until it ends
     this.down = false;   // fainted: stays lying on the last faint frame until a key is pressed
@@ -630,12 +632,12 @@ class Game extends Phaser.Scene {
     this.drawMana();
     this.updateBoss();
 
-    // fainted or asleep: lie still; any key (other than K itself while down) gets the cat up
+    // knocked out or asleep: lie still; any key gets the cat up
     if (this.down || this.sleeping) {
       body.setVelocityX(0);
       // after a knock-out, wait 1.2 s first: a key held (and auto-repeating) through the last bite must not get the cat straight back up
       const settled = !this.heroKO || this.time.now - this.restSince > 1200;
-      if (settled && this.lastInput > this.restSince && !(this.down && k.K.isDown)) {
+      if (settled && this.lastInput > this.restSince) {
         // getting up plays the faint backwards (all of it, or "wake" from sleep); "busy" locks movement until it ends, then idle takes over
         if (this.down) { this.busy = "faint"; h.playReverse("faint"); } else { this.busy = "wake"; h.play("wake"); }
         if (this.heroKO) this.resetFight(); // knocked out by the boss: getting up starts the fight over
@@ -646,9 +648,7 @@ class Game extends Phaser.Scene {
     }
 
     if (onGround && !this.busy && !this.crouchUntil) {
-      if (JD(k.K)) { this.down = true; this.restSince = this.time.now; h.play("faint"); return this.updateShadow(); }
-      if (JD(k.H)) this.oneShot("hurt");
-      else if (JD(k.X)) {
+      if (JD(k.X)) {
         if (this.mana >= MANA_ATTACK) { this.mana -= MANA_ATTACK; this.oneShot("attack"); }
         else { this.manaFlash = this.time.now; Sfx.tone(220, 160, 0.09, "square", 0.08); } // out of mana: no swipe
       }
@@ -953,7 +953,7 @@ class Game extends Phaser.Scene {
 }
 
 // browsers block audio until the player presses a key or clicks: start it on the first one, anywhere on the page
-for (const ev of ["keydown", "pointerdown"]) window.addEventListener(ev, () => { Sfx.init(); Sfx.music.start(); });
+for (const ev of ["keydown", "pointerdown"]) window.addEventListener(ev, () => { Sfx.init(); if (!window.gameScene?.won) Sfx.music.start(); }); // after the win only R restarts it
 
 const start = () => new Phaser.Game({
   type: Phaser.AUTO,

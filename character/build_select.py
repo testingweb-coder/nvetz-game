@@ -1,9 +1,12 @@
-"""Build the character-select assets from the generated mock-up ("select character/Fantasy RPG Character Selection Screen.png"):
-  final/select-panel.png   the gold-framed panel alone, characters painted out (an empty panel to rotate them over);
-                           cropped to CROP, the village around it made transparent so the game can size it freely
-  final/select-<name>.png  each character with its pedestal, cut out with feathered edges
-game.html lines each cut-out up on its pedestal centre: if CHARS changes, update the origins in buildSelect() (printed here).
-Run build_standalone.py afterwards to embed them. Needs numpy, scipy and Pillow.
+"""Build the character-select assets:
+  final/select-panel.png   the gold-framed panel from the generated mock-up ("select character/Fantasy RPG Character
+                           Selection Screen.png"), characters and pedestals painted out (an empty panel to rotate them
+                           over); cropped to CROP, the village around it made transparent so the game can size it freely
+  final/select-<name>.png  each character, keyed off the magenta background of its own generated picture
+                           ("select character/gen/gen-<name>.png": no glow, no pedestal), trimmed and sized to HEIGHT
+game.html stands each character on its pedestal by its feet: if a picture changes, update the origins in buildSelect()
+(printed here). The pedestals and the glow are drawn in game.html. Run build_standalone.py afterwards to embed them.
+Needs numpy, scipy and Pillow.
 """
 from pathlib import Path
 
@@ -13,14 +16,15 @@ from scipy.ndimage import gaussian_filter
 
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT.parent / "select character" / "Fantasy RPG Character Selection Screen.png"
+GEN = ROOT.parent / "select character" / "gen"
 FIN = ROOT / "final"
-FEATHER = 24  # px of soft edge on each cut-out
+HEIGHT = {"bear": 300, "cat": 330, "crow": 300}  # character height in mock-up pixels, as drawn in the mock-up
 
-# name: (box left, top, right, bottom), pedestal centre; all in mock-up pixels (1672x941)
+# characters with their pedestals and glow, painted out of the panel: (left, top, right, bottom) in mock-up pixels (1672x941)
 CHARS = {
-    "bear": ((330, 285, 652, 628), (487, 575)),
-    "cat":  ((640, 192, 1032, 640), (835, 585)),
-    "crow": ((1018, 285, 1340, 628), (1180, 575)),
+    "bear": (330, 285, 652, 628),
+    "cat":  (640, 192, 1032, 640),
+    "crow": (1018, 285, 1340, 628),
 }
 
 
@@ -31,12 +35,15 @@ DIAMONDS = [[(835, 20), (868, 54), (835, 88), (802, 54)], [(835, 896), (864, 863
 CROP = (220, 18, 1452, 898)    # game.html centres the panel on the middle of this box
 
 
-def box_alpha(shape, box, feather):
-    """1 inside the box shrunk by feather, fading to 0 at its edge."""
-    a = np.zeros(shape, np.float32)
-    l, t, r, b = box
-    a[t + feather:b - feather, l + feather:r - feather] = 1
-    return np.clip(gaussian_filter(a, feather / 2), 0, 1)
+def key_magenta(path):
+    """RGBA from a picture on flat magenta: opacity from the distance to magenta, magenta spill taken out of the edges."""
+    img = np.asarray(Image.open(path).convert("RGB"), np.float32)
+    d = np.linalg.norm(img - (255, 0, 255), axis=-1)
+    a = np.clip((d - 70) / 90, 0, 1)
+    spill = np.clip(np.minimum(img[..., 0], img[..., 2]) - img[..., 1], 0, None) * (1 - a)  # only where see-through
+    img[..., 0] -= spill
+    img[..., 2] -= spill
+    return np.dstack([np.clip(img, 0, 255), a * 255]).astype(np.uint8)
 
 
 def fit_background(img, skip):
@@ -57,24 +64,24 @@ def main():
     h, w = img.shape[:2]
     hole = np.zeros((h, w), bool)
     skip = np.zeros((h, w), bool)  # holes grown a little so the glow around them stays out of the fit, plus the arrows
-    for (l, t, r, b), _ in CHARS.values():
+    for l, t, r, b in CHARS.values():
         hole[t:b, l:r] = True
         skip[max(t - 30, 0):b + 30, l - 30:r + 30] = True
     for l, t, r, b in ARROWS:
         skip[t:b, l:r] = True
     bg = fit_background(img, skip)
 
-    for name, (box, (px, py)) in CHARS.items():
-        l, t, r, b = box
-        pix, back = img[t:b, l:r], bg[t:b, l:r]
-        # opacity from how far each pixel is from the panel colour, softened at the box edge; colour un-mixed from the
-        # panel so the cut-out composited over the panel gives back the original pixel
-        d = np.linalg.norm(pix - back, axis=-1)
-        a = np.clip((d - 12) / 20, 0, 1) * box_alpha((h, w), box, FEATHER)[t:b, l:r]
-        col = np.where(a[..., None] > 0.02, back + (pix - back) / np.maximum(a, 0.02)[..., None], pix)
-        rgba = np.dstack([np.clip(col, 0, 255), a * 255]).astype(np.uint8)
-        Image.fromarray(rgba, "RGBA").save(FIN / f"select-{name}.png", optimize=True)
-        print(f"{name}: origin {(px - l) / (r - l):.3f}, {(py - t) / (b - t):.3f}")
+    for name in CHARS:
+        rgba = key_magenta(GEN / f"gen-{name}.png")
+        ys, xs = np.nonzero(rgba[..., 3] > 128)
+        t, b, l, r = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+        rgba = rgba[t:b, l:r]
+        # feet: the middle of the solid pixels in the bottom 6% of the figure
+        feet = np.nonzero(rgba[int((b - t) * 0.94):, :, 3] > 128)[1].mean()
+        k = HEIGHT[name] / (b - t)
+        out = Image.fromarray(rgba, "RGBA").resize((round((r - l) * k), HEIGHT[name]), Image.LANCZOS)
+        out.save(FIN / f"select-{name}.png", optimize=True)
+        print(f"{name}: origin {feet / (r - l):.3f}, 1  size {out.size}")
 
     # empty panel: the fitted colour inside the holes, blended into the real pixels over a soft edge
     k = np.clip(gaussian_filter(hole.astype(np.float32), 8) * 1.6, 0, 1)[..., None]

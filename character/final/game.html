@@ -265,8 +265,8 @@ class Game extends Phaser.Scene {
   }
 
   // character select: over the game world at the start spot (lightly dimmed), the gold panel from the select-screen art
-  // (characters painted out) and the three characters cut out of it (build_select.py) on a rotating carousel:
-  // ← → turn the chosen one onto the middle pedestal.
+  // (characters painted out) and the three generated characters (build_select.py) on a rotating carousel:
+  // ← → turn the chosen one onto the middle pedestal. Pedestals, glow and light rays are drawn here.
   // Only Mochi, the cat, is playable: the bear and crow are locked.
   buildSelect() {
     const VW = this.viewW(), cx = VW / 2;
@@ -279,16 +279,24 @@ class Game extends Phaser.Scene {
     const at = (ix, iy) => ({ x: cx + (ix - 836) * s, y: H / 2 + (iy - 458) * s });
     this.selectSlots = [at(487, 575), at(835, 585), at(1180, 575)]; // left, middle, right pedestal centres in the art
     this.selectScale = s;
+    this.makeSelectFx();
+    const mid = this.selectSlots[1], ADD = Phaser.BlendModes.ADD;
+    // behind the middle pedestal: slowly turning light rays and a pulsing glow, tinted for the chosen character
+    this.selectRays = this.add.image(mid.x, mid.y - 150 * s, "selRays").setScale(480 * s / 512).setBlendMode(ADD).setAlpha(0.3);
+    this.selectGlow = this.add.image(mid.x, mid.y - 140 * s, "selGlow").setScale(440 * s / 256).setBlendMode(ADD).setAlpha(0.5);
+    this.selectBase = this.add.graphics(); // the three pedestals
     this.selectRing = this.add.graphics();
-    // origin = the pedestal centre in each cut-out (printed by build_select.py)
-    this.selectChars = [["sel_bear", 0.488, 0.845], ["sel_cat", 0.497, 0.877], ["sel_crow", 0.503, 0.845]]
-      .map(([key, ox, oy]) => this.add.image(0, 0, key).setOrigin(ox, oy));
+    // origin = the feet in each cut-out (printed by build_select.py): they stand on the pedestal centre
+    this.selectChars = [["sel_bear", 0.529], ["sel_cat", 0.572], ["sel_crow", 0.550]]
+      .map(([key, ox]) => this.add.image(0, 0, key).setOrigin(ox, 1));
     this.selectName = this.add.text(0, 0, "", { font: "bold 16px Georgia", color: "#ffe066", stroke: "#06242a", strokeThickness: 3 }).setOrigin(0.5);
     const g = this.add.graphics(), foot = { font: "bold 11px Georgia", color: "#ffffff" };
     const hint = this.add.text(VW - 28, H - 22, "← →  choose    |    Enter  confirm    |    Esc  back", foot).setOrigin(1, 0.5);
     this.plate(g, hint.x - hint.width / 2, hint.y, hint.width + 30, 22, 0x0b3338, 0.9, 1.5);
-    c.add([back, bg, this.selectRing, ...this.selectChars, this.selectName, g, hint]);
+    c.add([back, bg, this.selectRays, this.selectGlow, this.selectBase, this.selectRing, ...this.selectChars, this.selectName, g, hint]);
     this.titleTweens.push(this.tweens.add({ targets: this.selectRing, alpha: 0.4, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
+    this.titleTweens.push(this.tweens.add({ targets: this.selectRays, angle: 360, duration: 24000, repeat: -1 }));
+    this.titleTweens.push(this.tweens.add({ targets: this.selectGlow, alpha: 0.3, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
     this.paintSelect(false);
   }
 
@@ -300,7 +308,7 @@ class Game extends Phaser.Scene {
       const slot = (j - i + 4) % 3, p = this.selectSlots[slot], front = slot === 1;
       // the art draws the cat big in the middle and the others small at the sides: size each for where it now stands
       const k = s * (front ? (j === 1 ? 1 : 1.15) : (j === 1 ? 0.8 : 1));
-      o.setTint(front ? 0xffffff : 0x8a8a8a);
+      o.setTint(front ? 0xffffff : 0x9a9a9a);
       if (front) this.titleCard.bringToTop(o);
       this.tweens.killTweensOf(o);
       if (!animate) o.setPosition(p.x, p.y).setScale(k).setAlpha(1);
@@ -313,9 +321,35 @@ class Game extends Phaser.Scene {
     });
     this.titleCard.bringToTop(this.selectName);
     const col = open ? 0xf2c14e : 0x7fd8cf, g = this.selectRing.clear();
+    this.selectRays.setTint(open ? 0xffc94a : 0x5fd6c9);
+    this.selectGlow.setTint(open ? 0xffc94a : 0x5fd6c9);
+    // pedestals: plain dark stone at the sides, the middle one lit in the chosen colour
+    const pb = this.selectBase.clear();
+    this.selectSlots.forEach((p, slot) => {
+      const front = slot === 1, w = (front ? 330 : 290) * s, h = (front ? 66 : 56) * s;
+      pb.fillStyle(front ? (open ? 0x4a3410 : 0x123a3a) : 0x1b2029, 0.95).fillEllipse(p.x, p.y, w, h);
+      pb.fillStyle(front ? col : 0x3a424e, front ? 0.35 : 0.6).fillEllipse(p.x, p.y - 2 * s, w * 0.72, h * 0.6);
+      pb.lineStyle(2, front ? col : 0x5b6572, front ? 0.9 : 0.7).strokeEllipse(p.x, p.y, w, h);
+    });
     g.lineStyle(3, col, 1).strokeEllipse(mid.x, mid.y, 330 * s, 72 * s);
     g.lineStyle(1.5, col, 0.6).strokeEllipse(mid.x, mid.y, 380 * s, 92 * s);
     this.selectName.setPosition(mid.x, mid.y + 48 * s).setText(open ? "MOCHI" : "LOCKED").setColor(open ? "#ffe066" : "#bfe9e4");
+  }
+
+  // the select screen's light, drawn once: a soft round glow and twelve fading rays, both white (tinted when used)
+  makeSelectFx() {
+    if (this.textures.exists("selGlow")) return;
+    const S = 256, glow = this.textures.createCanvas("selGlow", S, S), c = glow.getContext();
+    const rg = c.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+    rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(0.35, "rgba(255,255,255,0.45)"); rg.addColorStop(1, "rgba(255,255,255,0)");
+    c.fillStyle = rg; c.fillRect(0, 0, S, S); glow.refresh();
+    const R = 512, rays = this.textures.createCanvas("selRays", R, R), d = rays.getContext();
+    d.translate(R / 2, R / 2);
+    const fade = d.createRadialGradient(0, 0, 0, 0, 0, R / 2);
+    fade.addColorStop(0, "rgba(255,255,255,0.9)"); fade.addColorStop(1, "rgba(255,255,255,0)");
+    d.fillStyle = fade;
+    for (let i = 0; i < 12; i++) { d.beginPath(); d.moveTo(0, 0); d.arc(0, 0, R / 2, i * Math.PI / 6 - 0.09, i * Math.PI / 6 + 0.09); d.closePath(); d.fill(); }
+    rays.refresh();
   }
 
   // gold-edged plate with pointed ends, centred on (x, y): the button and tag shape of the title screen

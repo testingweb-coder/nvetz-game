@@ -44,7 +44,7 @@ const Sfx = {
   init() { // browsers only allow audio after a key press: called on the first key
     if (!this.ctx) {
       this.ctx = new AudioContext();
-      this.out = this.ctx.createGain(); this.out.gain.value = 0.5; this.out.connect(this.ctx.destination);
+      this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : 0.5; this.out.connect(this.ctx.destination);
     }
     if (this.ctx.state === "suspended") this.ctx.resume();
   },
@@ -121,6 +121,9 @@ class Game extends Phaser.Scene {
   }
 
   create() {
+    // text is drawn at the camera zoom so it stays sharp when the game is scaled up
+    this.textRes = Math.min(3, Math.ceil(this.scale.gameSize.height / H));
+    this.events.on("addedtoscene", o => { if (o.type === "Text") o.setResolution(this.textRes); });
     if (window.HERO_SRC && !this.textures.exists("hero")) {
       this.textures.addAtlas("hero", HERO_SRC.img, HERO_SRC.json);
       this.textures.addAtlas("boss", HERO_SRC.bossImg, HERO_SRC.bossJson);
@@ -158,14 +161,14 @@ class Game extends Phaser.Scene {
     this.physics.add.collider(this.hero, floor);
     this.physics.world.setBounds(40, 0, WORLD - 80, H); // 40px in from each edge: the lying faint pose is wider than the body and would be cut off by the screen edge
 
-    this.cameras.main.setBounds(0, 0, WORLD, H).startFollow(this.hero, true, 0.12, 0.12);
+    this.cameras.main.setBounds(0, 0, WORLD, H).startFollow(this.hero, true, 0.12, 0.12).setRoundPixels(true);
     this.uiCam = this.cameras.add(0, 0, 1, 1).setOrigin(0, 0); // HUD and overlays: scroll-fixed, drawn by this camera only
     this.fitCams();
     this.scale.on("resize", this.fitCams, this);
     this.events.on("postupdate", this.splitCameras, this);
     this.createBoss(floor);
 
-    this.keys = this.input.keyboard.addKeys("LEFT,RIGHT,UP,SHIFT,SPACE,X,Z,A,D,W,H,K,R,M");
+    this.keys = this.input.keyboard.addKeys("LEFT,RIGHT,UP,DOWN,SHIFT,SPACE,ENTER,ESC,X,Z,A,D,W,S,H,K,R,M");
     this.input.keyboard.addCapture("LEFT,RIGHT,UP,DOWN,SPACE"); // keep the page from scrolling
     this.busy = null;    // "attack" / "wave" / "hurt": one-shot that locks movement until it ends
     this.down = false;   // fainted: stays lying on the last faint frame until a key is pressed
@@ -176,8 +179,7 @@ class Game extends Phaser.Scene {
     this.hero.on("animationupdate", (a, f) => { if (a.key === "attack" && f.textureFrame === "attack_2") this.heroStrike(); });
     this.input.keyboard.on("keydown", () => { this.lastInput = this.time.now; });
     this.hero.play("idle");
-    if (!this.started) this.titleCard = this.overlay(null, "Defeat the bulldog at the station, far right of the street", "Press any key to start",
-      ["← →  walk     Shift  run     Space  jump     X  attack     Z  wave", "M  sound on/off     ·     idle 10 s  →  sleep"]);
+    if (!this.started) { this.menuIndex = 0; this.titleView = "menu"; this.buildTitle(); this.setHudVisible(false); }
     window.gameScene = this; // for console inspection while testing
   }
 
@@ -188,10 +190,128 @@ class Game extends Phaser.Scene {
   fitCams() {
     const { width, height } = this.scale.gameSize, z = height / H;
     this.cameras.main.setSize(width, height).setZoom(z);
-    this.uiCam.setSize(width, height).setZoom(z);
+    this.uiCam.setSize(width, height).setZoom(z).setRoundPixels(false); // no pixel snapping: the floating logo moves smoothly
+    const res = Math.min(3, Math.ceil(z));
+    if (res !== this.textRes) {
+      this.textRes = res;
+      const walk = list => list.forEach(o => { if (o.type === "Text") o.setResolution(res); if (o.list) walk(o.list); });
+      walk(this.children.list);
+    }
     if (this.bossLabel) this.bossLabel.setX(this.viewW() - 24);
     if (this.banner) this.banner.setX(this.viewW() / 2);
     if (this.boss) this.drawHud();
+    if (this.titleCard && !this.started) this.rebuildTitle(); // re-centre the title screen on the new width
+  }
+
+  setHudVisible(on) {
+    for (const o of [this.hud, this.manaBar, this.portrait, this.nameLabel, this.banner]) o.setVisible(on);
+    this.bossLabel.setVisible(on && this.bossMode !== "wait"); // the boss name shows only once the boss has woken
+  }
+
+  // title screen: dimmed world, floating logo, a three-item menu (or the controls panel), footer hints
+  buildTitle() {
+    const VW = this.viewW(), cx = VW / 2, foot = { font: "11px Tahoma", color: "#8aa3ad" };
+    const c = this.titleCard = this.add.container(0, 0).setScrollFactor(0).setDepth(30);
+    this.titleTweens = [];
+    const g = this.add.graphics();
+    g.fillStyle(0x08141c, 0.4).fillRect(0, 0, VW, H);
+    g.fillGradientStyle(0x08141c, 0x08141c, 0x08141c, 0x08141c, 0, 0, 0.85, 0.85).fillRect(0, H * 0.4, VW, H * 0.6); // darker under the menu
+    g.fillGradientStyle(0x08141c, 0x08141c, 0x08141c, 0x08141c, 0.6, 0.6, 0, 0).fillRect(0, 0, VW, 50);
+    c.add(g);
+    // soft white glow behind the unaltered logo: a blurred white silhouette made once. A preFX glow snaps to whole
+    // pixels while it moves, which made the floating logo stutter.
+    if (!this.textures.exists("logoGlow")) {
+      const src = this.textures.get("logo").getSourceImage(), pad = 80, w = src.width + pad * 2, h = src.height + pad * 2;
+      const shape = document.createElement("canvas"); shape.width = w; shape.height = h;
+      const sc = shape.getContext("2d");
+      sc.drawImage(src, pad, pad);
+      sc.globalCompositeOperation = "source-in"; sc.fillStyle = "#fff"; sc.fillRect(0, 0, w, h);
+      const tex = this.textures.createCanvas("logoGlow", w, h), gc = tex.getContext();
+      gc.filter = "blur(28px)"; gc.drawImage(shape, 0, 0); gc.drawImage(shape, 0, 0);
+      tex.refresh();
+    }
+    const glow = this.add.image(cx, 110, "logoGlow").setScale(0.27).setAlpha(0.45);
+    const logo = this.add.image(cx, 110, "logo").setScale(0.27);
+    this.titleTweens.push(this.tweens.add({ targets: glow, alpha: 0.85, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
+    this.titleTweens.push(this.tweens.add({ targets: [glow, logo], y: 104, duration: 1800, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
+    c.add([glow, logo]);
+    if (this.titleView === "controls") this.buildControls(c, cx); else this.buildMenu(c, cx);
+    c.add(this.add.text(12, H - 10, "v0.1", foot).setOrigin(0, 1));
+    c.add(this.add.text(VW - 12, H - 10, this.titleView === "controls" ? "Esc / Enter  back" : "↑ ↓  select     Enter  confirm", foot).setOrigin(1, 1));
+  }
+
+  rebuildTitle() {
+    this.titleTweens.forEach(t => t.remove());
+    this.titleCard.destroy();
+    this.buildTitle();
+  }
+
+  buildMenu(c, cx) {
+    this.menuCursor = this.add.graphics(); // highlight pill, drawn under the labels
+    c.add(this.menuCursor);
+    const labels = ["START GAME", "CONTROLS", "SOUND: " + (Sfx.muted ? "OFF" : "ON")];
+    this.menuTexts = labels.map((label, i) => {
+      const t = this.add.text(cx, 258 + i * 38, label, { font: "bold 22px Tahoma", color: "#ffffff", stroke: "#0b2530", strokeThickness: 5 }).setOrigin(0.5);
+      c.add(t);
+      return t;
+    });
+    this.paintMenu();
+  }
+
+  paintMenu() {
+    const i = this.menuIndex, t = this.menuTexts[i], g = this.menuCursor;
+    this.menuTexts.forEach((m, j) => m.setColor(j === i ? "#ffe066" : "#ffffff").setAlpha(j === i ? 1 : 0.6).setScale(j === i ? 1.08 : 1));
+    const w = t.width * 1.08 + 70, x = t.x - w / 2, y = t.y - 18;
+    g.clear().fillStyle(0x0f3b44, 0.8).fillRoundedRect(x, y, w, 36, 18).lineStyle(2, 0x3fd1c4, 1).strokeRoundedRect(x, y, w, 36, 18);
+    this.drawPaw(g, x + 18, t.y + 3, 0x3fd1c4, 1);
+    this.drawPaw(g, x + w - 18, t.y + 3, 0x3fd1c4, 1);
+  }
+
+  // controls panel: one row per key, drawn as a keycap followed by its action
+  buildControls(c, cx) {
+    const rows = [["← →", "Walk"], ["Shift", "Run"], ["Space", "Jump"], ["X", "Attack  (25 mana)"], ["Z", "Wave"], ["M", "Sound on / off"]];
+    const pw = 360, ph = 40 + rows.length * 28, px = cx - pw / 2, py = 216;
+    const g = this.add.graphics().fillStyle(0x0b1e26, 0.88).fillRoundedRect(px, py, pw, ph, 14).lineStyle(2, 0x3fd1c4, 1).strokeRoundedRect(px, py, pw, ph, 14);
+    c.add(g);
+    c.add(this.add.text(cx, py + 16, "CONTROLS", { font: "bold 14px Tahoma", color: "#3fd1c4" }).setOrigin(0.5));
+    rows.forEach(([key, act], i) => {
+      const y = py + 48 + i * 28, right = px + 130;
+      const kt = this.add.text(0, y, key, { font: "bold 13px Tahoma", color: "#0b1e26" }).setOrigin(0.5);
+      const kw = Math.max(30, kt.width + 18);
+      kt.setX(right - kw / 2);
+      g.fillStyle(0x9fb8bf, 1).fillRoundedRect(right - kw, y - 10, kw, 23, 5); // keycap edge
+      g.fillStyle(0xe8f6f4, 1).fillRoundedRect(right - kw, y - 12, kw, 22, 5);
+      c.add(kt);
+      c.add(this.add.text(right + 16, y, act, { font: "15px Tahoma", color: "#e8f6f4" }).setOrigin(0, 0.5));
+    });
+  }
+
+  updateTitle() {
+    const k = this.keys, JD = Phaser.Input.Keyboard.JustDown;
+    const up = JD(k.UP) || JD(k.W), down = JD(k.DOWN) || JD(k.S), ok = JD(k.ENTER) || JD(k.SPACE) || JD(k.X), back = JD(k.ESC), mute = JD(k.M);
+    if (up || down || ok || back || mute) { Sfx.init(); Sfx.music.start(); } // browsers allow audio only after a key press
+    const soundLabel = () => { if (this.titleView === "menu") { this.menuTexts[2].setText("SOUND: " + (Sfx.muted ? "OFF" : "ON")); this.paintMenu(); } };
+    if (mute) { Sfx.toggleMute(); soundLabel(); }
+    if (this.titleView === "controls") {
+      if (ok || back) { this.titleView = "menu"; this.rebuildTitle(); Sfx.tone(660, 440, 0.06, "square", 0.06); }
+      return;
+    }
+    if (up || down) { this.menuIndex = (this.menuIndex + (down ? 1 : 2)) % 3; this.paintMenu(); Sfx.tone(660, 660, 0.05, "square", 0.05); }
+    if (!ok) return;
+    Sfx.tone(880, 1320, 0.1, "square", 0.08);
+    if (this.menuIndex === 0) this.startGame();
+    else if (this.menuIndex === 1) { this.titleView = "controls"; this.rebuildTitle(); }
+    else { Sfx.toggleMute(); soundLabel(); }
+  }
+
+  startGame() {
+    this.started = true;
+    this.lastInput = this.time.now; // the idle-to-sleep timer starts now
+    const card = this.titleCard, tweens = this.titleTweens;
+    this.titleCard = null;
+    this.tweens.add({ targets: card, alpha: 0, duration: 350, onComplete: () => { tweens.forEach(t => t.remove()); card.destroy(); } });
+    this.setHudVisible(true);
+    for (const key of Object.values(this.keys)) Phaser.Input.Keyboard.JustDown(key); // the confirm key does not also act in game
   }
 
   // every frame: scroll-fixed objects (HUD, overlays) go to the UI camera, the rest to the main camera
@@ -237,12 +357,9 @@ class Game extends Phaser.Scene {
     const left = k.LEFT.isDown || k.A.isDown, right = k.RIGHT.isDown || k.D.isDown;
     const dir = (right ? 1 : 0) - (left ? 1 : 0);
     const JD = Phaser.Input.Keyboard.JustDown;
-    if (!this.started) {
-      // title card: the world waits; the first key only starts the game
-      if (!this.lastInput) return this.updateShadow();
-      this.started = true; this.titleCard.destroy();
-      Sfx.init(); Sfx.music.start();
-      for (const key of Object.values(k)) JD(key);
+    if (!this.started) { // title screen: the world waits while the menu is up
+      this.updateTitle();
+      if (!this.started) return this.updateShadow();
     }
     if (JD(k.M)) Sfx.toggleMute();
     if (this.won && JD(k.R)) { Sfx.music.start(); return this.scene.restart({ skipTitle: true }); }
@@ -324,7 +441,7 @@ class Game extends Phaser.Scene {
     this.manaBar = this.add.graphics().setScrollFactor(0).setDepth(11);
     this.makePortrait();
     this.portrait = this.add.image(PORTRAIT_X, PORTRAIT_Y, "portrait").setScale(0.5).setScrollFactor(0).setDepth(11);
-    this.add.text(80, 14, "MOCHI", font("#fff")).setScrollFactor(0).setDepth(11);
+    this.nameLabel = this.add.text(80, 14, "MOCHI", font("#fff")).setScrollFactor(0).setDepth(11);
     this.bossLabel = this.add.text(this.viewW() - 24, 12, "BULLDOG", font("#fff")).setOrigin(1, 0).setScrollFactor(0).setDepth(11);
     this.banner = this.add.text(this.viewW() / 2, 110, "", { font: "bold 32px Tahoma", color: "#fff", stroke: "#3a2a10", strokeThickness: 6 })
       .setOrigin(0.5).setScrollFactor(0).setDepth(11);
@@ -349,13 +466,20 @@ class Game extends Phaser.Scene {
     this.drawHud();
   }
 
+  // the goal shows when the boss wakes, then clears unless another message replaced it
+  showGoal() {
+    const goal = "DEFEAT THE BULLDOG!";
+    this.banner.setText(goal);
+    this.time.delayedCall(2500, () => { if (this.banner.text === goal) this.banner.setText(""); });
+  }
+
   updateBoss() {
     const b = this.boss, h = this.hero, dx = h.x - b.x, dist = Math.abs(dx), m = this.bossMode;
     this.bossShadow.setPosition(b.x, GROUND + 2);
     if (m === "hurt") return void b.body.setVelocityX(b.body.velocity.x * 0.9); // knock-back slides out
     if (m === "dead" || m === "roar" || m === "attack") return void b.body.setVelocityX(0);
     if (m === "wait") {
-      if (dist < BOSS_WAKE && !this.heroKO) { this.bossMode = "roar"; b.setFlipX(dx < 0).play("boss_roar"); Sfx.roar(); this.drawHud(); }
+      if (dist < BOSS_WAKE && !this.heroKO) { this.bossMode = "roar"; b.setFlipX(dx < 0).play("boss_roar"); Sfx.roar(); this.drawHud(); this.showGoal(); }
       return;
     }
     // chase: walk up to the cat, bite when in reach and rested; stand by while the cat is knocked out
@@ -517,6 +641,9 @@ class Game extends Phaser.Scene {
   }
 }
 
+// browsers block audio until the player presses a key or clicks: start it on the first one, anywhere on the page
+for (const ev of ["keydown", "pointerdown"]) window.addEventListener(ev, () => { Sfx.init(); Sfx.music.start(); });
+
 const start = () => new Phaser.Game({
   type: Phaser.AUTO,
   parent: "game",
@@ -524,6 +651,7 @@ const start = () => new Phaser.Game({
   height: H,
   backgroundColor: "#343a42", // road colour: shows through any sub-pixel edge row instead of white
   pixelArt: false,
+  roundPixels: false, // the logo glow shader snaps to whole pixels when this is on, so the float stutters; the world camera sets its own
   physics: { default: "arcade", arcade: { gravity: { y: GRAVITY } } },
   scale: { mode: Phaser.Scale.RESIZE }, // canvas = window; the world is always 440 tall, the width grows with the window
   scene: Game,

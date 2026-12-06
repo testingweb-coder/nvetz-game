@@ -31,7 +31,7 @@ The game fills the browser window (it keeps its 960:440 shape, so a window of an
 
 On a phone (held sideways) on-screen buttons replace the keys: ◀ ▶ walk, RUN (hold), JUMP and CLAW; menus, the select screen and the win card are tapped.
 
-The music loop and the fallback effects are synthesized with Web Audio in `game.html` (the `Sfx` object). The animal calls, hit, bite, swipe and jump play recorded clips instead (`final/sfx.js`, base64 mp3), packed from `character/audio-gen/raw/` by `pack_sfx.py` (trims, fades out, normalises). The boss calls `moo`, `screech`, `snap`, `rawr` and `roar` were made with Higgsfield Seed Audio 1.0 (`higgsfield generate create seed_audio --prompt "..."`). Every other boss call (`honk`, `growl`, `hiss`, `lizard`, `caw`), the small monsters' cries (named after their atlas, e.g. `frog`, played when one is knocked out, cut to 1.5 s) and the level ambience loops (`amb1` to `amb10`, about 18.5 s, played on repeat under the music during a level) were made with Seed Audio 1.5 on Ark (`gen_higgs.py`, which holds every prompt; it runs one job at a time, as Ark holds about Rp19k of balance per running job). `pack_sfx.py` crossfades each ambience's end into its start so the loop has no seam. The others (`hit`, `swipe`, `bite`, `jump`) were made with AudioGen from Meta's AudioCraft (`gen_sfx.py`, needs a Python 3.9 venv with torch 2.1 and audiocraft; its weights are CC-BY-NC 4.0, non-commercial use only). `gen_nexa.py` targets nexabot's sound-effect API.
+The music loop and the fallback effects are synthesized with Web Audio in `game.html` (the `Sfx` object). The animal calls, hit, bite, swipe and jump play recorded clips instead (`final/sfx.js`, base64 mp3), packed from `character/audio-gen/raw/` by `pack_sfx.py` (trims, fades out, normalises). The boss calls `moo`, `screech`, `snap`, `rawr` and `roar` were made with Higgsfield Seed Audio 1.0 (`higgsfield generate create seed_audio --prompt "..."`). Every other boss call (`honk`, `gurgle`, `beat`, `hiss`, `buzz`, `lizard`, `caw`), the small monsters' cries (named after their atlas, e.g. `snake`, played when one is knocked out, cut to 1.5 s) and the level ambience loops (`amb1` to `amb10`, about 18.5 s, played on repeat under the music during a level) were made with Seed Audio 1.5 on Ark (`gen_higgs.py`, which holds every prompt; it runs one job at a time, as Ark holds about Rp19k of balance per running job). `pack_sfx.py` crossfades each ambience's end into its start so the loop has no seam. The others (`hit`, `swipe`, `bite`, `jump`) were made with AudioGen from Meta's AudioCraft (`gen_sfx.py`, needs a Python 3.9 venv with torch 2.1 and audiocraft; its weights are CC-BY-NC 4.0, non-commercial use only). `gen_nexa.py` targets nexabot's sound-effect API.
 
 ## Levels
 
@@ -39,18 +39,18 @@ After the character select comes the level select: ten levels, each a place with
 
 | Level | Place | Small monsters | Boss | Boss HP | Bite |
 |---|---|---|---|---|---|
-| 1 | Paddy Fields | 3 frogs (1 HP) | Water Buffalo | 3 | 1 |
+| 1 | Paddy Fields | 3 small snakes (1 HP) | Water Buffalo | 3 | 1 |
 | 2 | Kampung | 4 ducklings (1 HP) | Goose | 4 | 1 |
-| 3 | Beach | 4 crabs (1 HP) | Otter | 5 | 1 |
-| 4 | Rainforest | 4 monkeys (1 HP) | Sun Bear | 6 | 1 |
+| 3 | Beach | 4 crabs (1 HP) | Giant Octopus | 5 | 1 |
+| 4 | Rainforest | 4 monkeys (1 HP) | Gorilla | 6 | 1 |
 | 5 | Mangrove River | 5 mudskippers (1 HP) | Crocodile | 7 | 1 |
 | 6 | Limestone Cave | 5 bats (1 HP) | Giant Spider | 8 | 1 |
-| 7 | Waterfall Mountain | 5 hornets (1 HP) | Malayan Tiger | 9 | 1 |
+| 7 | Waterfall Mountain | 5 hornets (1 HP) | Queen Bee | 9 | 1 |
 | 8 | Plantation | 6 squirrels (1 HP) | Monitor Lizard | 10 | 1 |
 | 9 | Night Market | 6 rats (1 HP) | Giant Crow | 11 | 1 |
 | 10 | Old Town (the station) | 6 stray cats (1 HP) | Bulldog | 12 | 2 |
 
-- When the cat comes near, the boss calls out (the buffalo moos, the goose honks, the otter screeches, the sun bear growls, the crocodile snaps, the spider and the monitor lizard hiss, the tiger roars, the crow caws, the bulldog roars), then chases and bites.
+- When the cat comes near, the boss calls out (the buffalo moos, the goose honks, the octopus gurgles, the gorilla beats its chest, the crocodile snaps, the spider and the monitor lizard hiss, the queen bee buzzes, the crow caws, the bulldog roars), then chases and bites.
 - Small monsters hop at the cat once it is within 420 px; a bump costs a paw. One swipe each on levels 1 to 10.
 - The cat has 5 HP. `X` hits the boss and every monster in reach in front of the cat.
 - Each `X` swipe costs 25 mana (blue bar, 100 max, refills 18 per second). With too little mana the swipe does not happen.
@@ -114,7 +114,7 @@ character/
                             and the home-screen manifest and icons (Add to Home Screen opens it fullscreen)
   build_level_world.py      builds a level's background strip final/world-<n>.jpeg from its generated scenes
                             (level<n>-gen/): the path lined up with the game's floor, scenes joined
-  build_poses.py            builds a creature's atlas (final/buffalo.png, frog.png, goose.png, duckling.png, otter.png, crab.png, sunbear.png, monkey.png, croc.png, mudskipper.png, spider.png, bat.png, tiger.png, hornet.png, monitor.png, squirrel.png, crow.png, rat.png, straycat.png + -phaser.json) from one
+  build_poses.py            builds a creature's atlas (final/buffalo.png, snake.png, goose.png, duckling.png, octopus.png, crab.png, gorilla.png, monkey.png, croc.png, mudskipper.png, spider.png, bat.png, queenbee.png, hornet.png, monitor.png, squirrel.png, crow.png, rat.png, straycat.png + -phaser.json) from one
                             generated pose sheet (level<n>-gen/): poses cut out, sized alike, stood on one feet line
   build_pad.py              builds final/pad.png (phone buttons and the ⚙) from pad-gen/gen-pad.jpg,
                             a nexabot gpt_image_2_5_flare sheet of round teal-and-gold buttons

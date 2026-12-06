@@ -41,13 +41,13 @@
             "selectPanel": "select-panel.png", "sel_capybara": "select-capybara.png", "sel_cat": "select-cat.png", "sel_bird": "select-bird.png",
             "levelPanel": "level-panel.png", "tileOpen": "level-tile-open.png", "tileLocked": "level-tile-locked.png", "tileOn": "level-tile-on.png"},
   "atlas": {"hero": ["hero-teal.png", "hero-teal-phaser.json"], "boss": ["boss.png", "boss-phaser.json"],
-            "buffalo": ["buffalo.png", "buffalo-phaser.json"], "frog": ["frog.png", "frog-phaser.json"],
+            "buffalo": ["buffalo.png", "buffalo-phaser.json"], "snake": ["snake.png", "snake-phaser.json"],
             "goose": ["goose.png", "goose-phaser.json"], "duckling": ["duckling.png", "duckling-phaser.json"],
-            "otter": ["otter.png", "otter-phaser.json"], "crab": ["crab.png", "crab-phaser.json"],
-            "sunbear": ["sunbear.png", "sunbear-phaser.json"], "monkey": ["monkey.png", "monkey-phaser.json"],
+            "octopus": ["octopus.png", "octopus-phaser.json"], "crab": ["crab.png", "crab-phaser.json"],
+            "gorilla": ["gorilla.png", "gorilla-phaser.json"], "monkey": ["monkey.png", "monkey-phaser.json"],
             "croc": ["croc.png", "croc-phaser.json"], "mudskipper": ["mudskipper.png", "mudskipper-phaser.json"],
             "spider": ["spider.png", "spider-phaser.json"], "bat": ["bat.png", "bat-phaser.json"],
-            "tiger": ["tiger.png", "tiger-phaser.json"], "hornet": ["hornet.png", "hornet-phaser.json"],
+            "queenbee": ["queenbee.png", "queenbee-phaser.json"], "hornet": ["hornet.png", "hornet-phaser.json"],
             "monitor": ["monitor.png", "monitor-phaser.json"], "squirrel": ["squirrel.png", "squirrel-phaser.json"],
             "crow": ["crow.png", "crow-phaser.json"], "rat": ["rat.png", "rat-phaser.json"],
             "straycat": ["straycat.png", "straycat-phaser.json"]},
@@ -82,7 +82,7 @@ const LEVELS = {
   1: { place: "Paddy Fields", bg: "bg1",
        boss: { atlas: "buffalo", name: "Buffalo", cell: [320, 320], feet: 304, scale: 0.55, body: [190, 200],
                hp: 3, dmg: 1, speed: 60, reach: 140, cooldown: 1400, wake: 480, strike: "attack_1", call: "moo" },
-       monster: { atlas: "frog", name: "frog", cell: [192, 192], feet: 180, scale: 0.55, body: [110, 100],
+       monster: { atlas: "snake", name: "snake", cell: [192, 192], feet: 180, scale: 0.55, body: [130, 80],
                   count: 3, hp: 1, dmg: 1, speed: 150, jump: 380 } },
   2: { place: "Kampung", bg: "bg2",
        boss: { atlas: "goose", name: "Goose", cell: [320, 320], feet: 304, scale: 0.5, body: [150, 220],
@@ -90,13 +90,13 @@ const LEVELS = {
        monster: { atlas: "duckling", name: "duckling", cell: [192, 192], feet: 180, scale: 0.48, body: [110, 120],
                   count: 4, hp: 1, dmg: 1, speed: 150, jump: 380 } },
   3: { place: "Beach", bg: "bg3",
-       boss: { atlas: "otter", name: "Otter", cell: [320, 320], feet: 304, scale: 0.55, body: [200, 160],
-               hp: 5, dmg: 1, speed: 85, reach: 135, cooldown: 1200, wake: 480, strike: "attack_1", call: "screech" },
+       boss: { atlas: "octopus", name: "Giant Octopus", cell: [320, 320], feet: 304, scale: 0.6, body: [210, 180],
+               hp: 5, dmg: 1, speed: 85, reach: 135, cooldown: 1200, wake: 480, strike: "attack_1", call: "gurgle" },
        monster: { atlas: "crab", name: "crab", cell: [192, 192], feet: 180, scale: 0.5, body: [120, 90],
                   count: 4, hp: 1, dmg: 1, speed: 160, jump: 340 } },
   4: { place: "Rainforest", bg: "bg4",
-       boss: { atlas: "sunbear", name: "Sun Bear", cell: [320, 320], feet: 304, scale: 0.6, body: [200, 190],
-               hp: 6, dmg: 1, speed: 75, reach: 145, cooldown: 1200, wake: 480, strike: "attack_1", call: "growl" },
+       boss: { atlas: "gorilla", name: "Gorilla", cell: [320, 320], feet: 304, scale: 0.6, body: [200, 190],
+               hp: 6, dmg: 1, speed: 75, reach: 145, cooldown: 1200, wake: 480, strike: "attack_1", call: "beat" },
        monster: { atlas: "monkey", name: "monkey", cell: [192, 192], feet: 180, scale: 0.7, body: [90, 110],
                   count: 4, hp: 1, dmg: 1, speed: 180, jump: 420 } },
   5: { place: "Mangrove River", bg: "bg5",
@@ -110,8 +110,8 @@ const LEVELS = {
        monster: { atlas: "bat", name: "bat", cell: [192, 192], feet: 180, scale: 0.7, body: [90, 100],
                   count: 5, hp: 1, dmg: 1, speed: 190, jump: 460 } },
   7: { place: "Waterfall Mountain", bg: "bg7",
-       boss: { atlas: "tiger", name: "Malayan Tiger", cell: [320, 320], feet: 304, scale: 0.65, body: [220, 170],
-               hp: 9, dmg: 1, speed: 105, reach: 160, cooldown: 1100, wake: 480, strike: "attack_1", call: "rawr" },
+       boss: { atlas: "queenbee", name: "Queen Bee", cell: [320, 320], feet: 304, scale: 0.65, body: [200, 180],
+               hp: 9, dmg: 1, speed: 105, reach: 160, cooldown: 1100, wake: 480, strike: "attack_1", call: "buzz" },
        monster: { atlas: "hornet", name: "hornet", cell: [192, 192], feet: 180, scale: 0.6, body: [100, 100],
                   count: 5, hp: 1, dmg: 1, speed: 200, jump: 470 } },
   8: { place: "Plantation", bg: "bg8",
@@ -180,7 +180,10 @@ const Sfx = {
     this.ambSrc?.stop(); this.ambSrc = null;
     if (name) this.ambSrc = this.sample(name, 0.35, true) || null;
   },
-  lizard() { this.hiss(); }, // the monitor lizard's call: the spider's hiss until its clip loads
+  lizard() { this.hiss(); },
+  gurgle() { this.screech(); }, // octopus, gorilla, queen bee: the old synth calls until their clips load
+  beat() { this.growl(); },
+  buzz() { this.hiss(); }, // the monitor lizard's call: the spider's hiss until its clip loads
   toggleMute() { this.muted = !this.muted; if (this.out) this.out.gain.value = this.muted ? 0 : 0.5; return this.muted; },
   // one oscillator note, pitch sliding f0 -> f1, quick attack and decay
   tone(f0, f1, dur, type = "square", vol = 0.2, at = 0, dest = this.out) {
@@ -254,7 +257,8 @@ const Sfx = {
 };
 // effect -> recorded clip: each effect plays its clip when loaded, else its synth above
 for (const [fx, clip] of Object.entries({ hit: "hit", bite: "bite", scratch: "swipe", jump: "jump", moo: "moo", rawr: "rawr", caw: "caw",
-  hiss: "hiss", snap: "snap", growl: "growl", screech: "screech", honk: "honk", roar: "roar", lizard: "lizard" })) {
+  hiss: "hiss", snap: "snap", growl: "growl", screech: "screech", honk: "honk", roar: "roar", lizard: "lizard",
+  gurgle: "gurgle", beat: "beat", buzz: "buzz" })) {
   const synth = Sfx[fx];
   Sfx[fx] = function () { if (!this.sample(clip)) synth.call(this); };
 }

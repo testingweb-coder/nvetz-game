@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1796563859">
-<link rel="apple-touch-icon" href="icon-180.png?v=1796563859">
+<link rel="manifest" href="manifest.webmanifest?v=1796566727">
+<link rel="apple-touch-icon" href="icon-180.png?v=1796566727">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -41,13 +41,13 @@
             "selectPanel": "select-panel.webp", "sel_capybara": "select-capybara.webp", "sel_cat": "select-cat.webp", "sel_bird": "select-bird.webp",
             "levelPanel": "level-panel.webp", "tileOpen": "level-tile-open.webp", "tileLocked": "level-tile-locked.webp", "tileOn": "level-tile-on.webp"},
   "atlas": {"hero": ["hero-teal.webp", "hero-teal-phaser.json"], "boss": ["boss.webp", "boss-phaser.json"],
-            "buffalo": ["buffalo.webp", "buffalo-phaser.json"], "frog": ["frog.webp", "frog-phaser.json"],
+            "buffalo": ["buffalo.webp", "buffalo-phaser.json"], "snake": ["snake.webp", "snake-phaser.json"],
             "goose": ["goose.webp", "goose-phaser.json"], "duckling": ["duckling.webp", "duckling-phaser.json"],
-            "otter": ["otter.webp", "otter-phaser.json"], "crab": ["crab.webp", "crab-phaser.json"],
-            "sunbear": ["sunbear.webp", "sunbear-phaser.json"], "monkey": ["monkey.webp", "monkey-phaser.json"],
+            "octopus": ["octopus.webp", "octopus-phaser.json"], "crab": ["crab.webp", "crab-phaser.json"],
+            "gorilla": ["gorilla.webp", "gorilla-phaser.json"], "monkey": ["monkey.webp", "monkey-phaser.json"],
             "croc": ["croc.webp", "croc-phaser.json"], "mudskipper": ["mudskipper.webp", "mudskipper-phaser.json"],
             "spider": ["spider.webp", "spider-phaser.json"], "bat": ["bat.webp", "bat-phaser.json"],
-            "tiger": ["tiger.webp", "tiger-phaser.json"], "hornet": ["hornet.webp", "hornet-phaser.json"],
+            "queenbee": ["queenbee.webp", "queenbee-phaser.json"], "hornet": ["hornet.webp", "hornet-phaser.json"],
             "monitor": ["monitor.webp", "monitor-phaser.json"], "squirrel": ["squirrel.webp", "squirrel-phaser.json"],
             "crow": ["crow.webp", "crow-phaser.json"], "rat": ["rat.webp", "rat-phaser.json"],
             "straycat": ["straycat.webp", "straycat-phaser.json"]},
@@ -82,7 +82,7 @@ const LEVELS = {
   1: { place: "Paddy Fields", bg: "bg1",
        boss: { atlas: "buffalo", name: "Buffalo", cell: [320, 320], feet: 304, scale: 0.55, body: [190, 200],
                hp: 3, dmg: 1, speed: 60, reach: 140, cooldown: 1400, wake: 480, strike: "attack_1", call: "moo" },
-       monster: { atlas: "frog", name: "frog", cell: [192, 192], feet: 180, scale: 0.55, body: [110, 100],
+       monster: { atlas: "snake", name: "snake", cell: [192, 192], feet: 180, scale: 0.55, body: [130, 80],
                   count: 3, hp: 1, dmg: 1, speed: 150, jump: 380 } },
   2: { place: "Kampung", bg: "bg2",
        boss: { atlas: "goose", name: "Goose", cell: [320, 320], feet: 304, scale: 0.5, body: [150, 220],
@@ -90,13 +90,13 @@ const LEVELS = {
        monster: { atlas: "duckling", name: "duckling", cell: [192, 192], feet: 180, scale: 0.48, body: [110, 120],
                   count: 4, hp: 1, dmg: 1, speed: 150, jump: 380 } },
   3: { place: "Beach", bg: "bg3",
-       boss: { atlas: "otter", name: "Otter", cell: [320, 320], feet: 304, scale: 0.55, body: [200, 160],
-               hp: 5, dmg: 1, speed: 85, reach: 135, cooldown: 1200, wake: 480, strike: "attack_1", call: "screech" },
+       boss: { atlas: "octopus", name: "Giant Octopus", cell: [320, 320], feet: 304, scale: 0.6, body: [210, 180],
+               hp: 5, dmg: 1, speed: 85, reach: 135, cooldown: 1200, wake: 480, strike: "attack_1", call: "gurgle" },
        monster: { atlas: "crab", name: "crab", cell: [192, 192], feet: 180, scale: 0.5, body: [120, 90],
                   count: 4, hp: 1, dmg: 1, speed: 160, jump: 340 } },
   4: { place: "Rainforest", bg: "bg4",
-       boss: { atlas: "sunbear", name: "Sun Bear", cell: [320, 320], feet: 304, scale: 0.6, body: [200, 190],
-               hp: 6, dmg: 1, speed: 75, reach: 145, cooldown: 1200, wake: 480, strike: "attack_1", call: "growl" },
+       boss: { atlas: "gorilla", name: "Gorilla", cell: [320, 320], feet: 304, scale: 0.6, body: [200, 190],
+               hp: 6, dmg: 1, speed: 75, reach: 145, cooldown: 1200, wake: 480, strike: "attack_1", call: "beat" },
        monster: { atlas: "monkey", name: "monkey", cell: [192, 192], feet: 180, scale: 0.7, body: [90, 110],
                   count: 4, hp: 1, dmg: 1, speed: 180, jump: 420 } },
   5: { place: "Mangrove River", bg: "bg5",
@@ -110,8 +110,8 @@ const LEVELS = {
        monster: { atlas: "bat", name: "bat", cell: [192, 192], feet: 180, scale: 0.7, body: [90, 100],
                   count: 5, hp: 1, dmg: 1, speed: 190, jump: 460 } },
   7: { place: "Waterfall Mountain", bg: "bg7",
-       boss: { atlas: "tiger", name: "Malayan Tiger", cell: [320, 320], feet: 304, scale: 0.65, body: [220, 170],
-               hp: 9, dmg: 1, speed: 105, reach: 160, cooldown: 1100, wake: 480, strike: "attack_1", call: "rawr" },
+       boss: { atlas: "queenbee", name: "Queen Bee", cell: [320, 320], feet: 304, scale: 0.65, body: [200, 180],
+               hp: 9, dmg: 1, speed: 105, reach: 160, cooldown: 1100, wake: 480, strike: "attack_1", call: "buzz" },
        monster: { atlas: "hornet", name: "hornet", cell: [192, 192], feet: 180, scale: 0.6, body: [100, 100],
                   count: 5, hp: 1, dmg: 1, speed: 200, jump: 470 } },
   8: { place: "Plantation", bg: "bg8",
@@ -180,7 +180,10 @@ const Sfx = {
     this.ambSrc?.stop(); this.ambSrc = null;
     if (name) this.ambSrc = this.sample(name, 0.35, true) || null;
   },
-  lizard() { this.hiss(); }, // the monitor lizard's call: the spider's hiss until its clip loads
+  lizard() { this.hiss(); },
+  gurgle() { this.screech(); }, // octopus, gorilla, queen bee: the old synth calls until their clips load
+  beat() { this.growl(); },
+  buzz() { this.hiss(); }, // the monitor lizard's call: the spider's hiss until its clip loads
   toggleMute() { this.muted = !this.muted; if (this.out) this.out.gain.value = this.muted ? 0 : 0.5; return this.muted; },
   // one oscillator note, pitch sliding f0 -> f1, quick attack and decay
   tone(f0, f1, dur, type = "square", vol = 0.2, at = 0, dest = this.out) {
@@ -254,7 +257,8 @@ const Sfx = {
 };
 // effect -> recorded clip: each effect plays its clip when loaded, else its synth above
 for (const [fx, clip] of Object.entries({ hit: "hit", bite: "bite", scratch: "swipe", jump: "jump", moo: "moo", rawr: "rawr", caw: "caw",
-  hiss: "hiss", snap: "snap", growl: "growl", screech: "screech", honk: "honk", roar: "roar", lizard: "lizard" })) {
+  hiss: "hiss", snap: "snap", growl: "growl", screech: "screech", honk: "honk", roar: "roar", lizard: "lizard",
+  gurgle: "gurgle", beat: "beat", buzz: "buzz" })) {
   const synth = Sfx[fx];
   Sfx[fx] = function () { if (!this.sample(clip)) synth.call(this); };
 }
@@ -272,7 +276,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1796563859"; // build stamp (build_web.py): cached until the next build
+    const v = "1796566727"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed

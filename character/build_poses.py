@@ -68,6 +68,16 @@ CREATURES = {
             "faint": [["hurt_0", 200], ["faint_0", 100]],
         },
         loop=["idle"]),
+    "snake": dict(
+        sheet="level1-gen/nb21-snake.jpg", facing="right", grid=(3, 2), cell=(192, 192), feet=180, blobs=True,
+        holes=False,  # eye whites are part of the snake
+        names=["idle_0", "crouch_0", "leap_0", "land_0", "hurt_0", "faint_0"],
+        anims={
+            "idle": [["idle_0", 500], ["land_0", 500]],  # two near-identical S poses: a small sway
+            "hurt": [["hurt_0", 350]],
+            "faint": [["hurt_0", 200], ["faint_0", 100]],
+        },
+        loop=["idle"]),
     "otter": dict(
         sheet="level3-gen/nb21-otter.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304,
         names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],
@@ -78,6 +88,20 @@ CREATURES = {
         anims={
             "idle": [["idle_0", 500]],
             "walk": [["walk_0", 160], ["idle_0", 110], ["walk_1", 160], ["idle_0", 110]],
+            "roar": [["idle_0", 150], ["roar_0", 1100]],
+            "attack": [["attack_0", 380], ["attack_1", 420]],
+            "hurt": [["hurt_0", 420]],
+            "faint": [["hurt_0", 250], ["faint_0", 100]],
+        },
+        loop=["idle", "walk"]),
+    "octopus": dict(
+        sheet="level3-gen/nb21-octopus.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304, blobs=True,
+        names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],
+        grow={"roar_0": 40},  # a raised tentacle crosses the grid line
+        grow_right={"attack_1": 110},  # the lashing tentacles reach into the next cell
+        anims={
+            "idle": [["idle_0", 500]],
+            "walk": [["walk_0", 200], ["idle_0", 130], ["walk_1", 200], ["idle_0", 130]],
             "roar": [["idle_0", 150], ["roar_0", 1100]],
             "attack": [["attack_0", 380], ["attack_1", 420]],
             "hurt": [["hurt_0", 420]],
@@ -162,6 +186,19 @@ CREATURES = {
             "faint": [["hurt_0", 200], ["faint_0", 100]],
         },
         loop=["idle"]),
+    "gorilla": dict(
+        sheet="level4-gen/nb21-gorilla.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304, blobs=True,
+        names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],
+        grow_right={"attack_1": 70},  # the punching fist crosses the grid line
+        anims={
+            "idle": [["idle_0", 500]],
+            "walk": [["walk_0", 220], ["idle_0", 140], ["walk_1", 220], ["idle_0", 140]],
+            "roar": [["idle_0", 150], ["roar_0", 1100]],
+            "attack": [["attack_0", 380], ["attack_1", 420]],
+            "hurt": [["hurt_0", 420]],
+            "faint": [["hurt_0", 250], ["faint_0", 100]],
+        },
+        loop=["idle", "walk"]),
     "tiger": dict(
         sheet="level7-gen/nb21-tiger.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304, blobs=True,
         holes=False,  # white muzzle and belly: the default rule would punch them out
@@ -169,6 +206,19 @@ CREATURES = {
         anims={
             "idle": [["idle_0", 500]],
             "walk": [["walk_0", 200], ["idle_0", 130], ["walk_1", 200], ["idle_0", 130]],
+            "roar": [["idle_0", 150], ["roar_0", 1100]],
+            "attack": [["attack_0", 380], ["attack_1", 420]],
+            "hurt": [["hurt_0", 420]],
+            "faint": [["hurt_0", 250], ["faint_0", 100]],
+        },
+        loop=["idle", "walk"]),
+    "queenbee": dict(
+        sheet="level7-gen/nb21-queenbee.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304, blobs=True,
+        holes=False,  # pale wings and eye whites are part of the bee
+        names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],
+        anims={
+            "idle": [["idle_0", 500]],
+            "walk": [["walk_0", 160], ["walk_1", 160]],  # flying: two wing beats
             "roar": [["idle_0", 150], ["roar_0", 1100]],
             "attack": [["attack_0", 380], ["attack_1", 420]],
             "hurt": [["hurt_0", 420]],

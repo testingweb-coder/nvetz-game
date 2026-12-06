@@ -29,9 +29,13 @@ GROUPS = {
         "hiss":    SFX + "a giant spider hisses and clicks its fangs, creepy." + DRY,
         "lizard":  SFX + "a big monitor lizard hisses loudly with a forked-tongue flick." + DRY,
         "caw":     SFX + "a big black crow caws loudly three times, harsh." + DRY,
+"gurgle":  SFX + "a giant angry octopus gives a wet bubbling gurgle and a slimy tentacle slap." + DRY,
+"beat":    SFX + "a huge silverback gorilla beats its chest fast with its fists, then roars loudly." + DRY,
+"buzz":    SFX + "a giant angry queen bee buzzes loudly and menacingly, a deep swelling buzz." + DRY,
     },
     "monster": {  # small monsters, played when one is knocked out (named after the monster's atlas)
         "frog":       SFX + "a small frog gives one short surprised croak.",
+"snake":      SFX + "a small snake gives one short sharp hiss.",
         "duckling":   SFX + "a duckling gives one short squeaky quack.",
         "crab":       SFX + "a small crab clicks its claws and makes a tiny bubbly squeak.",
         "monkey":     SFX + "a small monkey gives one short shriek.",

@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1796551094">
-<link rel="apple-touch-icon" href="icon-180.png?v=1796551094">
+<link rel="manifest" href="manifest.webmanifest?v=1796554214">
+<link rel="apple-touch-icon" href="icon-180.png?v=1796554214">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -33,6 +33,7 @@
 <div id="loading">Loading…</div>
 <!-- after the loading note, so the note shows while Phaser downloads -->
 <script src="lib/phaser.min.js"></script>
+<script src="sfx.js"></script>
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
 {
@@ -149,7 +150,8 @@ const BOSS_HUD_X = 64; // the boss name and health bar end this far in from the 
 // mana: each X swipe costs MANA_ATTACK, refills MANA_REGEN per second
 const MANA_MAX = 100, MANA_ATTACK = 25, MANA_REGEN = 18;
 
-// sounds: chiptune effects and a music loop synthesized with Web Audio, so there are no audio files to load or embed
+// sounds: chiptune effects and a music loop synthesized with Web Audio; the animal calls, hit, bite, swipe and jump also
+// have recorded clips (sfx.js, from audio-gen/) that play instead once decoded
 const Sfx = {
   ctx: null, out: null, muted: false,
   init() { // browsers only allow audio after a key press: called on the first key
@@ -158,6 +160,19 @@ const Sfx = {
       this.out = this.ctx.createGain(); this.out.gain.value = this.muted ? 0 : 0.5; this.out.connect(this.ctx.destination);
     }
     if (this.ctx.state === "suspended") this.ctx.resume();
+    if (!this.buffers) { // decode the recorded clips once; until they are ready the synth versions play
+      this.buffers = {};
+      for (const [n, url] of Object.entries(window.SFX_DATA || {}))
+        fetch(url).then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b)).then(buf => { this.buffers[n] = buf; }).catch(() => {});
+    }
+  },
+  // plays the recorded clip `name` (audio-gen/); false when it is not loaded, so the caller falls back to the synth
+  sample(name, vol = 1) {
+    const buf = this.buffers?.[name];
+    if (!this.ctx || !buf) return false;
+    const s = this.ctx.createBufferSource(), g = this.ctx.createGain();
+    s.buffer = buf; g.gain.value = vol; s.connect(g).connect(this.out); s.start();
+    return true;
   },
   toggleMute() { this.muted = !this.muted; if (this.out) this.out.gain.value = this.muted ? 0 : 0.5; return this.muted; },
   // one oscillator note, pitch sliding f0 -> f1, quick attack and decay
@@ -230,6 +245,12 @@ const Sfx = {
     stop() { clearInterval(this.timer); this.timer = null; this.gain?.disconnect(); },
   },
 };
+// effect -> recorded clip: each effect plays its clip when loaded, else its synth above
+for (const [fx, clip] of Object.entries({ hit: "hit", bite: "bite", scratch: "swipe", jump: "jump", moo: "moo", rawr: "rawr", caw: "caw",
+  hiss: "hiss", snap: "snap", growl: "growl", screech: "screech", honk: "honk" })) {
+  const synth = Sfx[fx];
+  Sfx[fx] = function () { if (!this.sample(clip)) synth.call(this); };
+}
 const mtof = n => 440 * 2 ** ((n - 69) / 12);
 
 class Game extends Phaser.Scene {
@@ -244,7 +265,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1796551094"; // build stamp (build_web.py): cached until the next build
+    const v = "1796554214"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed

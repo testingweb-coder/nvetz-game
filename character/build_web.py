@@ -31,7 +31,7 @@ def main():
     (DOCS / "lib").mkdir(parents=True, exist_ok=True)
     total = 0
     # every file in game.html's asset list: pictures become WebP (renamed in the list), JSON files are copied
-    for name in asset_files(html) + ["lib/phaser.min.js"]:
+    for name in asset_files(html) + ["lib/phaser.min.js", "sfx.js"]:
         src = FIN / name
         if src.suffix in (".json", ".js"):
             shutil.copyfile(src, DOCS / name)

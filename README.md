@@ -31,7 +31,7 @@ The game fills the browser window (it keeps its 960:440 shape, so a window of an
 
 On a phone (held sideways) on-screen buttons replace the keys: ◀ ▶ walk, RUN (hold), JUMP and CLAW; menus, the select screen and the win card are tapped.
 
-Sound effects and the music loop are synthesized with Web Audio in `game.html` (the `Sfx` object), so there are no audio files.
+The music loop and the fallback effects are synthesized with Web Audio in `game.html` (the `Sfx` object). The animal calls, hit, bite, swipe and jump play recorded clips instead (`final/sfx.js`, base64 mp3), made with AudioGen from Meta's AudioCraft: `character/audio-gen/gen_sfx.py` renders them (needs a Python 3.9 venv with torch 2.1 and audiocraft), `pack_sfx.py` trims and packs them. The AudioGen weights are CC-BY-NC 4.0 (non-commercial use only).
 
 ## Levels
 

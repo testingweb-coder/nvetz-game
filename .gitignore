@@ -2,3 +2,5 @@
 *.sg-rwlock
 # local Claude settings
 .claude/settings.local.json
+character/audio-gen/.venv/
+character/audio-gen/*.log

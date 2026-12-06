@@ -15,6 +15,7 @@ from PIL import Image
 
 FIN = Path(__file__).resolve().parent / "final"
 PHASER_TAG = '<script src="lib/phaser.min.js"></script>'
+SFX_TAG = '<script src="sfx.js"></script>'  # the recorded sound clips (audio-gen/pack_sfx.py)
 # picture -> WebP quality (pictures not named: 90); None = lossless (the title logo is shown unaltered)
 QUALITY = {"world-1.jpeg": 85, "menu-bg.jpg": 85, "logo.png": None}
 
@@ -49,6 +50,8 @@ def main():
     phaser = (FIN / "lib" / "phaser.min.js").read_text(encoding="utf-8")
     assert html.count(PHASER_TAG) == 1, "game.html no longer loads lib/phaser.min.js the expected way"
     assert "</script" not in phaser.lower(), "phaser.min.js would close the inline <script> early"
+    assert html.count(SFX_TAG) == 1, "game.html no longer loads sfx.js the expected way"
+    sfx = (FIN / "sfx.js").read_text(encoding="utf-8")
     src = {}
     for f in asset_files(html):
         p = FIN / f
@@ -60,7 +63,7 @@ def main():
     data = json.dumps(src, separators=(",", ":")).replace("</", "<\\/")
     inline = f"<script>{phaser}</script>\n<script>window.HERO_SRC = {data};</script>"
     out = FIN / "game-standalone.html"
-    out.write_text(html.replace(PHASER_TAG, inline), encoding="utf-8")
+    out.write_text(html.replace(PHASER_TAG, inline).replace(SFX_TAG, f"<script>{sfx}</script>"), encoding="utf-8")
     print(f"wrote {out} ({out.stat().st_size / 1e6:.1f} MB)")
 
 

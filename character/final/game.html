@@ -116,7 +116,7 @@ const LEVELS = {
                   count: 5, hp: 1, dmg: 1, speed: 200, jump: 470 } },
   8: { place: "Plantation", bg: "bg8",
        boss: { atlas: "monitor", name: "Monitor Lizard", cell: [320, 320], feet: 304, scale: 0.65, body: [230, 130],
-               hp: 10, dmg: 1, speed: 110, reach: 165, cooldown: 1050, wake: 480, strike: "attack_1", call: "hiss" },
+               hp: 10, dmg: 1, speed: 110, reach: 165, cooldown: 1050, wake: 480, strike: "attack_1", call: "lizard" },
        monster: { atlas: "squirrel", name: "squirrel", cell: [192, 192], feet: 180, scale: 0.6, body: [100, 100],
                   count: 6, hp: 1, dmg: 1, speed: 200, jump: 450 } },
   9: { place: "Night Market", bg: "bg9",
@@ -167,13 +167,20 @@ const Sfx = {
     }
   },
   // plays the recorded clip `name` (audio-gen/); false when it is not loaded, so the caller falls back to the synth
-  sample(name, vol = 1) {
+  sample(name, vol = 1, loop = false) {
     const buf = this.buffers?.[name];
     if (!this.ctx || !buf) return false;
     const s = this.ctx.createBufferSource(), g = this.ctx.createGain();
-    s.buffer = buf; g.gain.value = vol; s.connect(g).connect(this.out); s.start();
-    return true;
+    s.buffer = buf; s.loop = loop; g.gain.value = vol; s.connect(g).connect(this.out); s.start();
+    return loop ? s : true;
   },
+  // the level's ambience loop (amb<n> in sfx.js) under the music; ambience(null) stops it.
+  // shortcut: a level started before the clips finish decoding (first key press) has no ambience until it restarts
+  ambience(name) {
+    this.ambSrc?.stop(); this.ambSrc = null;
+    if (name) this.ambSrc = this.sample(name, 0.35, true) || null;
+  },
+  lizard() { this.hiss(); }, // the monitor lizard's call: the spider's hiss until its clip loads
   toggleMute() { this.muted = !this.muted; if (this.out) this.out.gain.value = this.muted ? 0 : 0.5; return this.muted; },
   // one oscillator note, pitch sliding f0 -> f1, quick attack and decay
   tone(f0, f1, dur, type = "square", vol = 0.2, at = 0, dest = this.out) {
@@ -247,7 +254,7 @@ const Sfx = {
 };
 // effect -> recorded clip: each effect plays its clip when loaded, else its synth above
 for (const [fx, clip] of Object.entries({ hit: "hit", bite: "bite", scratch: "swipe", jump: "jump", moo: "moo", rawr: "rawr", caw: "caw",
-  hiss: "hiss", snap: "snap", growl: "growl", screech: "screech", honk: "honk", roar: "roar" })) {
+  hiss: "hiss", snap: "snap", growl: "growl", screech: "screech", honk: "honk", roar: "roar", lizard: "lizard" })) {
   const synth = Sfx[fx];
   Sfx[fx] = function () { if (!this.sample(clip)) synth.call(this); };
 }
@@ -280,6 +287,7 @@ class Game extends Phaser.Scene {
     this.textRes = Math.min(3, Math.ceil(this.scale.gameSize.height / H));
     this.events.on("addedtoscene", o => { if (o.type === "Text") o.setResolution(this.textRes); });
     if (!this.anims.exists("wake")) this.createAnims(); // animations are global: made once, kept across restarts
+    Sfx.ambience(this.started ? "amb" + this.levelN : null); // the level's ambience; none on the title card
 
     this.drawWorld();
     this.buildScene();
@@ -1166,6 +1174,7 @@ class Game extends Phaser.Scene {
     Sfx.hit();
     if (m.hp > 0) { m.hurtUntil = this.time.now + 350; m.play(`${MC.atlas}_hurt`); m.body.setVelocity(dir * 180, -120); return; }
     m.mode = "dead"; m.body.setVelocity(dir * 120, -150); m.play(`${MC.atlas}_faint`);
+    Sfx.sample(MC.atlas, 0.7); // its cry (sfx.js clip named after its atlas), if there is one
     this.time.delayedCall(900, () => this.tweens.add({ targets: [m, m.shadow], alpha: 0, duration: 400,
       onComplete: () => { m.body.enable = false; m.setVisible(false); m.shadow.setVisible(false); } }));
     if (this.bossMode === "dead") this.time.delayedCall(700, () => this.checkClear());

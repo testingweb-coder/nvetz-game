@@ -6,7 +6,7 @@ Sprite pipeline and keyboard test game for **hero-teal**, a side-view cat charac
 
 **Online:** https://testingweb-coder.github.io/nvetz-game/ (GitHub Pages serves `docs/`).
 
-**Offline:** double-click `character/final/game-standalone.html`. Phaser and every picture are embedded in it, so it runs with no server and can be shared as a single file (~33 MB).
+**Offline:** double-click `character/final/game-standalone.html`. Phaser, every picture and every sound are embedded in it, so it runs with no server and can be shared as a single file (~35 MB).
 
 **From the source files:** `game.html` loads the atlas with `fetch`, so it needs a local web server (opening it directly will not work):
 
@@ -31,7 +31,7 @@ The game fills the browser window (it keeps its 960:440 shape, so a window of an
 
 On a phone (held sideways) on-screen buttons replace the keys: ◀ ▶ walk, RUN (hold), JUMP and CLAW; menus, the select screen and the win card are tapped.
 
-The music loop and the fallback effects are synthesized with Web Audio in `game.html` (the `Sfx` object). The animal calls, hit, bite, swipe and jump play recorded clips instead (`final/sfx.js`, base64 mp3), packed from `character/audio-gen/raw/` by `pack_sfx.py` (trims, fades out, normalises). The crocodile (`snap`), tiger (`rawr`) and bulldog (`roar`) calls were made with Higgsfield Seed Audio 1.0 (`higgsfield generate create seed_audio --prompt "..."`). The others were made with AudioGen from Meta's AudioCraft (`gen_sfx.py`, needs a Python 3.9 venv with torch 2.1 and audiocraft; its weights are CC-BY-NC 4.0, non-commercial use only). `gen_nexa.py` targets nexabot's sound-effect API.
+The music loop and the fallback effects are synthesized with Web Audio in `game.html` (the `Sfx` object). The animal calls, hit, bite, swipe and jump play recorded clips instead (`final/sfx.js`, base64 mp3), packed from `character/audio-gen/raw/` by `pack_sfx.py` (trims, fades out, normalises). The boss calls `moo`, `screech`, `snap`, `rawr` and `roar` were made with Higgsfield Seed Audio 1.0 (`higgsfield generate create seed_audio --prompt "..."`). Every other boss call (`honk`, `growl`, `hiss`, `lizard`, `caw`), the small monsters' cries (named after their atlas, e.g. `frog`, played when one is knocked out, cut to 1.5 s) and the level ambience loops (`amb1` to `amb10`, about 18.5 s, played on repeat under the music during a level) were made with Seed Audio 1.5 on Ark (`gen_higgs.py`, which holds every prompt; it runs one job at a time, as Ark holds about Rp19k of balance per running job). `pack_sfx.py` crossfades each ambience's end into its start so the loop has no seam. The others (`hit`, `swipe`, `bite`, `jump`) were made with AudioGen from Meta's AudioCraft (`gen_sfx.py`, needs a Python 3.9 venv with torch 2.1 and audiocraft; its weights are CC-BY-NC 4.0, non-commercial use only). `gen_nexa.py` targets nexabot's sound-effect API.
 
 ## Levels
 

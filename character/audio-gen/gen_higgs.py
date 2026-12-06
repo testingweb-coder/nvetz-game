@@ -1,4 +1,6 @@
-"""Render game sounds with Higgsfield Seed Audio 1.0 through the `higgsfield` CLI (logged in). Saves higgs/<name>.wav.
+"""Render game sounds with ByteDance Seed Audio 1.5 on Ark (ark.dewaweb.com, env var ARK_API_KEY, also read from the
+Windows user environment). Saves higgs/<name>.wav. (Seed Audio 1.0 on Ark is listed as TTS and fails; the Higgsfield
+CLI, `higgsfield generate create seed_audio`, made moo, screech, snap, rawr and roar.)
 
     python gen_higgs.py moo honk      # only these
     python gen_higgs.py boss          # a group: boss, monster or amb
@@ -6,8 +8,10 @@
 Copy a chosen clip to raw/<name>.wav, then run pack_sfx.py.
 """
 import json
-import subprocess
+import os
 import sys
+import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -43,7 +47,7 @@ GROUPS = {
         "amb2":  AMB + "a quiet Malay village (kampung) by day, chickens, birds, leaves rustling." + LOOP,
         "amb3":  AMB + "a tropical beach, gentle waves, seagulls far away, soft wind." + LOOP,
         "amb4":  AMB + "a tropical rainforest, insects buzzing, exotic birds, distant hornbill calls." + LOOP,
-        "amb5":  AMB + "a mangrove swamp, water lapping, insects, mud bubbling softly." + LOOP,
+        "amb5":  AMB + "a calm mangrove forest by the river, gentle water lapping on roots, insects, birds." + LOOP,
         "amb6":  AMB + "inside a deep cave, water drips echoing, low wind hum." + LOOP,
         "amb7":  AMB + "a jungle waterfall, steady rushing water, birds." + LOOP,
         "amb8":  AMB + "a rubber plantation in the afternoon, cicadas, wind in tall trees." + LOOP,
@@ -55,22 +59,44 @@ CLIPS = {n: p for g in GROUPS.values() for n, p in g.items()}
 OUT = Path(__file__).resolve().parent / "higgs"
 
 
+ARK = "https://ark.dewaweb.com/v1/audio/generations"
+
+
+def ark_key():
+    key = os.environ.get("ARK_API_KEY")
+    if not key and sys.platform == "win32":  # set with [Environment]::SetEnvironmentVariable(..., "User")
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as k:
+            key = winreg.QueryValueEx(k, "ARK_API_KEY")[0]
+    return key
+
+
+def ark(path="", body=None):
+    req = urllib.request.Request(ARK + path, data=json.dumps(body).encode() if body else None, headers={
+        "Authorization": "Bearer " + ark_key(), "Content-Type": "application/json", "User-Agent": "curl/8.0"})
+    return urllib.request.urlopen(req, timeout=180)
+
+
 def render(name):
-    r = subprocess.run(["higgsfield", "generate", "create", "seed_audio", "--prompt", CLIPS[name], "--format", "wav",
-                        "--sample_rate", "44100", "--wait", "--json"], capture_output=True, text=True, shell=sys.platform == "win32")
     try:
-        url = json.loads(r.stdout)[0]["result_url"]
-    except (ValueError, LookupError, TypeError):
-        return f"{name}: FAILED {r.stdout[-300:]} {r.stderr[-300:]}"
-    dl = urllib.request.Request(url, headers={"User-Agent": "curl/8.0"})
-    (OUT / f"{name}.wav").write_bytes(urllib.request.urlopen(dl, timeout=300).read())
-    return f"{name}: saved"
+        job = json.load(ark(body={"model": "bytedance/seed-audio-1.5", "prompt": CLIPS[name]}))
+        for _ in range(120):  # a job takes about 10-60 s
+            if job["status"] in ("completed", "failed", "cancelled", "expired"):
+                break
+            time.sleep(5)
+            job = json.load(ark("/" + job["id"]))
+        if not job.get("content_available"):
+            return f"{name}: FAILED {job['status']} {job.get('error')}"
+        (OUT / f"{name}.wav").write_bytes(ark(f"/{job['id']}/content").read())
+        return f"{name}: saved"
+    except urllib.error.HTTPError as e:
+        return f"{name}: FAILED HTTP {e.code} {e.read()[:200]}"
 
 
 def main():
     names = [n for a in sys.argv[1:] for n in (GROUPS[a] if a in GROUPS else [a])]
     OUT.mkdir(exist_ok=True)
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(1) as pool:  # one at a time: Ark holds ~Rp19k per running job, so parallel jobs hit 402
         for line in pool.map(render, names):
             print(line, flush=True)
 

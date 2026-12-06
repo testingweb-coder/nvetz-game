@@ -15,6 +15,9 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "final" / "sfx.js"
 SR = 22050
 PEAK_DB = -1.5
+CRIES = {"frog", "duckling", "crab", "monkey", "mudskipper", "bat", "hornet", "squirrel", "rat", "straycat"}
+CRY_MAX = 1.5  # seconds: a small monster's cry plays on every knock-out, so it stays short
+AMB_PEAK_DB, LOOP_XF = -3.0, 1.5  # ambience loops: peak, and the seconds crossfaded from the end into the start
 START_DB, END_DB = -30, -35  # vs the clip's own peak: where the sound starts / has died away
 LONG_FADE = {"moo", "rawr", "roar", "growl", "snap", "hiss", "screech", "honk"}  # boss calls get a longer tail
 
@@ -37,10 +40,28 @@ def bounds(x):
     return start, end
 
 
+def pack_loop(wav, out):
+    """Ambience loop (amb*): no trim and no fade; the last LOOP_XF seconds are crossfaded into the start, so playing it
+    on repeat has no seam."""
+    x = samples(wav).astype(np.float64)
+    n = int(LOOP_XF * SR)
+    ramp = np.linspace(0, 1, n)
+    y = x[:-n].copy()
+    y[:n] = x[:n] * ramp + x[-n:] * (1 - ramp)
+    y *= 10 ** (AMB_PEAK_DB / 20) / np.abs(y).max()
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-",
+                    "-codec:a", "libmp3lame", "-q:a", "6", str(out)], input=y.astype(np.float32).tobytes(), check=True)
+    return out
+
+
 def pack(wav):
     out = HERE / "raw" / (wav.stem + ".mp3")
+    if wav.stem.startswith("amb"):
+        return pack_loop(wav, out)
     x = samples(wav)
     start, end = bounds(x)
+    if wav.stem in CRIES:
+        end = min(end, start + CRY_MAX)
     dur = end - start
     gain = 10 ** (PEAK_DB / 20) / np.abs(x[int(start * SR):int(end * SR)]).max()  # plain peak gain: loudnorm pumps short clips
     fade = min(0.25 if wav.stem in LONG_FADE else 0.12, dur * 0.3)
@@ -59,7 +80,7 @@ def main():
         mp3 = pack(wav)
         data[wav.stem] = "data:audio/mpeg;base64," + base64.b64encode(mp3.read_bytes()).decode("ascii")
         print(f"{wav.stem:8} {mp3.stat().st_size / 1e3:6.1f} KB")
-    OUT.write_text("// made by audio-gen/pack_sfx.py (AudioGen clips, CC-BY-NC weights)\nwindow.SFX_DATA = "
+    OUT.write_text("// made by audio-gen/pack_sfx.py (AudioGen, Higgsfield and Ark Seed Audio clips)\nwindow.SFX_DATA = "
                    + json.dumps(data, separators=(",", ":")) + ";\n", encoding="utf-8")
     print(f"wrote {OUT} ({OUT.stat().st_size / 1e3:.0f} KB)")
 

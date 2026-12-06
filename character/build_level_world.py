@@ -21,6 +21,9 @@ LEVELS = {
     # ai-era ms-flare (gen_ai_era.py, paddyA3.jpg as style reference), 21:9 2k. One scene and its mirror only: a
     # crossfade to a second scene ghosted the palms. 3 copies keep the level's old length.
     1: [("flareA.jpg", False), ("flareA.jpg", True), ("flareA.jpg", False)],
+    # ms-flare 21:9 2k kampung scene (stage2-preview/stage2.jpg for content, flareA.jpg for layout): stage2.jpg
+    # itself has its path too low. Same scene-and-mirror layout as level 1.
+    2: [("flareK.jpg", False), ("flareK.jpg", True), ("flareK.jpg", False)],
 }
 
 

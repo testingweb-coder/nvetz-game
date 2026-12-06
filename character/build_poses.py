@@ -42,11 +42,34 @@ CREATURES = {
             "faint": [["hurt_0", 200], ["faint_0", 100]],
         },
         loop=["idle"]),
+    "goose": dict(
+        sheet="level2-gen/nb21-goose.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304,
+        names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],
+        grow_right={"attack_0": 60, "attack_1": 140},  # sheet px the cell reaches right: the beak crosses the grid line
+        holes=False,  # a white bird: enclosed white is its body, not a gap between legs
+        anims={
+            "idle": [["idle_0", 500]],
+            "walk": [["walk_0", 160], ["idle_0", 110], ["walk_1", 160], ["idle_0", 110]],
+            "roar": [["idle_0", 150], ["roar_0", 1100]],
+            "attack": [["attack_0", 380], ["attack_1", 420]],
+            "hurt": [["hurt_0", 420]],
+            "faint": [["hurt_0", 250], ["faint_0", 100]],
+        },
+        loop=["idle", "walk"]),
+    "duckling": dict(
+        sheet="level2-gen/nb21-duckling.jpg", facing="right", grid=(3, 2), cell=(192, 192), feet=180,
+        names=["idle_0", "crouch_0", "leap_0", "land_0", "hurt_0", "faint_0"],
+        anims={
+            "idle": [["idle_0", 400], ["land_0", 400]],
+            "hurt": [["hurt_0", 350]],
+            "faint": [["hurt_0", 200], ["faint_0", 100]],
+        },
+        loop=["idle"]),
 }
 MARGIN = 8  # px kept clear round the biggest pose in its cell
 
 
-def cut_out(rgb):
+def cut_out(rgb, holes=True):
     """Alpha for a pose on white (facing right): background = near-white connected to the border, plus the white
     holes enclosed by the outline in the lower half or the back third of the body (the gaps between legs). Holes
     higher up and further forward are the eyes' whites and stay."""
@@ -62,7 +85,7 @@ def cut_out(rgb):
             continue
         yy, xx = np.nonzero(lab[sl_y, sl_x] == i)
         cy, cx = (yy.mean() + sl_y.start - top) / (bot - top), (xx.mean() + sl_x.start - left) / (right - left)
-        if cy >= 0.5 or cx < 0.35:
+        if holes and (cy >= 0.5 or cx < 0.35):
             gaps.append(i)
     bg = np.isin(lab, list(border) + gaps)
     # soft edge: the light anti-aliased pixels next to the background fade with their lightness
@@ -82,8 +105,9 @@ def main(key):
         r, q = divmod(i, cols)
         x0, x1, y0, y1 = q * w // cols, (q + 1) * w // cols, r * h // rows, (r + 1) * h // rows
         x0 -= c.get("grow", {}).get(name, 0)
+        x1 += c.get("grow_right", {}).get(name, 0)
         rgb = sheet[y0:y1, x0:x1]
-        a = cut_out(rgb)
+        a = cut_out(rgb, c.get("holes", True))
         lab, n = ndimage.label(a > 0)
         big = 1 + int(np.argmax(ndimage.sum(a > 0, lab, range(1, n + 1))))
         keep = ndimage.binary_dilation(lab == big, iterations=3)  # the pose, and its soft edge; specks dropped

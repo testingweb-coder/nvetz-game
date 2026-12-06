@@ -6,7 +6,7 @@ Sprite pipeline and keyboard test game for **hero-teal**, a side-view cat charac
 
 **Online:** https://testingweb-coder.github.io/nvetz-game/ (GitHub Pages serves `docs/`).
 
-**Offline:** double-click `character/final/game-standalone.html`. Phaser and every picture are embedded in it, so it runs with no server and can be shared as a single file (~14 MB).
+**Offline:** double-click `character/final/game-standalone.html`. Phaser and every picture are embedded in it, so it runs with no server and can be shared as a single file (~24 MB).
 
 **From the source files:** `game.html` loads the atlas with `fetch`, so it needs a local web server (opening it directly will not work):
 
@@ -40,11 +40,12 @@ After the character select comes the level select: ten levels, each a place with
 | Level | Place | Small monsters | Boss | Boss HP | Bite |
 |---|---|---|---|---|---|
 | 1 | Paddy Fields | 3 grasshoppers (1 HP) | Rooster | 3 | 1 |
-| 2–9 | coming soon | | | | |
+| 2 | Kampung | 4 ducklings (1 HP) | Goose | 4 | 1 |
+| 3–9 | coming soon | | | | |
 | 10 | Old Town (the station) | none yet | Bulldog | 12 | 2 |
 
-- When the cat comes near, the boss calls out (the rooster crows, the bulldog roars), then chases and bites.
-- Small monsters hop at the cat once it is within 420 px; a bump costs a paw. One swipe each on level 1.
+- When the cat comes near, the boss calls out (the rooster crows, the goose honks, the bulldog roars), then chases and bites.
+- Small monsters hop at the cat once it is within 420 px; a bump costs a paw. One swipe each on levels 1 and 2.
 - The cat has 5 HP. `X` hits the boss and every monster in reach in front of the cat.
 - Each `X` swipe costs 25 mana (blue bar, 100 max, refills 18 per second). With too little mana the swipe does not happen.
 - A boss bite misses if the cat is in the air (jump over it).

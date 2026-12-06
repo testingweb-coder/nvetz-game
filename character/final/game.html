@@ -247,7 +247,7 @@ const Sfx = {
 };
 // effect -> recorded clip: each effect plays its clip when loaded, else its synth above
 for (const [fx, clip] of Object.entries({ hit: "hit", bite: "bite", scratch: "swipe", jump: "jump", moo: "moo", rawr: "rawr", caw: "caw",
-  hiss: "hiss", snap: "snap", growl: "growl", screech: "screech", honk: "honk" })) {
+  hiss: "hiss", snap: "snap", growl: "growl", screech: "screech", honk: "honk", roar: "roar" })) {
   const synth = Sfx[fx];
   Sfx[fx] = function () { if (!this.sample(clip)) synth.call(this); };
 }

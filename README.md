@@ -31,7 +31,7 @@ The game fills the browser window (it keeps its 960:440 shape, so a window of an
 
 On a phone (held sideways) on-screen buttons replace the keys: ◀ ▶ walk, RUN (hold), JUMP and CLAW; menus, the select screen and the win card are tapped.
 
-The music loop and the fallback effects are synthesized with Web Audio in `game.html` (the `Sfx` object). The animal calls, hit, bite, swipe and jump play recorded clips instead (`final/sfx.js`, base64 mp3), made with AudioGen from Meta's AudioCraft: `character/audio-gen/gen_sfx.py` renders them (needs a Python 3.9 venv with torch 2.1 and audiocraft), `pack_sfx.py` trims and packs them. The AudioGen weights are CC-BY-NC 4.0 (non-commercial use only).
+The music loop and the fallback effects are synthesized with Web Audio in `game.html` (the `Sfx` object). The animal calls, hit, bite, swipe and jump play recorded clips instead (`final/sfx.js`, base64 mp3), packed from `character/audio-gen/raw/` by `pack_sfx.py` (trims, fades out, normalises). The crocodile (`snap`), tiger (`rawr`) and bulldog (`roar`) calls were made with Higgsfield Seed Audio 1.0 (`higgsfield generate create seed_audio --prompt "..."`). The others were made with AudioGen from Meta's AudioCraft (`gen_sfx.py`, needs a Python 3.9 venv with torch 2.1 and audiocraft; its weights are CC-BY-NC 4.0, non-commercial use only). `gen_nexa.py` targets nexabot's sound-effect API.
 
 ## Levels
 

@@ -23,6 +23,7 @@ CREATURES = {
     "rooster": dict(
         sheet="level1-gen/nb21-rooster.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304,
         names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],
+        grow={"faint_0": 70},  # sheet px the cell reaches left: the fainted rooster's feet cross the grid line
         anims={
             "idle": [["idle_0", 500]],
             "walk": [["walk_0", 160], ["idle_0", 110], ["walk_1", 160], ["idle_0", 110]],
@@ -80,6 +81,7 @@ def main(key):
     for i, name in enumerate(c["names"]):
         r, q = divmod(i, cols)
         x0, x1, y0, y1 = q * w // cols, (q + 1) * w // cols, r * h // rows, (r + 1) * h // rows
+        x0 -= c.get("grow", {}).get(name, 0)
         rgb = sheet[y0:y1, x0:x1]
         a = cut_out(rgb)
         lab, n = ndimage.label(a > 0)

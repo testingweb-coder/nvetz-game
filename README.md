@@ -6,7 +6,7 @@ Sprite pipeline and keyboard test game for **hero-teal**, a side-view cat charac
 
 **Online:** https://testingweb-coder.github.io/nvetz-game/ (GitHub Pages serves `docs/`).
 
-**Offline:** double-click `character/final/game-standalone.html`. Phaser and every picture are embedded in it, so it runs with no server and can be shared as a single file (~56 MB).
+**Offline:** double-click `character/final/game-standalone.html`. Phaser and every picture are embedded in it, so it runs with no server and can be shared as a single file (~33 MB).
 
 **From the source files:** `game.html` loads the atlas with `fetch`, so it needs a local web server (opening it directly will not work):
 

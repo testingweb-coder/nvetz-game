@@ -2,17 +2,34 @@
 double-clicking (file://) with no web server. Run after any change to game.html or the assets in final/
 (build_final.py and build_boss.py also call it).
 
-The files come from game.html's asset list (<script id="assets">): pictures become data URLs, JSON files are
+The files come from game.html's asset list (<script id="assets">): pictures become WebP data URLs, JSON files are
 embedded parsed, all in window.HERO_SRC keyed by file name; game.html's loader reads them from there.
 """
 import base64
+import io
 import json
 import re
 from pathlib import Path
 
+from PIL import Image
+
 FIN = Path(__file__).resolve().parent / "final"
 PHASER_TAG = '<script src="lib/phaser.min.js"></script>'
-MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
+# picture -> WebP quality (pictures not named: 90); None = lossless (the title logo is shown unaltered)
+QUALITY = {"world.jpeg": 85, "world-1.jpeg": 85, "menu-bg.jpg": 85, "logo.png": None}
+
+
+def webp_bytes(name):
+    """final/<name> as WebP bytes (build_web.py writes these as files, this build embeds them)."""
+    img = Image.open(FIN / name)
+    img = img.convert("RGBA" if img.mode in ("RGBA", "LA", "P") else "RGB")
+    q = QUALITY.get(name, 90)
+    buf = io.BytesIO()
+    if q is None:
+        img.save(buf, "WEBP", lossless=True, method=6)
+    else:
+        img.save(buf, "WEBP", quality=q, method=6)
+    return buf.getvalue()
 
 
 def asset_files(html):
@@ -38,7 +55,7 @@ def main():
         if p.suffix == ".json":
             src[f] = json.loads(p.read_text(encoding="utf-8"))
         else:
-            src[f] = f"data:{MIME[p.suffix]};base64," + base64.b64encode(p.read_bytes()).decode("ascii")
+            src[f] = "data:image/webp;base64," + base64.b64encode(webp_bytes(f)).decode("ascii")
     # "</" escaped so no string in the JSON can end the <script> element
     data = json.dumps(src, separators=(",", ":")).replace("</", "<\\/")
     inline = f"<script>{phaser}</script>\n<script>window.HERO_SRC = {data};</script>"

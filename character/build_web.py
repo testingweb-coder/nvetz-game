@@ -13,15 +13,13 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
-from build_standalone import asset_files
+from build_standalone import asset_files, webp_bytes
 
 ROOT = Path(__file__).resolve().parent
 FIN = ROOT / "final"
 DOCS = ROOT.parent / "docs"
 ICON = ROOT.parent / "logo" / "Nvetz Universe Fantasy RPG Icon.png"  # home-screen icon: square, its own rounded gold frame
 ICON_RADIUS = 0.272  # that frame's corner radius / width (measured: the frame starts 100 px in along the 1254 px diagonal)
-# picture -> WebP quality (pictures not named: 90); None = lossless (the title logo is shown unaltered)
-QUALITY = {"world.jpeg": 85, "world-1.jpeg": 85, "menu-bg.jpg": 85, "logo.png": None}
 STAMP_FROM = "const v = Date.now(); // cache-buster: always load the latest atlas"
 
 
@@ -40,13 +38,7 @@ def main():
             total += (DOCS / name).stat().st_size
             continue
         out = DOCS / (src.stem + ".webp")
-        img = Image.open(src)
-        img = img.convert("RGBA" if img.mode in ("RGBA", "LA", "P") else "RGB")
-        q = QUALITY.get(name, 90)
-        if q is None:
-            img.save(out, "WEBP", lossless=True, method=6)
-        else:
-            img.save(out, "WEBP", quality=q, method=6)
+        out.write_bytes(webp_bytes(name))
         assert html.count(f'"{name}"') == 1, f"game.html names {name} more than once"
         html = html.replace(f'"{name}"', f'"{out.name}"')
         total += out.stat().st_size

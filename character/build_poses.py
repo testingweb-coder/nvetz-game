@@ -139,6 +139,29 @@ CREATURES = {
             "faint": [["hurt_0", 200], ["faint_0", 100]],
         },
         loop=["idle"]),
+    "spider": dict(
+        sheet="level6-gen/nb21-spider.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304, blobs=True,
+        holes="all",  # no white on the spider: every enclosed white bit is a gap between its legs
+        names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],
+        anims={
+            "idle": [["idle_0", 500]],
+            "walk": [["walk_0", 150], ["idle_0", 100], ["walk_1", 150], ["idle_0", 100]],
+            "roar": [["idle_0", 150], ["roar_0", 1100]],
+            "attack": [["attack_0", 380], ["attack_1", 420]],
+            "hurt": [["hurt_0", 420]],
+            "faint": [["hurt_0", 250], ["faint_0", 100]],
+        },
+        loop=["idle", "walk"]),
+    "bat": dict(
+        sheet="level6-gen/nb21-bat.jpg", facing="right", grid=(3, 2), cell=(192, 192), feet=180, blobs=True,
+        holes=False,  # the leaping bat's eye whites sit low in its box: the default rule cut them
+        names=["idle_0", "crouch_0", "leap_0", "land_0", "hurt_0", "faint_0"],
+        anims={
+            "idle": [["idle_0", 500]],  # land_0 has its wings spread: alternating with it would change the bat's shape
+            "hurt": [["hurt_0", 350]],
+            "faint": [["hurt_0", 200], ["faint_0", 100]],
+        },
+        loop=["idle"]),
     "goose": dict(
         sheet="level2-gen/nb21-goose.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304,
         names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],
@@ -182,7 +205,7 @@ def cut_out(rgb, holes=True):
             continue
         yy, xx = np.nonzero(lab[sl_y, sl_x] == i)
         cy, cx = (yy.mean() + sl_y.start - top) / (bot - top), (xx.mean() + sl_x.start - left) / (right - left)
-        if holes and (cy >= 0.5 or cx < 0.35):
+        if holes == "all" or (holes and (cy >= 0.5 or cx < 0.35)):
             gaps.append(i)
     bg = np.isin(lab, list(border) + gaps)
     # soft edge: the light anti-aliased pixels next to the background fade with their lightness

@@ -1,0 +1,253 @@
+{
+ "frames": {
+  "idle_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 320
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 320
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 320
+   }
+  },
+  "walk_0": {
+   "frame": {
+    "x": 320,
+    "y": 0,
+    "w": 320,
+    "h": 320
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 320
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 320
+   }
+  },
+  "walk_1": {
+   "frame": {
+    "x": 640,
+    "y": 0,
+    "w": 320,
+    "h": 320
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 320
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 320
+   }
+  },
+  "roar_0": {
+   "frame": {
+    "x": 960,
+    "y": 0,
+    "w": 320,
+    "h": 320
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 320
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 320
+   }
+  },
+  "attack_0": {
+   "frame": {
+    "x": 1280,
+    "y": 0,
+    "w": 320,
+    "h": 320
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 320
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 320
+   }
+  },
+  "attack_1": {
+   "frame": {
+    "x": 1600,
+    "y": 0,
+    "w": 320,
+    "h": 320
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 320
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 320
+   }
+  },
+  "hurt_0": {
+   "frame": {
+    "x": 1920,
+    "y": 0,
+    "w": 320,
+    "h": 320
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 320
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 320
+   }
+  },
+  "faint_0": {
+   "frame": {
+    "x": 2240,
+    "y": 0,
+    "w": 320,
+    "h": 320
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 320
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 320
+   }
+  }
+ },
+ "meta": {
+  "image": "spider.png",
+  "size": {
+   "w": 2560,
+   "h": 320
+  },
+  "scale": 1,
+  "feet": 304,
+  "animations": {
+   "idle": {
+    "frames": [
+     [
+      "idle_0",
+      500
+     ]
+    ],
+    "loop": true
+   },
+   "walk": {
+    "frames": [
+     [
+      "walk_0",
+      150
+     ],
+     [
+      "idle_0",
+      100
+     ],
+     [
+      "walk_1",
+      150
+     ],
+     [
+      "idle_0",
+      100
+     ]
+    ],
+    "loop": true
+   },
+   "roar": {
+    "frames": [
+     [
+      "idle_0",
+      150
+     ],
+     [
+      "roar_0",
+      1100
+     ]
+    ],
+    "loop": false
+   },
+   "attack": {
+    "frames": [
+     [
+      "attack_0",
+      380
+     ],
+     [
+      "attack_1",
+      420
+     ]
+    ],
+    "loop": false
+   },
+   "hurt": {
+    "frames": [
+     [
+      "hurt_0",
+      420
+     ]
+    ],
+    "loop": false
+   },
+   "faint": {
+    "frames": [
+     [
+      "hurt_0",
+      250
+     ],
+     [
+      "faint_0",
+      100
+     ]
+    ],
+    "loop": false
+   }
+  }
+ }
+}

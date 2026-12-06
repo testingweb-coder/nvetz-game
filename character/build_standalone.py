@@ -16,7 +16,7 @@ from PIL import Image
 FIN = Path(__file__).resolve().parent / "final"
 PHASER_TAG = '<script src="lib/phaser.min.js"></script>'
 # picture -> WebP quality (pictures not named: 90); None = lossless (the title logo is shown unaltered)
-QUALITY = {"world.jpeg": 85, "world-1.jpeg": 85, "menu-bg.jpg": 85, "logo.png": None}
+QUALITY = {"world-1.jpeg": 85, "menu-bg.jpg": 85, "logo.png": None}
 
 
 def webp_bytes(name):

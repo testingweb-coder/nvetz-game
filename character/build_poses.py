@@ -227,6 +227,15 @@ CREATURES = {
             "faint": [["hurt_0", 200], ["faint_0", 100]],
         },
         loop=["idle"]),
+    "straycat": dict(
+        sheet="level10-gen/nb21-straycat.jpg", facing="right", grid=(3, 2), cell=(192, 192), feet=180, blobs=True,
+        names=["idle_0", "crouch_0", "leap_0", "land_0", "hurt_0", "faint_0"],
+        anims={
+            "idle": [["idle_0", 500], ["land_0", 500]],  # both arched standing poses: a small shuffle
+            "hurt": [["hurt_0", 350]],
+            "faint": [["hurt_0", 200], ["faint_0", 100]],
+        },
+        loop=["idle"]),
     "goose": dict(
         sheet="level2-gen/nb21-goose.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304,
         names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],

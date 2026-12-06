@@ -48,10 +48,10 @@ After the character select comes the level select: ten levels, each a place with
 | 7 | Waterfall Mountain | 5 hornets (1 HP) | Malayan Tiger | 9 | 1 |
 | 8 | Plantation | 6 squirrels (1 HP) | Monitor Lizard | 10 | 1 |
 | 9 | Night Market | 6 rats (1 HP) | Giant Crow | 11 | 1 |
-| 10 | Old Town (the station) | none yet | Bulldog | 12 | 2 |
+| 10 | Old Town (the station) | 6 stray cats (1 HP) | Bulldog | 12 | 2 |
 
 - When the cat comes near, the boss calls out (the buffalo moos, the goose honks, the otter screeches, the sun bear growls, the crocodile snaps, the spider and the monitor lizard hiss, the tiger roars, the crow caws, the bulldog roars), then chases and bites.
-- Small monsters hop at the cat once it is within 420 px; a bump costs a paw. One swipe each on levels 1 to 9.
+- Small monsters hop at the cat once it is within 420 px; a bump costs a paw. One swipe each on levels 1 to 10.
 - The cat has 5 HP. `X` hits the boss and every monster in reach in front of the cat.
 - Each `X` swipe costs 25 mana (blue bar, 100 max, refills 18 per second). With too little mana the swipe does not happen.
 - A boss bite misses if the cat is in the air (jump over it).
@@ -103,7 +103,7 @@ character/
     boss.png                boss atlas, 6 states × 4 frames, 384×288 cells (feet at y = 261)
     boss-phaser.json        boss Phaser atlas JSON, animations in meta.animations
     logo.png                title card logo, cropped and resized from ../../logo/Nvetz Universe Fantasy Crest.png
-    world.jpeg              game background: 4 scenes stitched (riverside, market, park, station)
+    world-<n>.jpeg          level backgrounds (build_level_world.py + seamfix/)
     phaser-test.html        Phaser animation viewer
     test.html               plain canvas atlas viewer
     old/                    previous atlas built from run1 + run2
@@ -114,7 +114,7 @@ character/
                             and the home-screen manifest and icons (Add to Home Screen opens it fullscreen)
   build_level_world.py      builds a level's background strip final/world-<n>.jpeg from its generated scenes
                             (level<n>-gen/): the path lined up with the game's floor, scenes joined
-  build_poses.py            builds a creature's atlas (final/buffalo.png, frog.png, goose.png, duckling.png, otter.png, crab.png, sunbear.png, monkey.png, croc.png, mudskipper.png, spider.png, bat.png, tiger.png, hornet.png, monitor.png, squirrel.png, crow.png, rat.png + -phaser.json) from one
+  build_poses.py            builds a creature's atlas (final/buffalo.png, frog.png, goose.png, duckling.png, otter.png, crab.png, sunbear.png, monkey.png, croc.png, mudskipper.png, spider.png, bat.png, tiger.png, hornet.png, monitor.png, squirrel.png, crow.png, rat.png, straycat.png + -phaser.json) from one
                             generated pose sheet (level<n>-gen/): poses cut out, sized alike, stood on one feet line
   build_pad.py              builds final/pad.png (phone buttons and the ⚙) from pad-gen/gen-pad.jpg,
                             a nexabot gpt_image_2_5_flare sheet of round teal-and-gold buttons
@@ -136,11 +136,14 @@ After editing `game.html` or an asset, refresh the standalone copy and the site 
 
 ## Background
 
-`character/final/world.jpeg` is stitched from four scenes generated with aiport image-to-image (`gpt-image-2-img2img`, 16:9, 1672x941): `background/gen/aiport2-1-river.png` (from `background/background-1.jpeg`), `aiport2-2-market.png`, `aiport2-3-park.png`, `aiport2-4-station.png`. Each next scene was generated from a seed (`seed2-*.png`): the right third of the previous scene plus grey to fill, so neighbours line up. `background/aiport_edit.py` runs one generation (needs `AIPORT_API_KEY`). `background/stitch.py` aligns and crossfades the scenes; its overlap scales with the scene width.
+Each level's background is `character/final/world-<n>.jpeg`, built by `character/build_level_world.py <n>` from one ms-flare scene (`level<n>-gen/`, `gen_ai_era.py`, 21:9 2k, `level1-gen/flareA.jpg` as layout reference) laid out as scene, mirror, scene. The two mirror seams are then redrawn: a 2100x900 strip around each seam is edited with nano-banana-2.1 so its halves no longer mirror each other, and `character/seamfix/blend.py` joins the edit back along a min-cut path (no see-through ghosting); `character/seamfix/fg.py` swaps a still-mirrored foreground for unmirrored foreground from the same strip.
 
 ```powershell
-python background/stitch.py background/gen/aiport2-1-river.png background/gen/aiport2-2-market.png background/gen/aiport2-3-park.png background/gen/aiport2-4-station.png
+python character/build_level_world.py 10
+python character/seamfix/blend.py character/final/world-10.jpeg <edited.png> <x0> <out.jpeg>
 python character/build_standalone.py
 ```
+
+The old Old Town strip (`world.jpeg`, four aiport scenes stitched by `background/stitch.py`) is no longer used.
 
 The older Higgsfield scenes (`background/gen/background-2.png` … `background-5.png`, 2688x1152) are kept but no longer used. If the background changes, re-measure the pavement and update `GROUND` in `game.html`.

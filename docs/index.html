@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1796488161">
-<link rel="apple-touch-icon" href="icon-180.png?v=1796488161">
+<link rel="manifest" href="manifest.webmanifest?v=1796523514">
+<link rel="apple-touch-icon" href="icon-180.png?v=1796523514">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -33,7 +33,18 @@
 <div id="loading">Loading…</div>
 <!-- after the loading note, so the note shows while Phaser downloads -->
 <script src="lib/phaser.min.js"></script>
+<!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
+<script type="application/json" id="assets">
+{
+  "image": {"bg": "world.webp", "bg1": "world-1.webp", "logo": "logo.webp", "menuBg": "menu-bg.webp", "btnOn": "btn-on.webp", "btnOff": "btn-off.webp",
+            "selectPanel": "select-panel.webp", "sel_capybara": "select-capybara.webp", "sel_cat": "select-cat.webp", "sel_bird": "select-bird.webp"},
+  "atlas": {"hero": ["hero-teal.webp", "hero-teal-phaser.json"], "boss": ["boss.webp", "boss-phaser.json"],
+            "rooster": ["rooster.webp", "rooster-phaser.json"], "hopper": ["hopper.webp", "hopper-phaser.json"]},
+  "spritesheet": {"pad": ["pad.webp", 192]}
+}
+</script>
 <script>
+const ASSETS = JSON.parse(document.getElementById("assets").textContent);
 // world.jpeg: four street scenes stitched into one strip (background/stitch.py); the world is as wide as the strip
 const W = 960, H = 440;
 let WORLD = W;          // set from the strip's size in drawWorld()
@@ -44,20 +55,45 @@ const WALK = 120, RUN = 260, JUMP_V = 560, GRAVITY = 1500;
 const SLEEP_AFTER = 30000; // ms of no input before the cat curls up
 const CROUCH = 90;        // ms on jump_0 before take-off: long enough to see, short enough not to feel laggy
 
-// boss: bulldog waiting at the station (atlas from build_boss.py, cells 384x288, drawn facing right)
-const BOSS_SCALE = 0.75, BOSS_FEET = 261; // feet line in the 288 cell
-const BOSS_HP = 6, HERO_HP = 5;
-const BOSS_WAKE = 520;    // hero this close (px between centres): the boss roars and starts the fight
+const HERO_HP = 5;
 const BOSS_LEASH = 700;   // hero this far while chased: the boss gives up, goes home and heals (more than half the 960 view, so off screen)
-const BOSS_SPEED = 75;
-const BOSS_REACH = 175;   // centre distance at which the boss bites, and its bite lands
 const HERO_REACH = 165;   // centre distance at which the cat's swipe lands
-const BOSS_COOLDOWN = 1100, HERO_INVULN = 900; // ms
+const HERO_INVULN = 900;  // ms after a hit before the cat can be hit again
+const MONSTER_WAKE = 420; // a small monster this close to the cat (px between centres) starts hopping at it
+
+// ten levels, each a place with small monsters on the way and a boss at its end, stronger level by level. Only the
+// levels listed are built; the select screen shows the others as coming soon, and clearing a level opens the next built one.
+// boss: atlas (its frames face right; animations idle, walk, roar, attack, hurt, faint), cell size and feet line in
+// the cell, scale drawn at, physics body (cell px), hp, damage per hit, speed, reach (centre distance of its bite),
+// cooldown between bites (ms), wake (cat this close: the fight starts), strike (the attack frame the bite lands on)
+// monster: atlas (frames idle_0, crouch_0, leap_0, land_0, hurt_0, faint_0), count, hp, damage, hop speed and height
+const LEVELS = {
+  1: { place: "Paddy Fields", bg: "bg1",
+       boss: { atlas: "rooster", name: "Rooster", cell: [320, 320], feet: 304, scale: 0.5, body: [150, 220],
+               hp: 3, dmg: 1, speed: 60, reach: 120, cooldown: 1400, wake: 480, strike: "attack_1", call: "crow" },
+       monster: { atlas: "hopper", name: "grasshopper", cell: [192, 192], feet: 180, scale: 0.48, body: [110, 120],
+                  count: 3, hp: 1, dmg: 1, speed: 150, jump: 380 } },
+  10: { place: "Old Town", bg: "bg",
+        boss: { atlas: "boss", name: "Bulldog", cell: [384, 288], feet: 261, scale: 0.75, body: [230, 170],
+                hp: 12, dmg: 2, speed: 90, reach: 175, cooldown: 1000, wake: 520, strike: "attack_2", call: "roar" },
+        monster: null },
+};
+const LEVEL_COUNT = 10;
+const LEVEL_NAMES = ["Paddy Fields", "Kampung", "Beach", "Rainforest", "Mangrove River", "Limestone Cave",
+                     "Waterfall Mountain", "Plantation", "Night Market", "Old Town"];
+const builtLevels = Object.keys(LEVELS).map(Number).sort((a, b) => a - b);
+const nextLevel = n => builtLevels.find(m => m > n); // the next built level, or undefined after the last
+// progress: the highest level cleared, kept in the browser (private windows may refuse storage: then nothing is kept)
+const progress = {
+  get best() { try { return +localStorage.getItem("nvetz.best") || 0; } catch { return 0; } },
+  clear(n) { try { if (n > this.best) localStorage.setItem("nvetz.best", n); } catch {} },
+  open(n) { return !!LEVELS[n] && (builtLevels.filter(m => m < n).pop() || 0) <= this.best; },
+};
 // cat HUD (screen px): portrait centre, first paw, paw spacing
 const PORTRAIT_X = 46, PORTRAIT_Y = 46, PAW_X = 96, PAW_Y = 51, PAW_GAP = 22;
 const HUD_S = 0.8; // the Mochi panel is laid out at full size above, then drawn at this scale from the top-left corner
 const GEAR_X = 30, GEAR_Y = 26, GEAR_R = 17; // the ⚙ settings button: centre (in from the right edge) and radius
-const PAD_CELL = 192, PAD_FRAME = { left: 0, right: 1, run: 2, jump: 3, claw: 4, gear: 5 }; // pad.png: one button per 192 px cell
+const PAD_FRAME = { left: 0, right: 1, run: 2, jump: 3, claw: 4, gear: 5 }; // pad.png: one button per 192 px cell
 const BOSS_HUD_X = 64; // the boss name and health bar end this far in from the right edge, left of the ⚙
 // mana: each X swipe costs MANA_ATTACK, refills MANA_REGEN per second
 const MANA_MAX = 100, MANA_ATTACK = 25, MANA_REGEN = 18;
@@ -106,6 +142,7 @@ const Sfx = {
     for (let i = 0; i < 3; i++) this.noise(0.09, 0.3, 6500 - i * 600, "bandpass", 0.02 + i * 0.03, 1600);
   },
   jump() { this.tone(280, 760, 0.16, "square", 0.1); },
+  crow() { [[520, 700, 0.12, 0], [700, 760, 0.12, 0.15], [900, 1150, 0.4, 0.3], [1150, 820, 0.3, 0.7]].forEach(([a, b, d, at]) => this.tone(a, b, d, "sawtooth", 0.12, at)); },
   thud() { this.noise(0.25, 0.45, 300); this.tone(90, 40, 0.3, "triangle", 0.4); },
   win()  { [72, 76, 79, 84, 79, 84].forEach((n, i) => this.tone(mtof(n), mtof(n), i < 5 ? 0.14 : 0.5, "square", 0.14, i * 0.13)); },
   lose() { [67, 64, 60, 55].forEach((n, i) => this.tone(mtof(n), mtof(n) * 0.97, i < 3 ? 0.22 : 0.6, "triangle", 0.3, i * 0.24)); },
@@ -140,44 +177,29 @@ const mtof = n => 440 * 2 ** ((n - 69) / 12);
 class Game extends Phaser.Scene {
   constructor() { super("game"); }
 
-  init(data) { this.started = !!data.skipTitle; this.won = false; } // "main lagi" restarts straight into play, no title card
+  // data.level: the level to play (default 1); data.skipTitle: straight into play (a chosen level, play again, next level)
+  init(data) {
+    this.started = !!data.skipTitle; this.won = false; this.paused = false;
+    this.levelN = LEVELS[data.level] ? data.level : 1;
+    this.L = LEVELS[this.levelN]; this.BC = this.L.boss;
+  }
 
   preload() {
-    if (window.HERO_SRC) return; // standalone build: atlas and background are embedded, added in create()
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1796488161"; // build stamp (build_web.py): cached until the next build
+    const v = "1796523514"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
-    this.load.atlas("hero", "hero-teal.webp?v=" + v, "hero-teal-phaser.json?v=" + v);
-    this.load.atlas("boss", "boss.webp?v=" + v, "boss-phaser.json?v=" + v);
-    this.load.image("bg", "world.webp?v=" + v);
-    this.load.image("logo", "logo.webp?v=" + v);
-    this.load.image("menuBg", "menu-bg.webp?v=" + v);
-    this.load.image("btnOn", "btn-on.webp?v=" + v);
-    this.load.image("btnOff", "btn-off.webp?v=" + v);
-    this.load.image("selectPanel", "select-panel.webp?v=" + v);
-    this.load.spritesheet("pad", "pad.webp?v=" + v, { frameWidth: PAD_CELL, frameHeight: PAD_CELL }); // phone buttons and the ⚙ (build_pad.py)
-    for (const n of ["capybara", "cat", "bird"]) this.load.image("sel_" + n, `select-${n}.webp?v=` + v);
+    // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed
+    const src = f => window.HERO_SRC ? HERO_SRC[f] : f + "?v=" + v;
+    for (const [key, f] of Object.entries(ASSETS.image)) this.load.image(key, src(f));
+    for (const [key, [png, json]] of Object.entries(ASSETS.atlas)) this.load.atlas(key, src(png), src(json));
+    for (const [key, [png, cell]] of Object.entries(ASSETS.spritesheet)) this.load.spritesheet(key, src(png), { frameWidth: cell, frameHeight: cell });
   }
 
   create() {
     // text is drawn at the camera zoom so it stays sharp when the game is scaled up
     this.textRes = Math.min(3, Math.ceil(this.scale.gameSize.height / H));
     this.events.on("addedtoscene", o => { if (o.type === "Text") o.setResolution(this.textRes); });
-    if (window.HERO_SRC && !this.textures.exists("hero")) {
-      this.textures.addAtlas("hero", HERO_SRC.img, HERO_SRC.json);
-      this.textures.addAtlas("boss", HERO_SRC.bossImg, HERO_SRC.bossJson);
-      this.textures.addImage("bg", HERO_SRC.bgImg);
-      this.textures.addImage("logo", HERO_SRC.logoImg);
-      this.textures.addImage("menuBg", HERO_SRC.menuBgImg);
-      this.textures.addImage("btnOn", HERO_SRC.btnOnImg);
-      this.textures.addImage("btnOff", HERO_SRC.btnOffImg);
-      this.textures.addImage("selectPanel", HERO_SRC.selectPanelImg);
-      this.textures.addSpriteSheet("pad", HERO_SRC.padImg, { frameWidth: PAD_CELL, frameHeight: PAD_CELL });
-      this.textures.addImage("sel_capybara", HERO_SRC.selCapybaraImg);
-      this.textures.addImage("sel_cat", HERO_SRC.selCatImg);
-      this.textures.addImage("sel_bird", HERO_SRC.selBirdImg);
-    }
     if (!this.anims.exists("wake")) this.createAnims(); // animations are global: made once, kept across restarts
 
     this.drawWorld();
@@ -186,15 +208,15 @@ class Game extends Phaser.Scene {
   }
 
   createAnims() {
-    // boss animations are prefixed "boss_" so they never clash with the cat's
-    for (const [key, a] of Object.entries(this.textures.get("boss").customData.meta.animations)) {
-      this.anims.create({ key: "boss_" + key, frames: a.frames.map(frame => ({ key: "boss", frame })), frameRate: a.fps, repeat: a.loop ? -1 : 0 });
+    // every atlas lists its animations in its JSON meta (build_final.py, build_boss.py, build_poses.py): the cat's are
+    // named as they are, the others "<atlas>_<name>" so they never clash. Frames are names played at fps, or [name, ms]
+    for (const atlas of Object.keys(ASSETS.atlas)) {
+      for (const [name, a] of Object.entries(this.textures.get(atlas).customData.meta.animations)) {
+        const frames = a.frames.map(f => Array.isArray(f) ? { key: atlas, frame: f[0], duration: f[1] } : { key: atlas, frame: f });
+        this.anims.create({ key: atlas === "hero" ? name : `${atlas}_${name}`, frames, frameRate: a.fps || 1000, repeat: a.loop ? -1 : 0 });
+      }
     }
-    // animation table comes from the atlas JSON meta (written by build_final.py)
     const anims = this.textures.get("hero").customData.meta.animations;
-    for (const [key, a] of Object.entries(anims)) {
-      this.anims.create({ key, frames: a.frames.map(frame => ({ key: "hero", frame })), frameRate: a.fps, repeat: a.loop ? -1 : 0 });
-    }
     // no wake frames in the atlas: the last three faint frames run backwards (crouch, sit, stand, eyes still shut) read as waking from the curled sleep pose
     this.anims.create({ key: "wake", frames: ["faint_2", "faint_1", "faint_0"].map(frame => ({ key: "hero", frame })), frameRate: anims.faint.fps, repeat: 0 });
   }
@@ -217,6 +239,7 @@ class Game extends Phaser.Scene {
     this.scale.on("resize", this.fitCams, this);
     this.events.on("postupdate", this.splitCameras, this);
     this.createBoss(floor);
+    this.createMonsters(floor);
 
     this.keys = this.input.keyboard.addKeys("LEFT,RIGHT,UP,DOWN,SHIFT,SPACE,ENTER,ESC,X,Z,A,D,W,S,R,M");
     this.input.keyboard.addCapture("LEFT,RIGHT,UP,DOWN,SPACE"); // keep the page from scrolling
@@ -237,6 +260,7 @@ class Game extends Phaser.Scene {
     if (this.touch) this.buildPad();
     this.hero.play("idle");
     if (!this.started) { this.menuIndex = 0; this.titleView = "menu"; this.buildTitle(); this.setHudVisible(false); }
+    else this.say(`LEVEL ${this.levelN}  ·  ${this.L.place.toUpperCase()}`, 2200);
     window.gameScene = this; // for console inspection while testing
   }
 
@@ -251,7 +275,7 @@ class Game extends Phaser.Scene {
     const z = this.scale.gameSize.height / H, x = p.x / z, y = p.y / z; // pointer is in screen pixels, the view 440 high
     const near = (c, rx, ry = rx) => Math.abs(x - c.x) < rx && Math.abs(y - c.y) < ry;
     if (this.started) { // in play the pad has its own buttons; here: the win card, the ⚙ and its panel
-      if (this.won) return this.tapKey("R");
+      if (this.won) return this.tapKey(nextLevel(this.levelN) ? "ENTER" : "R"); // next level, or play the last one again
       if (this.paused) {
         const i = this.pauseBtns.findIndex(({ b }) => near(b, 115, 22));
         if (i >= 0) { this.pauseIndex = i; this.paintPause(); this.pauseChoose(i); }
@@ -261,6 +285,13 @@ class Game extends Phaser.Scene {
       return;
     }
     if (this.titleView === "controls") return this.tapKey("ESC");
+    if (this.titleView === "levels") {
+      if (near(this.levelsBack, 60, 16)) return this.tapKey("ESC");
+      const t = this.levelTiles.find(t => near(t, 38, 38));
+      if (!t) return;
+      if (t.n !== this.levelPick) { this.levelPick = t.n; this.paintLevels(); }
+      return this.tapKey("ENTER");
+    }
     if (this.titleView === "menu") {
       const i = this.menuBtns.findIndex(b => near(b, 125, 22));
       if (i < 0) return;
@@ -425,6 +456,7 @@ class Game extends Phaser.Scene {
   // title screen: key art filling the view, floating logo, a three-item menu (or the controls panel), footer tags
   buildTitle() {
     if (this.titleView === "select") return this.buildSelect();
+    if (this.titleView === "levels") return this.buildLevels();
     const VW = this.viewW(), cx = VW / 2, foot = { font: "bold 11px Georgia", color: "#ffffff" };
     const c = this.titleCard = this.add.container(0, 0).setScrollFactor(0).setDepth(30);
     this.titleTweens = [];
@@ -502,6 +534,63 @@ class Game extends Phaser.Scene {
     this.titleTweens.push(this.tweens.add({ targets: this.selectRays, angle: 360, duration: 24000, repeat: -1 }));
     this.titleTweens.push(this.tweens.add({ targets: this.selectGlow, alpha: 0.3, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
     this.paintSelect(false);
+  }
+
+  // level select: ten tiles over the dimmed world, two rows of five. Built and opened levels can be played; the
+  // others show a padlock ("Coming soon" for levels not made yet)
+  buildLevels() {
+    const VW = this.viewW(), cx = VW / 2, pw = 520, ph = 300, py = H / 2 - ph / 2 - 6;
+    const c = this.titleCard = this.add.container(0, 0).setScrollFactor(0).setDepth(30);
+    this.titleTweens = [];
+    const g = this.add.graphics().fillStyle(0x061018, 0.55).fillRect(0, 0, VW, H)
+      .fillStyle(0x0b2a30, 0.95).fillRoundedRect(cx - pw / 2, py, pw, ph, 16).lineStyle(3, 0xf2c14e, 1).strokeRoundedRect(cx - pw / 2, py, pw, ph, 16)
+      .lineStyle(1, 0x3fd1c4, 0.6).strokeRoundedRect(cx - pw / 2 + 6, py + 6, pw - 12, ph - 12, 12);
+    const title = this.add.text(cx, py + 30, "SELECT LEVEL", { font: "bold 26px Georgia", stroke: "#3b2208", strokeThickness: 4 }).setOrigin(0.5);
+    const gold = title.context.createLinearGradient(0, 0, 0, title.height);
+    gold.addColorStop(0, "#fff3c4"); gold.addColorStop(0.5, "#f4c25a"); gold.addColorStop(1, "#c07a22");
+    title.setFill(gold);
+    this.levelG = this.add.graphics();
+    c.add([g, title, this.levelG]);
+    this.levelTiles = [];
+    for (let n = 1; n <= LEVEL_COUNT; n++) {
+      const x = cx + ((n - 1) % 5 - 2) * 92, y = py + 98 + Math.floor((n - 1) / 5) * 92;
+      const num = this.add.text(x, y - 9, String(n), { font: "bold 26px Georgia", color: "#ffffff", stroke: "#06242a", strokeThickness: 3 }).setOrigin(0.5);
+      c.add(num);
+      this.levelTiles.push({ n, x, y, num });
+    }
+    this.levelInfo = this.add.text(cx, py + ph - 34, "", { font: "bold 15px Georgia", color: "#ffe066", stroke: "#06242a", strokeThickness: 3 }).setOrigin(0.5);
+    const foot = { font: "bold 11px Georgia", color: "#ffffff" }, f = this.add.graphics();
+    const back = this.add.text(70, H - 22, this.touch ? "◀ BACK" : "Esc  back", foot).setOrigin(0.5);
+    this.levelsBack = { x: back.x, y: back.y };
+    const hint = this.add.text(VW - 28, H - 22, this.touch ? "Tap a level to play" : "Arrows  choose    |    Enter  play", foot).setOrigin(1, 0.5);
+    this.plate(f, back.x, back.y, back.width + 30, 22, 0x0b3338, 0.9, 1.5);
+    this.plate(f, hint.x - hint.width / 2, hint.y, hint.width + 30, 22, 0x0b3338, 0.9, 1.5);
+    c.add([this.levelInfo, f, back, hint]);
+    this.paintLevels();
+  }
+
+  paintLevels() {
+    const g = this.levelG.clear(), best = progress.best;
+    for (const t of this.levelTiles) {
+      const open = progress.open(t.n), on = t.n === this.levelPick, done = t.n <= best && !!LEVELS[t.n];
+      if (on) g.fillStyle(0xf2c14e, 0.35).fillRoundedRect(t.x - 40, t.y - 40, 80, 80, 14); // glow round the chosen tile
+      g.fillStyle(open ? 0x14535a : 0x1a2229, 1).fillRoundedRect(t.x - 34, t.y - 34, 68, 68, 10);
+      g.lineStyle(on ? 3 : 2, on ? 0xffe066 : open ? 0xf2c14e : 0x4a5560, 1).strokeRoundedRect(t.x - 34, t.y - 34, 68, 68, 10);
+      t.num.setAlpha(open ? 1 : 0.35);
+      if (!open) { // padlock under the number
+        g.fillStyle(0x9aa6b0, 1).fillRoundedRect(t.x - 7, t.y + 17, 14, 10, 2);
+        g.lineStyle(2.5, 0x9aa6b0, 1).beginPath().arc(t.x, t.y + 17, 4.5, Math.PI, 0).strokePath();
+      } else if (done) this.drawStar(g, t.x, t.y + 20, 7); // cleared
+    }
+    const n = this.levelPick, place = LEVEL_NAMES[n - 1];
+    this.levelInfo.setText(!LEVELS[n] ? `Level ${n} · ${place} — coming soon`
+      : progress.open(n) ? `Level ${n} · ${place} — Boss: ${LEVELS[n].boss.name}` : `Level ${n} · ${place} — clear the level before it first`);
+  }
+
+  drawStar(g, x, y, r) {
+    const pts = [];
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, d = i % 2 ? r * 0.45 : r; pts.push({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d }); }
+    g.fillStyle(0xffe066, 1).fillPoints(pts, true);
   }
 
   leaveSelect() { this.titleView = "menu"; this.rebuildTitle(); Sfx.tone(660, 440, 0.06, "square", 0.06); }
@@ -639,11 +728,26 @@ class Game extends Phaser.Scene {
     if (up || down || ok || back || mute) { Sfx.init(); Sfx.music.start(); } // browsers allow audio only after a key press
     const soundLabel = () => { if (this.titleView === "menu") { this.menuTexts[2].setText("SOUND: " + (Sfx.muted ? "OFF" : "ON")); this.paintMenu(); } };
     if (mute) { Sfx.toggleMute(); soundLabel(); }
+    if (this.titleView === "levels") {
+      const step = (JD(k.RIGHT) || JD(k.D) ? 1 : 0) - (JD(k.LEFT) || JD(k.A) ? 1 : 0) + (down ? 5 : 0) - (up ? 5 : 0);
+      const n = this.levelPick + step;
+      if (step && n >= 1 && n <= LEVEL_COUNT) { this.levelPick = n; this.paintLevels(); Sfx.tone(660, 660, 0.05, "square", 0.05); }
+      if (back) { this.titleView = "select"; this.rebuildTitle(); Sfx.tone(660, 440, 0.06, "square", 0.06); }
+      else if (ok && progress.open(this.levelPick)) { Sfx.tone(880, 1320, 0.1, "square", 0.08); this.playLevel(this.levelPick); }
+      else if (ok) { // locked: buzz and shake the line that says why
+        Sfx.tone(220, 160, 0.12, "square", 0.08);
+        this.tweens.add({ targets: this.levelInfo, x: this.levelInfo.x + 4, duration: 40, yoyo: true, repeat: 3 });
+      }
+      return;
+    }
     if (this.titleView === "select") {
       const lr = (JD(k.RIGHT) || JD(k.D) ? 1 : 0) - (JD(k.LEFT) || JD(k.A) ? 1 : 0);
       if (lr) { this.selectIndex = (this.selectIndex + lr + 3) % 3; this.paintSelect(true); Sfx.tone(660, 660, 0.05, "square", 0.05); }
       if (back) this.leaveSelect();
-      else if (ok && this.selectIndex === 1) { Sfx.tone(880, 1320, 0.1, "square", 0.08); this.startGame(); }
+      else if (ok && this.selectIndex === 1) { // Mochi: on to the levels, the furthest open one chosen
+        Sfx.tone(880, 1320, 0.1, "square", 0.08);
+        this.titleView = "levels"; this.levelPick = builtLevels.filter(n => progress.open(n)).pop(); this.rebuildTitle();
+      }
       else if (ok) { // locked: buzz and shake the label
         Sfx.tone(220, 160, 0.12, "square", 0.08);
         this.tweens.add({ targets: this.selectName, x: this.selectName.x + 4, duration: 40, yoyo: true, repeat: 3 });
@@ -662,15 +766,8 @@ class Game extends Phaser.Scene {
     else { Sfx.toggleMute(); soundLabel(); }
   }
 
-  startGame() {
-    this.started = true;
-    this.lastInput = this.time.now; // the idle-to-sleep timer starts now
-    const card = this.titleCard, tweens = this.titleTweens;
-    this.titleCard = null;
-    this.tweens.add({ targets: card, alpha: 0, duration: 350, onComplete: () => { tweens.forEach(t => t.remove()); card.destroy(); } });
-    this.setHudVisible(true);
-    for (const key of Object.values(this.keys)) Phaser.Input.Keyboard.JustDown(key); // the confirm key does not also act in game
-  }
+  // the scene starts over in the level's own world, straight into play
+  playLevel(n) { this.scene.restart({ skipTitle: true, level: n }); }
 
   // every frame: scroll-fixed objects (HUD, overlays) go to the UI camera, the rest to the main camera
   splitCameras() {
@@ -704,7 +801,7 @@ class Game extends Phaser.Scene {
   }
 
   drawWorld() {
-    const bg = this.add.image(0, 0, "bg").setOrigin(0, 0);
+    const bg = this.add.image(0, 0, this.L.bg).setOrigin(0, 0);
     bg.setScale(H / bg.height); // fit the height; the strip's width becomes the world
     WORLD = Math.floor(bg.displayWidth);
   }
@@ -722,10 +819,12 @@ class Game extends Phaser.Scene {
     if (this.paused) return this.updatePause();
     if (JD(k.ESC) && !this.won) return this.setPaused(true);
     if (JD(k.M)) Sfx.toggleMute();
-    if (this.won && JD(k.R)) { Sfx.music.start(); return this.scene.restart({ skipTitle: true }); }
+    if (this.won && JD(k.R)) { Sfx.music.start(); return this.playLevel(this.levelN); }
+    if (this.won && (JD(k.ENTER) || JD(k.SPACE)) && nextLevel(this.levelN)) { Sfx.music.start(); return this.playLevel(nextLevel(this.levelN)); }
     this.mana = Math.min(MANA_MAX, this.mana + MANA_REGEN * this.game.loop.delta / 1000);
     this.drawMana();
     this.updateBoss();
+    this.updateMonsters();
 
     // knocked out or asleep: lie still; any key gets the cat up
     if (this.down || this.sleeping) {
@@ -771,7 +870,8 @@ class Game extends Phaser.Scene {
         h.setFrame(vy < -200 ? "jump_1" : vy < 150 ? "jump_2" : "jump_3");
       } else if (dir) {
         this.playIf(k.SHIFT.isDown ? "run" : "walk");
-      } else if (this.time.now - this.lastInput > SLEEP_AFTER && ["wait", "dead"].includes(this.bossMode)) { // never doze off mid-fight
+      } else if (this.time.now - this.lastInput > SLEEP_AFTER && ["wait", "dead"].includes(this.bossMode)
+                 && !this.monsters.some(m => m.mode === "hop")) { // never doze off mid-fight
         this.sleeping = true; this.restSince = this.time.now; h.play("sleep");
       } else {
         this.playIf("idle");
@@ -780,17 +880,21 @@ class Game extends Phaser.Scene {
     this.updateShadow();
   }
 
+  // the level's boss animation by name, e.g. "boss_idle" for the bulldog
+  bk(name) { return `${this.BC.atlas}_${name}`; }
+
   createBoss(floor) {
-    this.bossSpawn = WORLD - 420; // in front of the station
-    this.bossShadow = this.add.ellipse(0, GROUND + 2, 300 * BOSS_SCALE, 28 * BOSS_SCALE, 0x000000, 0.15).setDepth(1);
-    const b = this.boss = this.physics.add.sprite(this.bossSpawn, GROUND, "boss", "idle_0")
-      .setOrigin(0.5, BOSS_FEET / 288).setScale(BOSS_SCALE).setDepth(2);
-    b.body.setSize(230, 170).setOffset((384 - 230) / 2, BOSS_FEET - 170); // body bottom = feet line
+    const BC = this.BC, [cw, ch] = BC.cell, [bw, bh] = BC.body;
+    this.bossSpawn = WORLD - 420; // near the end of the level
+    this.bossShadow = this.add.ellipse(0, GROUND + 2, bw * 1.3 * BC.scale, 28 * BC.scale, 0x000000, 0.15).setDepth(1);
+    const b = this.boss = this.physics.add.sprite(this.bossSpawn, GROUND, BC.atlas, "idle_0")
+      .setOrigin(0.5, BC.feet / ch).setScale(BC.scale).setDepth(2);
+    b.body.setSize(bw, bh).setOffset((cw - bw) / 2, BC.feet - bh); // body bottom = feet line
     b.setCollideWorldBounds(true);
     this.physics.add.collider(b, floor);
     b.on("animationcomplete", a => this.bossAnimDone(a.key));
-    // the bite lands on attack_2 (jaws snapping shut)
-    b.on("animationupdate", (a, f) => { if (a.key === "boss_attack" && f.textureFrame === "attack_2") this.bossStrike(); });
+    // the bite (or peck) lands on the level's strike frame
+    b.on("animationupdate", (a, f) => { if (a.key === this.bk("attack") && f.textureFrame === BC.strike) this.bossStrike(); });
     this.shadow.setDepth(1); this.hero.setDepth(3);
 
     // HUD, fixed to the camera
@@ -802,7 +906,7 @@ class Game extends Phaser.Scene {
     this.nameLabel = this.add.text(88 * HUD_S, 24 * HUD_S, "MOCHI", { font: "bold 12px Tahoma", color: "#ffffff", stroke: "#06121a", strokeThickness: 3 }).setLetterSpacing(2).setScale(HUD_S).setScrollFactor(0).setDepth(11);
     this.gear = this.add.image(0, 0, "pad", PAD_FRAME.gear).setScrollFactor(0).setDepth(11);
     this.drawGear();
-    this.bossLabel = this.add.text(this.viewW() - BOSS_HUD_X, 12, "BULLDOG", font("#fff")).setOrigin(1, 0).setScrollFactor(0).setDepth(11);
+    this.bossLabel = this.add.text(this.viewW() - BOSS_HUD_X, 12, this.BC.name.toUpperCase(), font("#fff")).setOrigin(1, 0).setScrollFactor(0).setDepth(11);
     this.banner = this.add.text(this.viewW() / 2, 110, "", { font: "bold 32px Tahoma", color: "#fff", stroke: "#3a2a10", strokeThickness: 6 })
       .setOrigin(0.5).setScrollFactor(0).setDepth(11);
     this.bossMode = "wait";
@@ -819,18 +923,20 @@ class Game extends Phaser.Scene {
   // boss back at its spot, full HP, waiting (also when the cat runs away: the fight starts over)
   resetBoss() {
     const b = this.boss;
-    b.hp = BOSS_HP; this.bossMode = "wait"; this.bossReadyAt = 0;
+    b.hp = this.BC.hp; this.bossMode = "wait"; this.bossReadyAt = 0;
     b.setPosition(this.bossSpawn, GROUND).setFlipX(true).body.setVelocity(0, 0);
-    b.play("boss_idle");
+    b.play(this.bk("idle"));
     this.banner.setText("");
     this.drawHud();
   }
 
   // the goal shows when the boss wakes, then clears unless another message replaced it
-  showGoal() {
-    const goal = "DEFEAT THE BULLDOG!";
-    this.banner.setText(goal);
-    this.time.delayedCall(2500, () => { if (this.banner.text === goal) this.banner.setText(""); });
+  showGoal() { this.say(`DEFEAT THE ${this.BC.name.toUpperCase()}!`, 2500); }
+
+  // a message in the banner for ms, then cleared unless another message replaced it
+  say(text, ms) {
+    this.banner.setText(text);
+    this.time.delayedCall(ms, () => { if (this.banner.text === text) this.banner.setText(""); });
   }
 
   updateBoss() {
@@ -839,28 +945,28 @@ class Game extends Phaser.Scene {
     if (m === "hurt") return void b.body.setVelocityX(b.body.velocity.x * 0.9); // knock-back slides out
     if (m === "dead" || m === "roar" || m === "attack") return void b.body.setVelocityX(0);
     if (m === "wait") {
-      if (dist < BOSS_WAKE && !this.heroKO) { this.bossMode = "roar"; b.setFlipX(dx < 0).play("boss_roar"); Sfx.roar(); this.drawHud(); this.showGoal(); }
+      if (dist < this.BC.wake && !this.heroKO) { this.bossMode = "roar"; b.setFlipX(dx < 0).play(this.bk("roar")); Sfx[this.BC.call](); this.drawHud(); this.showGoal(); }
       return;
     }
     // chase: walk up to the cat, bite when in reach and rested; stand by while the cat is knocked out
-    if (this.heroKO) { b.body.setVelocityX(0); return this.playBoss("boss_idle"); }
+    if (this.heroKO) { b.body.setVelocityX(0); return this.playBoss(this.bk("idle")); }
     // the cat got away: the boss is off screen by now, so it can go straight home
     if (dist > BOSS_LEASH) return this.resetBoss();
     b.setFlipX(dx < 0);
-    if (dist > BOSS_REACH - 25) {
-      b.body.setVelocityX(Math.sign(dx) * BOSS_SPEED);
-      this.playBoss("boss_walk");
+    if (dist > this.BC.reach - 25) {
+      b.body.setVelocityX(Math.sign(dx) * this.BC.speed);
+      this.playBoss(this.bk("walk"));
     } else {
       b.body.setVelocityX(0);
-      if (this.time.now >= this.bossReadyAt) { this.bossMode = "attack"; b.play("boss_attack"); }
-      else this.playBoss("boss_idle");
+      if (this.time.now >= this.bossReadyAt) { this.bossMode = "attack"; b.play(this.bk("attack")); }
+      else this.playBoss(this.bk("idle"));
     }
   }
 
   bossAnimDone(key) {
-    if (key === "boss_roar") this.bossMode = "chase";
-    if (key === "boss_attack") { this.bossMode = "chase"; this.bossReadyAt = this.time.now + BOSS_COOLDOWN; }
-    if (key === "boss_hurt") { this.bossMode = "chase"; this.bossReadyAt = this.time.now + 400; }
+    if (key === this.bk("roar")) this.bossMode = "chase";
+    if (key === this.bk("attack")) { this.bossMode = "chase"; this.bossReadyAt = this.time.now + this.BC.cooldown; }
+    if (key === this.bk("hurt")) { this.bossMode = "chase"; this.bossReadyAt = this.time.now + 400; }
   }
 
   playBoss(key) {
@@ -869,17 +975,18 @@ class Game extends Phaser.Scene {
 
   bossStrike() {
     const b = this.boss, h = this.hero;
-    if (Math.abs(h.x - b.x) > BOSS_REACH || GROUND - h.y > 60) return; // out of reach, or jumped over the bite
-    this.hitHero(Math.sign(h.x - b.x) || 1);
+    if (Math.abs(h.x - b.x) > this.BC.reach || GROUND - h.y > 60) return; // out of reach, or jumped over the bite
+    this.hitHero(Math.sign(h.x - b.x) || 1, this.BC.dmg, b.x);
   }
 
-  hitHero(dir) {
+  // the cat is hit from x (the boss's bite, a monster's bump) for dmg paws, knocked away in dir
+  hitHero(dir, dmg, x) {
     const h = this.hero;
     if (this.heroKO || this.down || this.time.now < this.invulnUntil) return;
-    this.heroHP--; this.invulnUntil = this.time.now + HERO_INVULN;
+    this.heroHP = Math.max(0, this.heroHP - dmg); this.invulnUntil = this.time.now + HERO_INVULN;
     this.sleeping = false; this.crouchUntil = 0;
     h.body.setVelocity(dir * 260, -220);
-    this.impact(h, (h.x + this.boss.x) / 2, h.y - 70, 0xff5a4a, 0.012);
+    this.impact(h, (h.x + x) / 2, h.y - 70, 0xff5a4a, 0.012);
     Sfx.bite(); Sfx.yelp();
     this.tweens.add({ targets: h, alpha: 0.35, duration: 90, yoyo: true, repeat: 4, onComplete: () => h.setAlpha(1) });
     if (this.heroHP <= 0) {
@@ -887,32 +994,100 @@ class Game extends Phaser.Scene {
       h.play("faint"); Sfx.lose();
       this.banner.setText(this.touch ? "Defeated! Tap to get up" : "Defeated! Press any key");
     } else { this.busy = "hurt"; h.play("hurt"); }
-    this.drawHud(); this.hudHit();
+    this.drawHud(); this.hudHit(dmg);
   }
 
+  // the swipe lands on the boss and on every small monster in reach in front of the cat
   heroStrike() {
-    const b = this.boss, h = this.hero, dx = b.x - h.x;
+    const b = this.boss, h = this.hero, inReach = o => Math.abs(o.x - h.x) <= HERO_REACH && (o.x > h.x) !== h.flipX;
     this.clawSwipe();
-    if (this.bossMode === "dead" || Math.abs(dx) > HERO_REACH || (dx > 0) === h.flipX) return; // out of reach or facing away
+    for (const m of this.monsters) if (m.mode !== "dead" && inReach(m)) this.hitMonster(m);
+    if (this.bossMode === "dead" || !inReach(b)) return; // out of reach or facing away
+    const dx = b.x - h.x;
     b.hp--;
     this.impact(b, h.x + Math.sign(dx) * 70, h.y - 60, 0xffe066, b.hp <= 0 ? 0.014 : 0.006);
     Sfx.hit();
     if (b.hp <= 0) {
-      this.bossMode = "dead"; b.body.setVelocityX(0); b.setFlipX(dx > 0).play("boss_faint");
-      this.banner.setText("Bulldog defeated!");
-      Sfx.music.stop();
-      this.time.delayedCall(600, () => Sfx.thud()); // the body hits the ground on faint_3
-      this.time.delayedCall(1800, () => { // let the faint play out, then the win card
-        this.banner.setText(""); this.won = true; Sfx.win();
-        if (this.pad) { for (const id of [...this.padTouch.keys()]) this.padRelease({ id }); this.padBox.setVisible(false); }
-        this.gear.setVisible(false);
-        this.overlay("YOU WIN!", "The bulldog is down. The station is safe!", this.touch ? "Tap to play again" : "Press R to play again");
-      });
+      this.bossMode = "dead"; b.body.setVelocityX(0); b.setFlipX(dx > 0).play(this.bk("faint"));
+      this.banner.setText(`${this.BC.name} defeated!`);
+      this.time.delayedCall(600, () => Sfx.thud()); // the body hits the ground as it faints
+      this.time.delayedCall(1800, () => this.checkClear());
     } else if (this.bossMode !== "attack") { // mid-bite it shrugs the hit off
-      this.bossMode = "hurt"; b.setFlipX(dx > 0).play("boss_hurt");
+      this.bossMode = "hurt"; b.setFlipX(dx > 0).play(this.bk("hurt"));
       b.body.setVelocityX(Math.sign(dx) * 160);
     }
     this.drawHud();
+  }
+
+  // the level is clear once the boss and every small monster are down: the win card, the next level opened
+  checkClear() {
+    if (this.won || this.bossMode !== "dead") return;
+    const left = this.monsters.filter(m => m.mode !== "dead").length;
+    if (left) return this.say(`Now the last ${left} ${this.L.monster.name}${left > 1 ? "s" : ""}!`, 2500);
+    this.banner.setText(""); this.won = true;
+    Sfx.music.stop(); Sfx.win();
+    progress.clear(this.levelN);
+    if (this.pad) { for (const id of [...this.padTouch.keys()]) this.padRelease({ id }); this.padBox.setVisible(false); }
+    this.gear.setVisible(false);
+    const next = nextLevel(this.levelN);
+    if (next) this.overlay("LEVEL CLEAR!", `The ${this.BC.name.toLowerCase()} is down. Level ${next} is open!`,
+      this.touch ? "Tap for the next level" : "Enter  next level    |    R  play again");
+    else this.overlay("YOU WIN!", `The ${this.BC.name.toLowerCase()} is down. The station is safe!`, this.touch ? "Tap to play again" : "Press R to play again");
+  }
+
+  // small monsters: spread out between the start and the boss; each hops at the cat once it comes near and bumps it
+  createMonsters(floor) {
+    this.monsters = [];
+    const MC = this.L.monster;
+    if (!MC) return;
+    const [cw, ch] = MC.cell, [bw, bh] = MC.body, x0 = 950, x1 = this.bossSpawn - 650;
+    for (let i = 0; i < MC.count; i++) {
+      const x = MC.count > 1 ? x0 + (x1 - x0) * i / (MC.count - 1) : (x0 + x1) / 2;
+      const m = this.physics.add.sprite(x, GROUND, MC.atlas, "idle_0").setOrigin(0.5, MC.feet / ch).setScale(MC.scale).setDepth(2).setFlipX(true);
+      m.body.setSize(bw, bh).setOffset((cw - bw) / 2, MC.feet - bh);
+      this.physics.add.collider(m, floor);
+      m.shadow = this.add.ellipse(x, GROUND + 2, bw * 1.2 * MC.scale, 16 * MC.scale, 0x000000, 0.15).setDepth(1);
+      m.hp = MC.hp; m.mode = "wait"; m.nextHop = 0; m.hopAt = 0; m.landUntil = 0; m.hurtUntil = 0;
+      m.play(`${MC.atlas}_idle`);
+      this.monsters.push(m);
+    }
+  }
+
+  updateMonsters() {
+    const MC = this.L.monster, h = this.hero, now = this.time.now;
+    for (const m of this.monsters) {
+      m.shadow.setPosition(m.x, GROUND + 2);
+      if (m.mode === "dead") continue;
+      const dx = h.x - m.x, ground = m.body.blocked.down;
+      if (m.mode === "wait") { if (Math.abs(dx) < MONSTER_WAKE && !this.heroKO) { m.mode = "hop"; m.nextHop = now + 300; } continue; }
+      if (now < m.hurtUntil) { m.body.setVelocityX(m.body.velocity.x * 0.9); continue; }
+      if (!ground) { m.anims.stop(); m.setFrame("leap_0"); }
+      else if (m.wasAir) { m.wasAir = false; m.body.setVelocityX(0); m.landUntil = now + 160; m.anims.stop(); m.setFrame("land_0"); }
+      else if (m.hopAt) { // crouched: take off now
+        if (now >= m.hopAt) { m.hopAt = 0; m.body.setVelocity(Math.sign(dx) * MC.speed, -MC.jump); m.wasAir = true; }
+      } else if (now >= m.nextHop && !this.heroKO) { // crouch first, facing the cat
+        m.setFlipX(dx < 0).anims.stop(); m.setFrame("crouch_0");
+        m.hopAt = now + 220; m.nextHop = now + 900 + Math.random() * 500;
+      } else if (now >= m.landUntil && !m.anims.isPlaying) { m.body.setVelocityX(0); m.play(`${MC.atlas}_idle`); } // stopped on a pose: back to idle
+      if (!ground) m.wasAir = true;
+      // a bump: the monster touches the cat (the cat's jump clears a monster on the ground)
+      if (Math.abs(dx) < 50 && Math.abs(h.y - m.y) < 40 && !this.heroKO && !this.down) {
+        this.hitHero(Math.sign(dx) || 1, MC.dmg, m.x);
+        m.body.setVelocity(-Math.sign(dx) * 140, -160); m.wasAir = true; m.nextHop = now + 1200; m.hopAt = 0;
+      }
+    }
+  }
+
+  hitMonster(m) {
+    const MC = this.L.monster, dir = Math.sign(m.x - this.hero.x) || 1;
+    m.hp--; m.hopAt = 0;
+    this.impact(m, m.x - dir * 20, m.y - 30, 0xffe066, 0.004);
+    Sfx.hit();
+    if (m.hp > 0) { m.hurtUntil = this.time.now + 350; m.play(`${MC.atlas}_hurt`); m.body.setVelocity(dir * 180, -120); return; }
+    m.mode = "dead"; m.body.setVelocity(dir * 120, -150); m.play(`${MC.atlas}_faint`);
+    this.time.delayedCall(900, () => this.tweens.add({ targets: [m, m.shadow], alpha: 0, duration: 400,
+      onComplete: () => { m.body.enable = false; m.setVisible(false); m.shadow.setVisible(false); } }));
+    if (this.bossMode === "dead") this.time.delayedCall(700, () => this.checkClear());
   }
 
   // claw swipe on every attack, hit or miss: three tapered curved slashes drawn in fast in front of the cat, then fade
@@ -979,13 +1154,13 @@ class Game extends Phaser.Scene {
     for (const [dx, dy] of [[-6, -4], [-2, -7], [2, -7], [6, -4]]) g.fillCircle(x + dx, y + dy, 2.6);
   }
 
-  // bitten: the portrait shakes and flushes red, the paw just lost blinks red before going empty
-  hudHit() {
+  // bitten: the portrait shakes and flushes red, the paws just lost blink red before going empty
+  hudHit(lost = 1) {
     const p = this.portrait;
     p.setTint(0xff6a5a); this.time.delayedCall(250, () => p.clearTint());
     this.tweens.add({ targets: p, x: (PORTRAIT_X + 4) * HUD_S, duration: 40, yoyo: true, repeat: 3, onComplete: () => p.setX(PORTRAIT_X * HUD_S) });
     const g = this.add.graphics().setScrollFactor(0).setDepth(12).setScale(HUD_S);
-    this.drawPaw(g, PAW_X + this.heroHP * PAW_GAP, PAW_Y, 0xff5a4a, 1);
+    for (let i = 0; i < lost && this.heroHP + i < HERO_HP; i++) this.drawPaw(g, PAW_X + (this.heroHP + i) * PAW_GAP, PAW_Y, 0xff5a4a, 1);
     this.tweens.add({ targets: g, alpha: 0, duration: 120, yoyo: true, repeat: 2, onComplete: () => g.destroy() });
   }
 
@@ -1027,7 +1202,7 @@ class Game extends Phaser.Scene {
     const show = this.bossMode !== "wait";
     this.bossLabel.setVisible(show);
     if (!show) return;
-    const w = 220, x = this.viewW() - BOSS_HUD_X - w, y = 34, hp = Math.max(0, this.boss.hp) / BOSS_HP;
+    const w = 220, x = this.viewW() - BOSS_HUD_X - w, y = 34, hp = Math.max(0, this.boss.hp) / this.BC.hp;
     g.fillStyle(0x000000, 0.35).fillRoundedRect(x, y, w, 12, 5);
     if (hp > 0) g.fillStyle(0xd9432f, 1).fillRoundedRect(x + w * (1 - hp), y, w * hp, 12, Math.min(5, w * hp / 2));
   }
@@ -1080,15 +1255,7 @@ const start = () => {
   window.addEventListener("resize", () => game.scale.resize(...canvasSize())); // emits "resize": the scene's fitCams re-zooms
 };
 
-if (window.HERO_SRC) {
-  // standalone build (opened from file://, where the loader cannot fetch): decode the embedded images first
-  const decode = src => new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = src; });
-  Promise.all([decode(HERO_SRC.png), decode(HERO_SRC.bg), decode(HERO_SRC.bossPng), decode(HERO_SRC.logo), decode(HERO_SRC.menuBg), decode(HERO_SRC.btnOn), decode(HERO_SRC.btnOff),
-               decode(HERO_SRC.selectPanel), decode(HERO_SRC.selCapybara), decode(HERO_SRC.selCat), decode(HERO_SRC.selBird), decode(HERO_SRC.pad)])
-    .then(([img, bgImg, bossImg, logoImg, menuBgImg, btnOnImg, btnOffImg, selectPanelImg, selCapybaraImg, selCatImg, selBirdImg, padImg]) => {
-      Object.assign(HERO_SRC, { img, bgImg, bossImg, logoImg, menuBgImg, btnOnImg, btnOffImg, selectPanelImg, selCapybaraImg, selCatImg, selBirdImg, padImg }); start();
-    });
-} else start();
+start();
 </script>
 </body>
 </html>

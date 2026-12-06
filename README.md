@@ -33,20 +33,27 @@ On a phone (held sideways) on-screen buttons replace the keys: ◀ ▶ walk, RUN
 
 Sound effects and the music loop are synthesized with Web Audio in `game.html` (the `Sfx` object), so there are no audio files.
 
-## Boss fight
+## Levels
 
-A bulldog boss waits at the station (right end of the world).
+After the character select comes the level select: ten levels, each a place with small monsters on the way and a boss at its end, stronger level by level. Clearing a level opens the next built one; progress is kept in the browser (`localStorage`, key `nvetz.best`).
 
-- When the cat comes within 520 px, the boss roars, then chases and bites.
-- The cat has 5 HP and the boss has 6. `X` hits when the cat faces the boss and is close.
+| Level | Place | Small monsters | Boss | Boss HP | Bite |
+|---|---|---|---|---|---|
+| 1 | Paddy Fields | 3 grasshoppers (1 HP) | Rooster | 3 | 1 |
+| 2–9 | coming soon | | | | |
+| 10 | Old Town (the station) | none yet | Bulldog | 12 | 2 |
+
+- When the cat comes near, the boss calls out (the rooster crows, the bulldog roars), then chases and bites.
+- Small monsters hop at the cat once it is within 420 px; a bump costs a paw. One swipe each on level 1.
+- The cat has 5 HP. `X` hits the boss and every monster in reach in front of the cat.
 - Each `X` swipe costs 25 mana (blue bar, 100 max, refills 18 per second). With too little mana the swipe does not happen.
 - A boss bite misses if the cat is in the air (jump over it).
-- If the cat runs more than 700 px away, the boss gives up, goes back to the station and heals.
-- The cat does not fall asleep while the boss is fighting.
+- If the cat runs more than 700 px away, the boss gives up, goes back and heals.
+- The cat does not fall asleep while a fight is on.
 - At 0 HP the cat faints ("Defeated!"). Any key gets it up, refills HP and resets the boss.
-- At 0 HP the boss faints ("Bulldog defeated!").
+- The level is clear when the boss and every monster are down: `Enter` goes to the next level, `R` plays it again.
 
-Tuning constants (`BOSS_HP`, `HERO_HP`, `BOSS_WAKE`, `BOSS_SPEED`, `BOSS_REACH`, `HERO_REACH`, `BOSS_COOLDOWN`) are at the top of `game.html`.
+Each level's place, boss and monsters are in the `LEVELS` table at the top of `game.html`.
 
 ## Animations
 
@@ -98,6 +105,10 @@ character/
   build_standalone.py       builds final/game-standalone.html from game.html (run by build_final.py and build_boss.py)
   build_web.py              builds docs/ (the Pages site): game.html as index.html, pictures as WebP (~4 MB in all),
                             and the home-screen manifest and icons (Add to Home Screen opens it fullscreen)
+  build_level_world.py      builds a level's background strip final/world-<n>.jpeg from its generated scenes
+                            (level<n>-gen/): the path lined up with the game's floor, scenes joined
+  build_poses.py            builds a creature's atlas (final/rooster.png, hopper.png + -phaser.json) from one
+                            generated pose sheet (level<n>-gen/): poses cut out, sized alike, stood on one feet line
   build_pad.py              builds final/pad.png (phone buttons and the ⚙) from pad-gen/gen-pad.jpg,
                             a nexabot gpt_image_2_5_flare sheet of round teal-and-gold buttons
   make_gifs.py              preview GIFs per state from the final atlas
@@ -114,7 +125,7 @@ python build_boss.py
 python make_gifs.py
 ```
 
-After editing `game.html` or an asset, refresh the standalone copy and the site with `python build_standalone.py` and `python build_web.py`.
+After editing `game.html` or an asset, refresh the standalone copy and the site with `python build_standalone.py` and `python build_web.py`. Both read the files to include from the asset list in `game.html` (`<script id="assets">`): a new picture or atlas goes there.
 
 ## Background
 

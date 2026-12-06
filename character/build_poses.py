@@ -1,0 +1,116 @@
+"""Build a creature's atlas (final/<key>.png + <key>-phaser.json) from a generated pose sheet (level<n>-gen/).
+
+The sheet is one nexabot gpt_image_2_5_flare picture of the same creature in several poses, side view, on white, in
+a grid (asked to face left, the model drew them facing right: `facing` says which). Each pose is found as the biggest blob in its grid cell, the white round it (and any large white
+hole, like the gap between legs) becomes transparent, and every pose is scaled by one common factor (so their sizes
+stay true to each other), facing right like the bulldog atlas, and stood on the cell's feet line.
+meta.animations lists each animation's frames as [name, ms] pairs; game.html plays them for the creature.
+
+    python build_poses.py rooster
+"""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageOps
+from scipy import ndimage
+
+ROOT = Path(__file__).resolve().parent
+FIN = ROOT / "final"
+CREATURES = {
+    # sheet, grid (cols, rows), frame name per cell (None: unused), cell (w, h), feet line y, animations
+    "rooster": dict(
+        sheet="level1-gen/rooster.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304,
+        names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],
+        anims={
+            "idle": [["idle_0", 500]],
+            "walk": [["walk_0", 160], ["idle_0", 110], ["walk_1", 160], ["idle_0", 110]],
+            "roar": [["idle_0", 150], ["roar_0", 1100]],
+            "attack": [["attack_0", 380], ["attack_1", 420]],
+            "hurt": [["hurt_0", 420]],
+            "faint": [["hurt_0", 250], ["faint_0", 100]],
+        },
+        loop=["idle", "walk"]),
+    "hopper": dict(
+        sheet="level1-gen/hopper.jpg", facing="right", grid=(3, 2), cell=(192, 192), feet=180,
+        names=["idle_0", "crouch_0", "leap_0", "land_0", "hurt_0", "faint_0"],
+        anims={
+            "idle": [["idle_0", 400], ["land_0", 400]],
+            "hurt": [["hurt_0", 350]],
+            "faint": [["hurt_0", 200], ["faint_0", 100]],
+        },
+        loop=["idle"]),
+}
+MARGIN = 8  # px kept clear round the biggest pose in its cell
+
+
+def cut_out(rgb):
+    """Alpha for a pose on white (facing right): background = near-white connected to the border, plus the white
+    holes enclosed by the outline in the lower half or the back third of the body (the gaps between legs). Holes
+    higher up and further forward are the eyes' whites and stay."""
+    lo = rgb.min(axis=2)
+    white = lo > 228
+    lab, n = ndimage.label(white)
+    border = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    ys, xs = np.nonzero(~np.isin(lab, list(border)) & ~white)  # the creature
+    top, bot, left, right = ys.min(), ys.max(), xs.min(), xs.max()
+    gaps = []
+    for i, (sl_y, sl_x) in enumerate(ndimage.find_objects(lab), 1):
+        if i in border:
+            continue
+        yy, xx = np.nonzero(lab[sl_y, sl_x] == i)
+        cy, cx = (yy.mean() + sl_y.start - top) / (bot - top), (xx.mean() + sl_x.start - left) / (right - left)
+        if cy >= 0.5 or cx < 0.35:
+            gaps.append(i)
+    bg = np.isin(lab, list(border) + gaps)
+    # soft edge: the light anti-aliased pixels next to the background fade with their lightness
+    near = ndimage.binary_dilation(bg, iterations=2) & ~bg
+    alpha = np.where(bg, 0.0, 1.0)
+    alpha[near] = np.clip((250 - lo[near]) / 70, 0, 1)
+    return (alpha * 255).astype(np.uint8)
+
+
+def main(key):
+    c = CREATURES[key]
+    sheet = np.asarray(Image.open(ROOT / c["sheet"]).convert("RGB"))
+    h, w = sheet.shape[:2]
+    cols, rows = c["grid"]
+    poses = []
+    for i, name in enumerate(c["names"]):
+        r, q = divmod(i, cols)
+        x0, x1, y0, y1 = q * w // cols, (q + 1) * w // cols, r * h // rows, (r + 1) * h // rows
+        rgb = sheet[y0:y1, x0:x1]
+        a = cut_out(rgb)
+        lab, n = ndimage.label(a > 0)
+        big = 1 + int(np.argmax(ndimage.sum(a > 0, lab, range(1, n + 1))))
+        keep = ndimage.binary_dilation(lab == big, iterations=3)  # the pose, and its soft edge; specks dropped
+        # small pieces near it (a loose feather, an antenna tip) stay if within 40 px of the body
+        near = ndimage.binary_dilation(lab == big, iterations=40)
+        for j in range(1, n + 1):
+            if j != big and (near & (lab == j)).any():
+                keep |= lab == j
+        a = np.where(keep, a, 0).astype(np.uint8)
+        ys, xs = np.nonzero(a > 16)
+        box = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
+        img = Image.fromarray(np.dstack([rgb, a]), "RGBA").crop(box)
+        poses.append((name, img if c["facing"] == "right" else ImageOps.mirror(img)))  # the atlas faces right
+    cw, ch = c["cell"]
+    s = min(min((cw - 2 * MARGIN) / p.width, (c["feet"] - MARGIN) / p.height) for _, p in poses)
+    atlas = Image.new("RGBA", (cw * len(poses), ch))
+    frames = {}
+    for i, (name, p) in enumerate(poses):
+        p = p.resize((round(p.width * s), round(p.height * s)), Image.LANCZOS)
+        x, y = i * cw + (cw - p.width) // 2, c["feet"] - p.height
+        atlas.alpha_composite(p, (x, y))
+        frames[name] = {"frame": {"x": i * cw, "y": 0, "w": cw, "h": ch}, "rotated": False, "trimmed": False,
+                        "spriteSourceSize": {"x": 0, "y": 0, "w": cw, "h": ch}, "sourceSize": {"w": cw, "h": ch}}
+    atlas.save(FIN / f"{key}.png", optimize=True)
+    meta = {"image": f"{key}.png", "size": {"w": atlas.width, "h": ch}, "scale": 1, "feet": c["feet"],
+            "animations": {k: {"frames": v, "loop": k in c["loop"]} for k, v in c["anims"].items()}}
+    (FIN / f"{key}-phaser.json").write_text(json.dumps({"frames": frames, "meta": meta}, indent=1), encoding="utf-8")
+    print(f"wrote final/{key}.png {atlas.size}, scale {s:.2f}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

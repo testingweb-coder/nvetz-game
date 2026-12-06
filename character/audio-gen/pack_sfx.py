@@ -41,7 +41,7 @@ def bounds(x):
 
 
 def pack_loop(wav, out):
-    """Ambience loop (amb*): no trim and no fade; the last LOOP_XF seconds are crossfaded into the start, so playing it
+    """Ambience and music loops (amb*, mus*): no trim and no fade; the last LOOP_XF seconds are crossfaded into the start, so playing it
     on repeat has no seam."""
     x = samples(wav).astype(np.float64)
     n = int(LOOP_XF * SR)
@@ -56,7 +56,7 @@ def pack_loop(wav, out):
 
 def pack(wav):
     out = HERE / "raw" / (wav.stem + ".mp3")
-    if wav.stem.startswith("amb"):
+    if wav.stem.startswith(("amb", "mus")):
         return pack_loop(wav, out)
     x = samples(wav)
     start, end = bounds(x)

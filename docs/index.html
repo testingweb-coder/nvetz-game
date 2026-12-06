@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1796566727">
-<link rel="apple-touch-icon" href="icon-180.png?v=1796566727">
+<link rel="manifest" href="manifest.webmanifest?v=1796568000">
+<link rel="apple-touch-icon" href="icon-180.png?v=1796568000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -180,10 +180,10 @@ const Sfx = {
     this.ambSrc?.stop(); this.ambSrc = null;
     if (name) this.ambSrc = this.sample(name, 0.35, true) || null;
   },
-  lizard() { this.hiss(); },
+  lizard() { this.hiss(); }, // the monitor lizard's call: the spider's hiss until its clip loads
   gurgle() { this.screech(); }, // octopus, gorilla, queen bee: the old synth calls until their clips load
   beat() { this.growl(); },
-  buzz() { this.hiss(); }, // the monitor lizard's call: the spider's hiss until its clip loads
+  buzz() { this.hiss(); },
   toggleMute() { this.muted = !this.muted; if (this.out) this.out.gain.value = this.muted ? 0 : 0.5; return this.muted; },
   // one oscillator note, pitch sliding f0 -> f1, quick attack and decay
   tone(f0, f1, dur, type = "square", vol = 0.2, at = 0, dest = this.out) {
@@ -235,9 +235,11 @@ const Sfx = {
     BPM: 138,
     LEAD: [72,0,76,79, 77,76,74,0, 72,0,76,79, 81,79,77,0, 77,0,81,84, 83,81,79,0, 76,77,79,76, 74,72,74,0],
     BASS: [48,55,48,55, 53,60,53,60, 50,57,50,57, 55,62,55,59],
-    timer: null, step: 0, next: 0, gain: null,
+    timer: null, step: 0, next: 0, gain: null, level: 0, src: null,
+    // the level's own track (mus<n> in sfx.js) when loaded, else the chiptune above; level 0 = the title card
     start() {
-      const S = Sfx; if (!S.ctx || this.timer) return;
+      const S = Sfx; if (!S.ctx || this.timer || this.src) return;
+      if (this.level && S.buffers?.["mus" + this.level]) { this.src = S.sample("mus" + this.level, 0.5, true); return; }
       this.gain = S.ctx.createGain(); this.gain.gain.value = 0.35; this.gain.connect(S.out);
       this.step = 0; this.next = S.ctx.currentTime + 0.05;
       const e = 60 / this.BPM / 2; // one eighth note, s
@@ -252,7 +254,9 @@ const Sfx = {
         }
       }, 60);
     },
-    stop() { clearInterval(this.timer); this.timer = null; this.gain?.disconnect(); },
+    // switch to level n's track; restarts it only if music is already playing
+    play(n) { const on = this.timer || this.src; this.level = n; if (on) { this.stop(); this.start(); } },
+    stop() { clearInterval(this.timer); this.timer = null; this.gain?.disconnect(); this.src?.stop(); this.src = null; },
   },
 };
 // effect -> recorded clip: each effect plays its clip when loaded, else its synth above
@@ -276,7 +280,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1796566727"; // build stamp (build_web.py): cached until the next build
+    const v = "1796568000"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed
@@ -291,6 +295,7 @@ class Game extends Phaser.Scene {
     this.textRes = Math.min(3, Math.ceil(this.scale.gameSize.height / H));
     this.events.on("addedtoscene", o => { if (o.type === "Text") o.setResolution(this.textRes); });
     if (!this.anims.exists("wake")) this.createAnims(); // animations are global: made once, kept across restarts
+    Sfx.music.play(this.started ? this.levelN : 0);
     Sfx.ambience(this.started ? "amb" + this.levelN : null); // the level's ambience; none on the title card
 
     this.drawWorld();

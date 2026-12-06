@@ -19,6 +19,8 @@ from pathlib import Path
 SFX = "Sound effect only, no voice, no speech, no music: "
 DRY = " About 2 seconds, close up, dry, fading out at the end."
 AMB = "Ambient background sound only, no voice, no speech, no music: "
+MUS = "Instrumental video game background music only, no voice, no vocals, no sound effects: "
+MLOOP = " A seamless 30 second loop at a steady tempo, ending the way it began."
 LOOP = " A calm, steady 20 second loop with no sudden sounds."
 GROUPS = {
     "boss": {  # boss calls (LEVELS[n].boss.call)
@@ -57,6 +59,18 @@ GROUPS = {
         "amb8":  AMB + "a rubber plantation in the afternoon, cicadas, wind in tall trees." + LOOP,
         "amb9":  AMB + "a busy Malaysian night market far away, crowd murmur, sizzling food stalls." + LOOP,
         "amb10": AMB + "an old town street at night, distant traffic, a dog barking far away, light wind." + LOOP,
+    },
+    "mus": {  # level music loops, one per level, instead of the chiptune
+        "mus1":  MUS + "cheerful and bright, bamboo flute, light hand drums and plucked strings, a sunny morning in the rice fields." + MLOOP,
+        "mus2":  MUS + "warm and friendly Malay village folk, acoustic guitar, small gongs and hand drums, relaxed but upbeat." + MLOOP,
+        "mus3":  MUS + "breezy tropical beach, ukulele, steel drum and soft percussion, happy and relaxed." + MLOOP,
+        "mus4":  MUS + "mysterious rainforest, tribal drums, sape lute and wooden flute, adventurous." + MLOOP,
+        "mus5":  MUS + "slow and watery mangrove river, marimba and soft bass, calm with a hint of danger." + MLOOP,
+        "mus6":  MUS + "dark echoing cave, low drones, sparse plucked notes and deep drums, tense." + MLOOP,
+        "mus7":  MUS + "epic mountain waterfall adventure, driving drums, strings and brass, heroic and fast." + MLOOP,
+        "mus8":  MUS + "warm golden afternoon on a plantation, slide guitar and light drums, mellow with a steady groove." + MLOOP,
+        "mus9":  MUS + "lively Malaysian night market, funky bass, kompang drums and bright synth, busy and fun." + MLOOP,
+        "mus10": MUS + "moody old town street at night, upright bass, brushed drums and muted trumpet, tense and cool, the final level." + MLOOP,
     },
 }
 CLIPS = {n: p for g in GROUPS.values() for n, p in g.items()}

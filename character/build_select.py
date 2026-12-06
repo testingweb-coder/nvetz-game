@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-from scipy.ndimage import binary_dilation, gaussian_filter, label
+from scipy.ndimage import binary_dilation, gaussian_filter, grey_erosion, label
 
 ROOT = Path(__file__).resolve().parent
 FIN = ROOT / "final"
@@ -24,11 +24,14 @@ GEN = ROOT.parent / "select character" / "gen"
 PANEL_SQUASH = 0.992
 PANEL_SHIFT = 1
 # name: (picture on a flat background, keyer, height in mock-up pixels, locked); carousel order left, middle, right
+# nb21-*.png: Nano Banana 2.1 redraws (gen_ai_era.py) of the earlier pictures, on magenta
 FIGURES = {
-    "capybara": (ROOT / "Chibi Capybara Explorer with Crystal Staff.png", "white", 310, True),
-    "cat": (GEN / "gen-cat.png", "magenta", 330, False),
-    "bird": (ROOT / "Floral Archer Bird Ranger.png", "white", 300, True),
+    "capybara": (GEN / "nb21-capybara.png", "magenta", 310, True),
+    "cat": (ROOT / "mochi-nb21" / "A.png", "magenta", 330, False),  # the in-game Mochi itself, idle_0 (CUT_OUT)
+    "bird": (GEN / "nb21-bird.png", "magenta", 300, True),
 }
+# figures cut from a bigger sheet: (left, top, right, bottom) as shares of it. A.png's first cell is idle_0
+CUT_OUT = {"cat": (0, 0, 1 / 4, 1 / 3)}
 # the gold padlock in a gold diamond on gen-bear.png (the old locked bear): diamond centre and half-diagonal
 BADGE = ((637, 720), 155)
 
@@ -48,6 +51,13 @@ def key_magenta(path):
     img[..., 0] -= spill
     img[..., 2] -= spill
     return np.dstack([np.clip(img, 0, 255), a * 255]).astype(np.uint8)
+
+
+def key_magenta_trim(path):
+    """key_magenta, then 2 px off the edge: Nano Banana's outlines keep a purple tint there."""
+    rgba = key_magenta(path)
+    rgba[..., 3] = grey_erosion(rgba[..., 3], size=5)
+    return rgba
 
 
 def padlock_badge():
@@ -107,7 +117,11 @@ def key_white(path):
 def main():
     badge = padlock_badge()
     for name, (path, keyer, height, locked) in FIGURES.items():
-        rgba = key_magenta(path) if keyer == "magenta" else key_white(path)
+        rgba = key_magenta_trim(path) if keyer == "magenta" else key_white(path)
+        if name in CUT_OUT:
+            h, w = rgba.shape[:2]
+            l, t, r, b = CUT_OUT[name]
+            rgba = rgba[round(t * h):round(b * h), round(l * w):round(r * w)]
         if locked:
             rgba = lock(rgba, badge)
         ys, xs = np.nonzero(rgba[..., 3] > 128)
@@ -121,7 +135,8 @@ def main():
         print(f"{name}: origin {feet / (r - l):.3f}, 1  size {out.size}")
 
     # empty panel, on the mock-up's pixel grid (FRAME, CROP and game.html's positions are in it)
-    gen = Image.open(GEN / "gen-panel.png").convert("RGB").resize((1672, 941), Image.LANCZOS)
+    # nb21-panel.png: Nano Banana 2.1 redraw of gen-panel.png, lands on the same pixels (no new offsets needed)
+    gen = Image.open(GEN / "nb21-panel.png").convert("RGB").resize((1672, 941), Image.LANCZOS)
     # the arrow buttons' inner halves came out a faded grey: mirror the gold outer half of each ring over them
     g = np.asarray(gen).copy()
     yy, xx = np.mgrid[:g.shape[0], :g.shape[1]]

@@ -42,6 +42,32 @@ CREATURES = {
             "faint": [["hurt_0", 200], ["faint_0", 100]],
         },
         loop=["idle"]),
+    "buffalo": dict(
+        sheet="level1-gen/nb21-buffalo.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304,
+        names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],
+        anims={
+            "idle": [["idle_0", 500]],
+            "walk": [["walk_0", 220], ["idle_0", 140], ["walk_1", 220], ["idle_0", 140]],
+            "roar": [["idle_0", 150], ["roar_0", 1100]],
+            "attack": [["attack_0", 380], ["attack_1", 420]],
+            "hurt": [["hurt_0", 420]],
+            "faint": [["hurt_0", 250], ["faint_0", 100]],
+        },
+        grow_right={"idle_0": 35, "walk_0": 35, "walk_1": 35, "attack_0": 35, "attack_1": 50,
+                    "hurt_0": 20},  # horn tips and sweat drops cross the grid line
+        grow={"faint_0": 85},  # the fainted buffalo's hind legs cross the grid line
+        blank={"attack_1": [(0, 0, 38, 380)]},  # the horn tip of attack_0 crossing into this cell
+        loop=["idle", "walk"]),
+    "frog": dict(
+        sheet="level1-gen/nb21-frog.jpg", facing="right", grid=(3, 2), cell=(192, 192), feet=180,
+        names=["idle_0", "crouch_0", "leap_0", "land_0", "hurt_0", "faint_0"],
+        anims={
+            # idle_0 stands upright like a boxer; swapping it with the squatting poses made the frog change shape
+            "idle": [["land_0", 600], ["crouch_0", 600]],
+            "hurt": [["hurt_0", 350]],
+            "faint": [["hurt_0", 200], ["faint_0", 100]],
+        },
+        loop=["idle"]),
     "goose": dict(
         sheet="level2-gen/nb21-goose.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304,
         names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],
@@ -106,7 +132,9 @@ def main(key):
         x0, x1, y0, y1 = q * w // cols, (q + 1) * w // cols, r * h // rows, (r + 1) * h // rows
         x0 -= c.get("grow", {}).get(name, 0)
         x1 += c.get("grow_right", {}).get(name, 0)
-        rgb = sheet[y0:y1, x0:x1]
+        rgb = sheet[y0:y1, x0:x1].copy()
+        for bx0, by0, bx1, by1 in c.get("blank", {}).get(name, []):  # white out a neighbour's piece that crosses the grid line
+            rgb[by0:by1, bx0:bx1] = 255
         a = cut_out(rgb, c.get("holes", True))
         lab, n = ndimage.label(a > 0)
         big = 1 + int(np.argmax(ndimage.sum(a > 0, lab, range(1, n + 1))))

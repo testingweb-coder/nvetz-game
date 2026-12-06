@@ -40,7 +40,7 @@
             "selectPanel": "select-panel.png", "sel_capybara": "select-capybara.png", "sel_cat": "select-cat.png", "sel_bird": "select-bird.png",
             "levelPanel": "level-panel.png", "tileOpen": "level-tile-open.png", "tileLocked": "level-tile-locked.png", "tileOn": "level-tile-on.png"},
   "atlas": {"hero": ["hero-teal.png", "hero-teal-phaser.json"], "boss": ["boss.png", "boss-phaser.json"],
-            "rooster": ["rooster.png", "rooster-phaser.json"], "hopper": ["hopper.png", "hopper-phaser.json"],
+            "buffalo": ["buffalo.png", "buffalo-phaser.json"], "frog": ["frog.png", "frog-phaser.json"],
             "goose": ["goose.png", "goose-phaser.json"], "duckling": ["duckling.png", "duckling-phaser.json"]},
   "spritesheet": {"pad": ["pad.png", 192]}
 }
@@ -71,9 +71,9 @@ const MONSTER_WAKE = 420; // a small monster this close to the cat (px between c
 // monster: atlas (frames idle_0, crouch_0, leap_0, land_0, hurt_0, faint_0), count, hp, damage, hop speed and height
 const LEVELS = {
   1: { place: "Paddy Fields", bg: "bg1",
-       boss: { atlas: "rooster", name: "Rooster", cell: [320, 320], feet: 304, scale: 0.5, body: [150, 220],
-               hp: 3, dmg: 1, speed: 60, reach: 120, cooldown: 1400, wake: 480, strike: "attack_1", call: "crow" },
-       monster: { atlas: "hopper", name: "grasshopper", cell: [192, 192], feet: 180, scale: 0.48, body: [110, 120],
+       boss: { atlas: "buffalo", name: "Buffalo", cell: [320, 320], feet: 304, scale: 0.55, body: [190, 200],
+               hp: 3, dmg: 1, speed: 60, reach: 140, cooldown: 1400, wake: 480, strike: "attack_1", call: "moo" },
+       monster: { atlas: "frog", name: "frog", cell: [192, 192], feet: 180, scale: 0.55, body: [110, 100],
                   count: 3, hp: 1, dmg: 1, speed: 150, jump: 380 } },
   2: { place: "Kampung", bg: "bg2",
        boss: { atlas: "goose", name: "Goose", cell: [320, 320], feet: 304, scale: 0.5, body: [150, 220],
@@ -150,6 +150,7 @@ const Sfx = {
   },
   jump() { this.tone(280, 760, 0.16, "square", 0.1); },
   crow() { [[520, 700, 0.12, 0], [700, 760, 0.12, 0.15], [900, 1150, 0.4, 0.3], [1150, 820, 0.3, 0.7]].forEach(([a, b, d, at]) => this.tone(a, b, d, "sawtooth", 0.12, at)); },
+  moo() { this.tone(150, 105, 0.55, "sawtooth", 0.22); this.tone(300, 210, 0.5, "square", 0.05); this.noise(0.5, 0.08, 400, "lowpass"); this.tone(130, 90, 0.4, "sawtooth", 0.2, 0.65); },
   honk() { [[0, 0.22], [0.3, 0.32]].forEach(([at, d]) => { this.tone(420, 330, d, "sawtooth", 0.14, at); this.tone(630, 500, d, "square", 0.05, at); }); },
   thud() { this.noise(0.25, 0.45, 300); this.tone(90, 40, 0.3, "triangle", 0.4); },
   win()  { [72, 76, 79, 84, 79, 84].forEach((n, i) => this.tone(mtof(n), mtof(n), i < 5 ? 0.14 : 0.5, "square", 0.14, i * 0.13)); },

@@ -21,7 +21,7 @@ FIN = ROOT / "final"
 CREATURES = {
     # sheet, grid (cols, rows), frame name per cell (None: unused), cell (w, h), feet line y, animations
     "rooster": dict(
-        sheet="level1-gen/rooster.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304,
+        sheet="level1-gen/nb21-rooster.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304,
         names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],
         anims={
             "idle": [["idle_0", 500]],
@@ -33,7 +33,7 @@ CREATURES = {
         },
         loop=["idle", "walk"]),
     "hopper": dict(
-        sheet="level1-gen/hopper.jpg", facing="right", grid=(3, 2), cell=(192, 192), feet=180,
+        sheet="level1-gen/nb21-hopper.jpg", facing="right", grid=(3, 2), cell=(192, 192), feet=180,
         names=["idle_0", "crouch_0", "leap_0", "land_0", "hurt_0", "faint_0"],
         anims={
             "idle": [["idle_0", 400], ["land_0", 400]],

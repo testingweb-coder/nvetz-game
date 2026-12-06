@@ -34,6 +34,7 @@ LEVELS = {
     6: [("flareC.jpg", False), ("flareC.jpg", True), ("flareC.jpg", False)],
     7: [("flareW.jpg", False), ("flareW.jpg", True), ("flareW.jpg", False)],
     8: [("flareP.jpg", False), ("flareP.jpg", True), ("flareP.jpg", False)],
+    9: [("flareN.jpg", False), ("flareN.jpg", True), ("flareN.jpg", False)],
 }
 
 

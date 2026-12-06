@@ -36,7 +36,7 @@
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
 {
-  "image": {"bg": "world.jpeg", "bg1": "world-1.jpeg", "bg2": "world-2.jpeg", "bg3": "world-3.jpeg", "bg4": "world-4.jpeg", "bg5": "world-5.jpeg", "bg6": "world-6.jpeg", "bg7": "world-7.jpeg", "bg8": "world-8.jpeg", "logo": "logo.png", "menuBg": "menu-bg.jpg", "btnOn": "btn-on.png", "btnOff": "btn-off.png",
+  "image": {"bg": "world.jpeg", "bg1": "world-1.jpeg", "bg2": "world-2.jpeg", "bg3": "world-3.jpeg", "bg4": "world-4.jpeg", "bg5": "world-5.jpeg", "bg6": "world-6.jpeg", "bg7": "world-7.jpeg", "bg8": "world-8.jpeg", "bg9": "world-9.jpeg", "logo": "logo.png", "menuBg": "menu-bg.jpg", "btnOn": "btn-on.png", "btnOff": "btn-off.png",
             "selectPanel": "select-panel.png", "sel_capybara": "select-capybara.png", "sel_cat": "select-cat.png", "sel_bird": "select-bird.png",
             "levelPanel": "level-panel.png", "tileOpen": "level-tile-open.png", "tileLocked": "level-tile-locked.png", "tileOn": "level-tile-on.png"},
   "atlas": {"hero": ["hero-teal.png", "hero-teal-phaser.json"], "boss": ["boss.png", "boss-phaser.json"],
@@ -47,7 +47,8 @@
             "croc": ["croc.png", "croc-phaser.json"], "mudskipper": ["mudskipper.png", "mudskipper-phaser.json"],
             "spider": ["spider.png", "spider-phaser.json"], "bat": ["bat.png", "bat-phaser.json"],
             "tiger": ["tiger.png", "tiger-phaser.json"], "hornet": ["hornet.png", "hornet-phaser.json"],
-            "monitor": ["monitor.png", "monitor-phaser.json"], "squirrel": ["squirrel.png", "squirrel-phaser.json"]},
+            "monitor": ["monitor.png", "monitor-phaser.json"], "squirrel": ["squirrel.png", "squirrel-phaser.json"],
+            "crow": ["crow.png", "crow-phaser.json"], "rat": ["rat.png", "rat-phaser.json"]},
   "spritesheet": {"pad": ["pad.png", 192]}
 }
 </script>
@@ -116,6 +117,11 @@ const LEVELS = {
                hp: 10, dmg: 1, speed: 110, reach: 165, cooldown: 1050, wake: 480, strike: "attack_1", call: "hiss" },
        monster: { atlas: "squirrel", name: "squirrel", cell: [192, 192], feet: 180, scale: 0.6, body: [100, 100],
                   count: 6, hp: 1, dmg: 1, speed: 200, jump: 450 } },
+  9: { place: "Night Market", bg: "bg9",
+       boss: { atlas: "crow", name: "Giant Crow", cell: [320, 320], feet: 304, scale: 0.65, body: [190, 200],
+               hp: 11, dmg: 1, speed: 100, reach: 150, cooldown: 1200, wake: 480, strike: "attack_1", call: "caw" },
+       monster: { atlas: "rat", name: "rat", cell: [192, 192], feet: 180, scale: 0.6, body: [110, 90],
+                  count: 6, hp: 1, dmg: 1, speed: 210, jump: 440 } },
   10: { place: "Old Town", bg: "bg",
         boss: { atlas: "boss", name: "Bulldog", cell: [384, 288], feet: 261, scale: 0.75, body: [230, 170],
                 hp: 12, dmg: 2, speed: 90, reach: 175, cooldown: 1000, wake: 520, strike: "attack_2", call: "roar" },
@@ -188,6 +194,7 @@ const Sfx = {
   crow() { [[520, 700, 0.12, 0], [700, 760, 0.12, 0.15], [900, 1150, 0.4, 0.3], [1150, 820, 0.3, 0.7]].forEach(([a, b, d, at]) => this.tone(a, b, d, "sawtooth", 0.12, at)); },
   moo() { this.tone(150, 105, 0.55, "sawtooth", 0.22); this.tone(300, 210, 0.5, "square", 0.05); this.noise(0.5, 0.08, 400, "lowpass"); this.tone(130, 90, 0.4, "sawtooth", 0.2, 0.65); },
   rawr() { this.tone(180, 95, 0.9, "sawtooth", 0.25); this.noise(0.9, 0.2, 500, "lowpass"); this.tone(360, 190, 0.8, "square", 0.06); },
+  caw() { [0, 0.4].forEach(at => { this.tone(620, 420, 0.3, "sawtooth", 0.2, at); this.noise(0.3, 0.15, 1500, "bandpass", at); }); },
   hiss() { this.noise(0.9, 0.25, 5000, "highpass", 0, 2500); this.tone(260, 200, 0.4, "sawtooth", 0.05, 0.1); },
   snap() { this.tone(90, 60, 0.5, "sawtooth", 0.2); this.noise(0.4, 0.12, 400, "lowpass"); [0.55, 0.75].forEach(at => this.noise(0.05, 0.5, 2500, "highpass", at)); },
   growl() { this.tone(110, 75, 0.7, "sawtooth", 0.22); this.noise(0.7, 0.18, 300, "lowpass"); this.tone(140, 90, 0.35, "sawtooth", 0.15, 0.75); },

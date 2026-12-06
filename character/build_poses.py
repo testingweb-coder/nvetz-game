@@ -206,6 +206,27 @@ CREATURES = {
             "faint": [["hurt_0", 200], ["faint_0", 100]],
         },
         loop=["idle"]),
+    "crow": dict(
+        sheet="level9-gen/nb21-crow.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304, blobs=True,
+        names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],
+        anims={
+            "idle": [["idle_0", 500]],
+            "walk": [["walk_0", 200], ["idle_0", 130], ["walk_1", 200], ["idle_0", 130]],
+            "roar": [["idle_0", 150], ["roar_0", 1100]],
+            "attack": [["attack_0", 380], ["attack_1", 420]],
+            "hurt": [["hurt_0", 420]],
+            "faint": [["hurt_0", 250], ["faint_0", 100]],
+        },
+        loop=["idle", "walk"]),
+    "rat": dict(
+        sheet="level9-gen/nb21-rat.jpg", facing="right", grid=(3, 2), cell=(192, 192), feet=180, blobs=True,
+        names=["idle_0", "crouch_0", "leap_0", "land_0", "hurt_0", "faint_0"],
+        anims={
+            "idle": [["idle_0", 500]],  # land_0 lifts its front paws: alternating would change the rat's shape
+            "hurt": [["hurt_0", 350]],
+            "faint": [["hurt_0", 200], ["faint_0", 100]],
+        },
+        loop=["idle"]),
     "goose": dict(
         sheet="level2-gen/nb21-goose.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304,
         names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],

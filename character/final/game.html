@@ -36,14 +36,15 @@
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
 {
-  "image": {"bg": "world.jpeg", "bg1": "world-1.jpeg", "bg2": "world-2.jpeg", "bg3": "world-3.jpeg", "bg4": "world-4.jpeg", "logo": "logo.png", "menuBg": "menu-bg.jpg", "btnOn": "btn-on.png", "btnOff": "btn-off.png",
+  "image": {"bg": "world.jpeg", "bg1": "world-1.jpeg", "bg2": "world-2.jpeg", "bg3": "world-3.jpeg", "bg4": "world-4.jpeg", "bg5": "world-5.jpeg", "logo": "logo.png", "menuBg": "menu-bg.jpg", "btnOn": "btn-on.png", "btnOff": "btn-off.png",
             "selectPanel": "select-panel.png", "sel_capybara": "select-capybara.png", "sel_cat": "select-cat.png", "sel_bird": "select-bird.png",
             "levelPanel": "level-panel.png", "tileOpen": "level-tile-open.png", "tileLocked": "level-tile-locked.png", "tileOn": "level-tile-on.png"},
   "atlas": {"hero": ["hero-teal.png", "hero-teal-phaser.json"], "boss": ["boss.png", "boss-phaser.json"],
             "buffalo": ["buffalo.png", "buffalo-phaser.json"], "frog": ["frog.png", "frog-phaser.json"],
             "goose": ["goose.png", "goose-phaser.json"], "duckling": ["duckling.png", "duckling-phaser.json"],
             "otter": ["otter.png", "otter-phaser.json"], "crab": ["crab.png", "crab-phaser.json"],
-            "sunbear": ["sunbear.png", "sunbear-phaser.json"], "monkey": ["monkey.png", "monkey-phaser.json"]},
+            "sunbear": ["sunbear.png", "sunbear-phaser.json"], "monkey": ["monkey.png", "monkey-phaser.json"],
+            "croc": ["croc.png", "croc-phaser.json"], "mudskipper": ["mudskipper.png", "mudskipper-phaser.json"]},
   "spritesheet": {"pad": ["pad.png", 192]}
 }
 </script>
@@ -92,6 +93,11 @@ const LEVELS = {
                hp: 6, dmg: 1, speed: 75, reach: 145, cooldown: 1200, wake: 480, strike: "attack_1", call: "growl" },
        monster: { atlas: "monkey", name: "monkey", cell: [192, 192], feet: 180, scale: 0.7, body: [90, 110],
                   count: 4, hp: 1, dmg: 1, speed: 180, jump: 420 } },
+  5: { place: "Mangrove River", bg: "bg5",
+       boss: { atlas: "croc", name: "Crocodile", cell: [320, 320], feet: 304, scale: 0.62, body: [220, 130],
+               hp: 7, dmg: 1, speed: 70, reach: 160, cooldown: 1250, wake: 480, strike: "attack_1", call: "snap" },
+       monster: { atlas: "mudskipper", name: "mudskipper", cell: [192, 192], feet: 180, scale: 0.55, body: [110, 90],
+                  count: 5, hp: 1, dmg: 1, speed: 170, jump: 360 } },
   10: { place: "Old Town", bg: "bg",
         boss: { atlas: "boss", name: "Bulldog", cell: [384, 288], feet: 261, scale: 0.75, body: [230, 170],
                 hp: 12, dmg: 2, speed: 90, reach: 175, cooldown: 1000, wake: 520, strike: "attack_2", call: "roar" },
@@ -163,6 +169,7 @@ const Sfx = {
   jump() { this.tone(280, 760, 0.16, "square", 0.1); },
   crow() { [[520, 700, 0.12, 0], [700, 760, 0.12, 0.15], [900, 1150, 0.4, 0.3], [1150, 820, 0.3, 0.7]].forEach(([a, b, d, at]) => this.tone(a, b, d, "sawtooth", 0.12, at)); },
   moo() { this.tone(150, 105, 0.55, "sawtooth", 0.22); this.tone(300, 210, 0.5, "square", 0.05); this.noise(0.5, 0.08, 400, "lowpass"); this.tone(130, 90, 0.4, "sawtooth", 0.2, 0.65); },
+  snap() { this.tone(90, 60, 0.5, "sawtooth", 0.2); this.noise(0.4, 0.12, 400, "lowpass"); [0.55, 0.75].forEach(at => this.noise(0.05, 0.5, 2500, "highpass", at)); },
   growl() { this.tone(110, 75, 0.7, "sawtooth", 0.22); this.noise(0.7, 0.18, 300, "lowpass"); this.tone(140, 90, 0.35, "sawtooth", 0.15, 0.75); },
   screech() { [[0, 0.12], [0.16, 0.12], [0.32, 0.3]].forEach(([at, d]) => this.tone(1300, 1900, d, "square", 0.07, at)); this.noise(0.4, 0.06, 4000, "bandpass", 0.02); },
   honk() { [[0, 0.22], [0.3, 0.32]].forEach(([at, d]) => { this.tone(420, 330, d, "sawtooth", 0.14, at); this.tone(630, 500, d, "square", 0.05, at); }); },

@@ -28,6 +28,8 @@ LEVELS = {
     3: [("flareB.jpg", False), ("flareB.jpg", True), ("flareB.jpg", False)],
     # ms-flare 21:9 2k rainforest scene, flareA.jpg as layout reference
     4: [("flareR.jpg", False), ("flareR.jpg", True), ("flareR.jpg", False)],
+    # ms-flare 21:9 2k mangrove scene, flareA.jpg as layout reference
+    5: [("flareM.jpg", False), ("flareM.jpg", True), ("flareM.jpg", False)],
 }
 
 

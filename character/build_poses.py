@@ -118,6 +118,27 @@ CREATURES = {
             "faint": [["hurt_0", 200], ["faint_0", 100]],
         },
         loop=["idle"]),
+    "croc": dict(
+        sheet="level5-gen/nb21-croc.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304, blobs=True,
+        names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],
+        anims={
+            "idle": [["idle_0", 500]],
+            "walk": [["walk_0", 200], ["idle_0", 130], ["walk_1", 200], ["idle_0", 130]],
+            "roar": [["idle_0", 150], ["roar_0", 1100]],
+            "attack": [["attack_0", 400], ["attack_1", 420]],
+            "hurt": [["hurt_0", 420]],
+            "faint": [["hurt_0", 250], ["faint_0", 100]],
+        },
+        loop=["idle", "walk"]),
+    "mudskipper": dict(
+        sheet="level5-gen/nb21-mudskipper.jpg", facing="right", grid=(3, 2), cell=(192, 192), feet=180, blobs=True,
+        names=["idle_0", "crouch_0", "leap_0", "land_0", "hurt_0", "faint_0"],
+        anims={
+            "idle": [["idle_0", 500], ["land_0", 500]],  # the same propped-up pose twice: a small shuffle
+            "hurt": [["hurt_0", 350]],
+            "faint": [["hurt_0", 200], ["faint_0", 100]],
+        },
+        loop=["idle"]),
     "goose": dict(
         sheet="level2-gen/nb21-goose.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304,
         names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],
@@ -176,14 +197,32 @@ def main(key):
     sheet = np.asarray(Image.open(ROOT / c["sheet"]).convert("RGB"))
     h, w = sheet.shape[:2]
     cols, rows = c["grid"]
+    if c.get("blobs"):  # poses that reach over the grid lines: each cell takes the whole shape centred in it
+        fg = sheet.min(axis=2) <= 228
+        blab, nb = ndimage.label(ndimage.binary_dilation(fg, iterations=2))
+        ids = range(1, nb + 1)
+        sizes = ndimage.sum(fg, blab, ids)
+        centres = ndimage.center_of_mass(fg, blab, ids)
+        boxes = ndimage.find_objects(blab)
     poses = []
     for i, name in enumerate(c["names"]):
         r, q = divmod(i, cols)
         x0, x1, y0, y1 = q * w // cols, (q + 1) * w // cols, r * h // rows, (r + 1) * h // rows
-        x0 -= c.get("grow", {}).get(name, 0)
-        x1 += c.get("grow_right", {}).get(name, 0)
-        y1 += c.get("grow_down", {}).get(name, 0)
-        rgb = sheet[y0:y1, x0:x1].copy()
+        if c.get("blobs"):
+            inside = [j for j in ids if x0 <= centres[j - 1][1] < x1 and y0 <= centres[j - 1][0] < y1]
+            main_id = max(inside, key=lambda j: sizes[j - 1])
+            sy, sx = boxes[main_id - 1]
+            x0, x1, y0, y1 = max(sx.start - 100, 0), min(sx.stop + 100, w), max(sy.start - 100, 0), min(sy.stop + 100, h)
+            rgb = sheet[y0:y1, x0:x1].copy()
+            crop = blab[y0:y1, x0:x1]
+            for j in np.unique(crop):  # neighbouring poses reaching into the box: white them out
+                if j and j != main_id and sizes[j - 1] > 0.05 * sizes[main_id - 1]:
+                    rgb[crop == j] = 255
+        else:
+            x0 -= c.get("grow", {}).get(name, 0)
+            x1 += c.get("grow_right", {}).get(name, 0)
+            y1 += c.get("grow_down", {}).get(name, 0)
+            rgb = sheet[y0:y1, x0:x1].copy()
         for bx0, by0, bx1, by1 in c.get("blank", {}).get(name, []):  # white out a neighbour's piece that crosses the grid line
             rgb[by0:by1, bx0:bx1] = 255
         a = cut_out(rgb, c.get("holes", True))

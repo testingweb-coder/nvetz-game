@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1796526789">
-<link rel="apple-touch-icon" href="icon-180.png?v=1796526789">
+<link rel="manifest" href="manifest.webmanifest?v=1796528047">
+<link rel="apple-touch-icon" href="icon-180.png?v=1796528047">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -37,7 +37,8 @@
 <script type="application/json" id="assets">
 {
   "image": {"bg": "world.webp", "bg1": "world-1.webp", "logo": "logo.webp", "menuBg": "menu-bg.webp", "btnOn": "btn-on.webp", "btnOff": "btn-off.webp",
-            "selectPanel": "select-panel.webp", "sel_capybara": "select-capybara.webp", "sel_cat": "select-cat.webp", "sel_bird": "select-bird.webp"},
+            "selectPanel": "select-panel.webp", "sel_capybara": "select-capybara.webp", "sel_cat": "select-cat.webp", "sel_bird": "select-bird.webp",
+            "levelPanel": "level-panel.webp", "tileOpen": "level-tile-open.webp", "tileLocked": "level-tile-locked.webp", "tileOn": "level-tile-on.webp"},
   "atlas": {"hero": ["hero-teal.webp", "hero-teal-phaser.json"], "boss": ["boss.webp", "boss-phaser.json"],
             "rooster": ["rooster.webp", "rooster-phaser.json"], "hopper": ["hopper.webp", "hopper-phaser.json"]},
   "spritesheet": {"pad": ["pad.webp", 192]}
@@ -186,7 +187,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1796526789"; // build stamp (build_web.py): cached until the next build
+    const v = "1796528047"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed
@@ -539,26 +540,29 @@ class Game extends Phaser.Scene {
   // level select: ten tiles over the dimmed world, two rows of five. Built and opened levels can be played; the
   // others show a padlock ("Coming soon" for levels not made yet)
   buildLevels() {
-    const VW = this.viewW(), cx = VW / 2, pw = 520, ph = 300, py = H / 2 - ph / 2 - 6;
+    const VW = this.viewW(), cx = VW / 2;
     const c = this.titleCard = this.add.container(0, 0).setScrollFactor(0).setDepth(30);
     this.titleTweens = [];
-    const g = this.add.graphics().fillStyle(0x061018, 0.55).fillRect(0, 0, VW, H)
-      .fillStyle(0x0b2a30, 0.95).fillRoundedRect(cx - pw / 2, py, pw, ph, 16).lineStyle(3, 0xf2c14e, 1).strokeRoundedRect(cx - pw / 2, py, pw, ph, 16)
-      .lineStyle(1, 0x3fd1c4, 0.6).strokeRoundedRect(cx - pw / 2 + 6, py + 6, pw - 12, ph - 12, 12);
-    const title = this.add.text(cx, py + 30, "SELECT LEVEL", { font: "bold 26px Georgia", stroke: "#3b2208", strokeThickness: 4 }).setOrigin(0.5);
+    const g = this.add.graphics().fillStyle(0x061018, 0.55).fillRect(0, 0, VW, H);
+    // the gold-framed panel (build_levels.py), at its own shape: its top crystal reaches 10% down, the title sits below
+    const panel = this.add.image(cx, 0, "levelPanel"), pw = 520, ph = pw * panel.height / panel.width, py = H / 2 - ph / 2 - 6;
+    panel.setScale(pw / panel.width).setY(py + ph / 2);
+    const title = this.add.text(cx, py + ph * 0.155, "SELECT LEVEL", { font: "bold 26px Georgia", stroke: "#3b2208", strokeThickness: 4 }).setOrigin(0.5);
     const gold = title.context.createLinearGradient(0, 0, 0, title.height);
     gold.addColorStop(0, "#fff3c4"); gold.addColorStop(0.5, "#f4c25a"); gold.addColorStop(1, "#c07a22");
     title.setFill(gold);
     this.levelG = this.add.graphics();
-    c.add([g, title, this.levelG]);
     this.levelTiles = [];
+    const tiles = [], nums = [];
     for (let n = 1; n <= LEVEL_COUNT; n++) {
-      const x = cx + ((n - 1) % 5 - 2) * 92, y = py + 98 + Math.floor((n - 1) / 5) * 92;
+      const x = cx + ((n - 1) % 5 - 2) * 92, y = py + ph * 0.36 + Math.floor((n - 1) / 5) * 92;
+      const tile = this.add.image(x, y, "tileLocked").setScale(68 / 204); // the stone is 204 px wide in the pictures
       const num = this.add.text(x, y - 9, String(n), { font: "bold 26px Georgia", color: "#ffffff", stroke: "#06242a", strokeThickness: 3 }).setOrigin(0.5);
-      c.add(num);
-      this.levelTiles.push({ n, x, y, num });
+      tiles.push(tile); nums.push(num);
+      this.levelTiles.push({ n, x, y, num, tile });
     }
-    this.levelInfo = this.add.text(cx, py + ph - 34, "", { font: "bold 15px Georgia", color: "#ffe066", stroke: "#06242a", strokeThickness: 3 }).setOrigin(0.5);
+    c.add([g, panel, title, ...tiles, this.levelG, ...nums]);
+    this.levelInfo = this.add.text(cx, py + ph * 0.86, "", { font: "bold 15px Georgia", color: "#ffe066", stroke: "#06242a", strokeThickness: 3 }).setOrigin(0.5);
     const foot = { font: "bold 11px Georgia", color: "#ffffff" }, f = this.add.graphics();
     const back = this.add.text(70, H - 22, this.touch ? "◀ BACK" : "Esc  back", foot).setOrigin(0.5);
     this.levelsBack = { x: back.x, y: back.y };
@@ -573,9 +577,7 @@ class Game extends Phaser.Scene {
     const g = this.levelG.clear(), best = progress.best;
     for (const t of this.levelTiles) {
       const open = progress.open(t.n), on = t.n === this.levelPick, done = t.n <= best && !!LEVELS[t.n];
-      if (on) g.fillStyle(0xf2c14e, 0.35).fillRoundedRect(t.x - 40, t.y - 40, 80, 80, 14); // glow round the chosen tile
-      g.fillStyle(open ? 0x14535a : 0x1a2229, 1).fillRoundedRect(t.x - 34, t.y - 34, 68, 68, 10);
-      g.lineStyle(on ? 3 : 2, on ? 0xffe066 : open ? 0xf2c14e : 0x4a5560, 1).strokeRoundedRect(t.x - 34, t.y - 34, 68, 68, 10);
+      t.tile.setTexture(on ? "tileOn" : open ? "tileOpen" : "tileLocked"); // the chosen one glows, gold-rimmed
       t.num.setAlpha(open ? 1 : 0.35);
       if (!open) { // padlock under the number
         g.fillStyle(0x9aa6b0, 1).fillRoundedRect(t.x - 7, t.y + 17, 14, 10, 2);
@@ -744,9 +746,9 @@ class Game extends Phaser.Scene {
       const lr = (JD(k.RIGHT) || JD(k.D) ? 1 : 0) - (JD(k.LEFT) || JD(k.A) ? 1 : 0);
       if (lr) { this.selectIndex = (this.selectIndex + lr + 3) % 3; this.paintSelect(true); Sfx.tone(660, 660, 0.05, "square", 0.05); }
       if (back) this.leaveSelect();
-      else if (ok && this.selectIndex === 1) { // Mochi: on to the levels, the furthest open one chosen
+      else if (ok && this.selectIndex === 1) { // Mochi: on to the levels, level 1 chosen
         Sfx.tone(880, 1320, 0.1, "square", 0.08);
-        this.titleView = "levels"; this.levelPick = builtLevels.filter(n => progress.open(n)).pop(); this.rebuildTitle();
+        this.titleView = "levels"; this.levelPick = builtLevels[0]; this.rebuildTitle();
       }
       else if (ok) { // locked: buzz and shake the label
         Sfx.tone(220, 160, 0.12, "square", 0.08);

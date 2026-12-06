@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1796532315">
-<link rel="apple-touch-icon" href="icon-180.png?v=1796532315">
+<link rel="manifest" href="manifest.webmanifest?v=1796544821">
+<link rel="apple-touch-icon" href="icon-180.png?v=1796544821">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -36,7 +36,7 @@
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
 {
-  "image": {"bg": "world.webp", "bg1": "world-1.webp", "bg2": "world-2.webp", "bg3": "world-3.webp", "bg4": "world-4.webp", "bg5": "world-5.webp", "bg6": "world-6.webp", "logo": "logo.webp", "menuBg": "menu-bg.webp", "btnOn": "btn-on.webp", "btnOff": "btn-off.webp",
+  "image": {"bg": "world.webp", "bg1": "world-1.webp", "bg2": "world-2.webp", "bg3": "world-3.webp", "bg4": "world-4.webp", "bg5": "world-5.webp", "bg6": "world-6.webp", "bg7": "world-7.webp", "logo": "logo.webp", "menuBg": "menu-bg.webp", "btnOn": "btn-on.webp", "btnOff": "btn-off.webp",
             "selectPanel": "select-panel.webp", "sel_capybara": "select-capybara.webp", "sel_cat": "select-cat.webp", "sel_bird": "select-bird.webp",
             "levelPanel": "level-panel.webp", "tileOpen": "level-tile-open.webp", "tileLocked": "level-tile-locked.webp", "tileOn": "level-tile-on.webp"},
   "atlas": {"hero": ["hero-teal.webp", "hero-teal-phaser.json"], "boss": ["boss.webp", "boss-phaser.json"],
@@ -45,7 +45,8 @@
             "otter": ["otter.webp", "otter-phaser.json"], "crab": ["crab.webp", "crab-phaser.json"],
             "sunbear": ["sunbear.webp", "sunbear-phaser.json"], "monkey": ["monkey.webp", "monkey-phaser.json"],
             "croc": ["croc.webp", "croc-phaser.json"], "mudskipper": ["mudskipper.webp", "mudskipper-phaser.json"],
-            "spider": ["spider.webp", "spider-phaser.json"], "bat": ["bat.webp", "bat-phaser.json"]},
+            "spider": ["spider.webp", "spider-phaser.json"], "bat": ["bat.webp", "bat-phaser.json"],
+            "tiger": ["tiger.webp", "tiger-phaser.json"], "hornet": ["hornet.webp", "hornet-phaser.json"]},
   "spritesheet": {"pad": ["pad.webp", 192]}
 }
 </script>
@@ -104,6 +105,11 @@ const LEVELS = {
                hp: 8, dmg: 1, speed: 95, reach: 150, cooldown: 1150, wake: 480, strike: "attack_1", call: "hiss" },
        monster: { atlas: "bat", name: "bat", cell: [192, 192], feet: 180, scale: 0.7, body: [90, 100],
                   count: 5, hp: 1, dmg: 1, speed: 190, jump: 460 } },
+  7: { place: "Waterfall Mountain", bg: "bg7",
+       boss: { atlas: "tiger", name: "Malayan Tiger", cell: [320, 320], feet: 304, scale: 0.65, body: [220, 170],
+               hp: 9, dmg: 1, speed: 105, reach: 160, cooldown: 1100, wake: 480, strike: "attack_1", call: "rawr" },
+       monster: { atlas: "hornet", name: "hornet", cell: [192, 192], feet: 180, scale: 0.6, body: [100, 100],
+                  count: 5, hp: 1, dmg: 1, speed: 200, jump: 470 } },
   10: { place: "Old Town", bg: "bg",
         boss: { atlas: "boss", name: "Bulldog", cell: [384, 288], feet: 261, scale: 0.75, body: [230, 170],
                 hp: 12, dmg: 2, speed: 90, reach: 175, cooldown: 1000, wake: 520, strike: "attack_2", call: "roar" },
@@ -175,6 +181,7 @@ const Sfx = {
   jump() { this.tone(280, 760, 0.16, "square", 0.1); },
   crow() { [[520, 700, 0.12, 0], [700, 760, 0.12, 0.15], [900, 1150, 0.4, 0.3], [1150, 820, 0.3, 0.7]].forEach(([a, b, d, at]) => this.tone(a, b, d, "sawtooth", 0.12, at)); },
   moo() { this.tone(150, 105, 0.55, "sawtooth", 0.22); this.tone(300, 210, 0.5, "square", 0.05); this.noise(0.5, 0.08, 400, "lowpass"); this.tone(130, 90, 0.4, "sawtooth", 0.2, 0.65); },
+  rawr() { this.tone(180, 95, 0.9, "sawtooth", 0.25); this.noise(0.9, 0.2, 500, "lowpass"); this.tone(360, 190, 0.8, "square", 0.06); },
   hiss() { this.noise(0.9, 0.25, 5000, "highpass", 0, 2500); this.tone(260, 200, 0.4, "sawtooth", 0.05, 0.1); },
   snap() { this.tone(90, 60, 0.5, "sawtooth", 0.2); this.noise(0.4, 0.12, 400, "lowpass"); [0.55, 0.75].forEach(at => this.noise(0.05, 0.5, 2500, "highpass", at)); },
   growl() { this.tone(110, 75, 0.7, "sawtooth", 0.22); this.noise(0.7, 0.18, 300, "lowpass"); this.tone(140, 90, 0.35, "sawtooth", 0.15, 0.75); },
@@ -223,7 +230,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1796532315"; // build stamp (build_web.py): cached until the next build
+    const v = "1796544821"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed

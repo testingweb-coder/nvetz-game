@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1796546384">
-<link rel="apple-touch-icon" href="icon-180.png?v=1796546384">
+<link rel="manifest" href="manifest.webmanifest?v=1796546707">
+<link rel="apple-touch-icon" href="icon-180.png?v=1796546707">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -191,7 +191,6 @@ const Sfx = {
     for (let i = 0; i < 3; i++) this.noise(0.09, 0.3, 6500 - i * 600, "bandpass", 0.02 + i * 0.03, 1600);
   },
   jump() { this.tone(280, 760, 0.16, "square", 0.1); },
-  crow() { [[520, 700, 0.12, 0], [700, 760, 0.12, 0.15], [900, 1150, 0.4, 0.3], [1150, 820, 0.3, 0.7]].forEach(([a, b, d, at]) => this.tone(a, b, d, "sawtooth", 0.12, at)); },
   moo() { this.tone(150, 105, 0.55, "sawtooth", 0.22); this.tone(300, 210, 0.5, "square", 0.05); this.noise(0.5, 0.08, 400, "lowpass"); this.tone(130, 90, 0.4, "sawtooth", 0.2, 0.65); },
   rawr() { this.tone(180, 95, 0.9, "sawtooth", 0.25); this.noise(0.9, 0.2, 500, "lowpass"); this.tone(360, 190, 0.8, "square", 0.06); },
   caw() { [0, 0.4].forEach(at => { this.tone(620, 420, 0.3, "sawtooth", 0.2, at); this.noise(0.3, 0.15, 1500, "bandpass", at); }); },
@@ -243,7 +242,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1796546384"; // build stamp (build_web.py): cached until the next build
+    const v = "1796546707"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed

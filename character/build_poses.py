@@ -93,6 +93,31 @@ CREATURES = {
             "faint": [["hurt_0", 200], ["faint_0", 100]],
         },
         loop=["idle"]),
+    "sunbear": dict(
+        sheet="level4-gen/nb21-sunbear.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304,
+        names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],
+        grow={"faint_0": 80},  # the fainted bear's paws cross the grid line
+        grow_right={"walk_1": 40, "attack_1": 150},  # snout, swiping paw and motion lines cross the grid line
+        grow_down={"roar_0": 90},  # the standing bear's feet cross the row line
+        anims={
+            "idle": [["idle_0", 500]],
+            "walk": [["walk_0", 180], ["idle_0", 120], ["walk_1", 180], ["idle_0", 120]],
+            "roar": [["idle_0", 150], ["roar_0", 1100]],
+            "attack": [["attack_0", 380], ["attack_1", 420]],
+            "hurt": [["hurt_0", 420]],
+            "faint": [["hurt_0", 250], ["faint_0", 100]],
+        },
+        loop=["idle", "walk"]),
+    "monkey": dict(
+        sheet="level4-gen/nb21-monkey.jpg", facing="right", grid=(3, 2), cell=(192, 192), feet=180,
+        names=["idle_0", "crouch_0", "leap_0", "land_0", "hurt_0", "faint_0"],
+        grow={"leap_0": 100, "faint_0": 70},  # the tail crosses the grid line
+        anims={
+            "idle": [["idle_0", 500], ["land_0", 500]],  # two near-identical crouches: a small shuffle
+            "hurt": [["hurt_0", 350]],
+            "faint": [["hurt_0", 200], ["faint_0", 100]],
+        },
+        loop=["idle"]),
     "goose": dict(
         sheet="level2-gen/nb21-goose.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304,
         names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],
@@ -157,6 +182,7 @@ def main(key):
         x0, x1, y0, y1 = q * w // cols, (q + 1) * w // cols, r * h // rows, (r + 1) * h // rows
         x0 -= c.get("grow", {}).get(name, 0)
         x1 += c.get("grow_right", {}).get(name, 0)
+        y1 += c.get("grow_down", {}).get(name, 0)
         rgb = sheet[y0:y1, x0:x1].copy()
         for bx0, by0, bx1, by1 in c.get("blank", {}).get(name, []):  # white out a neighbour's piece that crosses the grid line
             rgb[by0:by1, bx0:bx1] = 255

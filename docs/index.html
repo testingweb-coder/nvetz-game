@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1796544821">
-<link rel="apple-touch-icon" href="icon-180.png?v=1796544821">
+<link rel="manifest" href="manifest.webmanifest?v=1796545302">
+<link rel="apple-touch-icon" href="icon-180.png?v=1796545302">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -36,7 +36,7 @@
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
 {
-  "image": {"bg": "world.webp", "bg1": "world-1.webp", "bg2": "world-2.webp", "bg3": "world-3.webp", "bg4": "world-4.webp", "bg5": "world-5.webp", "bg6": "world-6.webp", "bg7": "world-7.webp", "logo": "logo.webp", "menuBg": "menu-bg.webp", "btnOn": "btn-on.webp", "btnOff": "btn-off.webp",
+  "image": {"bg": "world.webp", "bg1": "world-1.webp", "bg2": "world-2.webp", "bg3": "world-3.webp", "bg4": "world-4.webp", "bg5": "world-5.webp", "bg6": "world-6.webp", "bg7": "world-7.webp", "bg8": "world-8.webp", "logo": "logo.webp", "menuBg": "menu-bg.webp", "btnOn": "btn-on.webp", "btnOff": "btn-off.webp",
             "selectPanel": "select-panel.webp", "sel_capybara": "select-capybara.webp", "sel_cat": "select-cat.webp", "sel_bird": "select-bird.webp",
             "levelPanel": "level-panel.webp", "tileOpen": "level-tile-open.webp", "tileLocked": "level-tile-locked.webp", "tileOn": "level-tile-on.webp"},
   "atlas": {"hero": ["hero-teal.webp", "hero-teal-phaser.json"], "boss": ["boss.webp", "boss-phaser.json"],
@@ -46,7 +46,8 @@
             "sunbear": ["sunbear.webp", "sunbear-phaser.json"], "monkey": ["monkey.webp", "monkey-phaser.json"],
             "croc": ["croc.webp", "croc-phaser.json"], "mudskipper": ["mudskipper.webp", "mudskipper-phaser.json"],
             "spider": ["spider.webp", "spider-phaser.json"], "bat": ["bat.webp", "bat-phaser.json"],
-            "tiger": ["tiger.webp", "tiger-phaser.json"], "hornet": ["hornet.webp", "hornet-phaser.json"]},
+            "tiger": ["tiger.webp", "tiger-phaser.json"], "hornet": ["hornet.webp", "hornet-phaser.json"],
+            "monitor": ["monitor.webp", "monitor-phaser.json"], "squirrel": ["squirrel.webp", "squirrel-phaser.json"]},
   "spritesheet": {"pad": ["pad.webp", 192]}
 }
 </script>
@@ -110,6 +111,11 @@ const LEVELS = {
                hp: 9, dmg: 1, speed: 105, reach: 160, cooldown: 1100, wake: 480, strike: "attack_1", call: "rawr" },
        monster: { atlas: "hornet", name: "hornet", cell: [192, 192], feet: 180, scale: 0.6, body: [100, 100],
                   count: 5, hp: 1, dmg: 1, speed: 200, jump: 470 } },
+  8: { place: "Plantation", bg: "bg8",
+       boss: { atlas: "monitor", name: "Monitor Lizard", cell: [320, 320], feet: 304, scale: 0.65, body: [230, 130],
+               hp: 10, dmg: 1, speed: 110, reach: 165, cooldown: 1050, wake: 480, strike: "attack_1", call: "hiss" },
+       monster: { atlas: "squirrel", name: "squirrel", cell: [192, 192], feet: 180, scale: 0.6, body: [100, 100],
+                  count: 6, hp: 1, dmg: 1, speed: 200, jump: 450 } },
   10: { place: "Old Town", bg: "bg",
         boss: { atlas: "boss", name: "Bulldog", cell: [384, 288], feet: 261, scale: 0.75, body: [230, 170],
                 hp: 12, dmg: 2, speed: 90, reach: 175, cooldown: 1000, wake: 520, strike: "attack_2", call: "roar" },
@@ -230,7 +236,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1796544821"; // build stamp (build_web.py): cached until the next build
+    const v = "1796545302"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed

@@ -33,6 +33,7 @@ LEVELS = {
     # ms-flare 21:9 2k limestone cave scene, flareA.jpg as layout reference
     6: [("flareC.jpg", False), ("flareC.jpg", True), ("flareC.jpg", False)],
     7: [("flareW.jpg", False), ("flareW.jpg", True), ("flareW.jpg", False)],
+    8: [("flareP.jpg", False), ("flareP.jpg", True), ("flareP.jpg", False)],
 }
 
 

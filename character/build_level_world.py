@@ -24,6 +24,8 @@ LEVELS = {
     # ms-flare 21:9 2k kampung scene (stage2-preview/stage2.jpg for content, flareA.jpg for layout): stage2.jpg
     # itself has its path too low. Same scene-and-mirror layout as level 1.
     2: [("flareK.jpg", False), ("flareK.jpg", True), ("flareK.jpg", False)],
+    # ms-flare 21:9 2k beach scene, flareA.jpg as layout reference
+    3: [("flareB.jpg", False), ("flareB.jpg", True), ("flareB.jpg", False)],
 }
 
 

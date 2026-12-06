@@ -6,7 +6,7 @@ Sprite pipeline and keyboard test game for **hero-teal**, a side-view cat charac
 
 **Online:** https://testingweb-coder.github.io/nvetz-game/ (GitHub Pages serves `docs/`).
 
-**Offline:** double-click `character/final/game-standalone.html`. Phaser and every picture are embedded in it, so it runs with no server and can be shared as a single file (~24 MB).
+**Offline:** double-click `character/final/game-standalone.html`. Phaser and every picture are embedded in it, so it runs with no server and can be shared as a single file (~27 MB).
 
 **From the source files:** `game.html` loads the atlas with `fetch`, so it needs a local web server (opening it directly will not work):
 
@@ -41,11 +41,12 @@ After the character select comes the level select: ten levels, each a place with
 |---|---|---|---|---|---|
 | 1 | Paddy Fields | 3 frogs (1 HP) | Water Buffalo | 3 | 1 |
 | 2 | Kampung | 4 ducklings (1 HP) | Goose | 4 | 1 |
-| 3–9 | coming soon | | | | |
+| 3 | Beach | 4 crabs (1 HP) | Otter | 5 | 1 |
+| 4–9 | coming soon | | | | |
 | 10 | Old Town (the station) | none yet | Bulldog | 12 | 2 |
 
-- When the cat comes near, the boss calls out (the buffalo moos, the goose honks, the bulldog roars), then chases and bites.
-- Small monsters hop at the cat once it is within 420 px; a bump costs a paw. One swipe each on levels 1 and 2.
+- When the cat comes near, the boss calls out (the buffalo moos, the goose honks, the otter screeches, the bulldog roars), then chases and bites.
+- Small monsters hop at the cat once it is within 420 px; a bump costs a paw. One swipe each on levels 1 to 3.
 - The cat has 5 HP. `X` hits the boss and every monster in reach in front of the cat.
 - Each `X` swipe costs 25 mana (blue bar, 100 max, refills 18 per second). With too little mana the swipe does not happen.
 - A boss bite misses if the cat is in the air (jump over it).
@@ -108,7 +109,7 @@ character/
                             and the home-screen manifest and icons (Add to Home Screen opens it fullscreen)
   build_level_world.py      builds a level's background strip final/world-<n>.jpeg from its generated scenes
                             (level<n>-gen/): the path lined up with the game's floor, scenes joined
-  build_poses.py            builds a creature's atlas (final/buffalo.png, frog.png, goose.png, duckling.png + -phaser.json) from one
+  build_poses.py            builds a creature's atlas (final/buffalo.png, frog.png, goose.png, duckling.png, otter.png, crab.png + -phaser.json) from one
                             generated pose sheet (level<n>-gen/): poses cut out, sized alike, stood on one feet line
   build_pad.py              builds final/pad.png (phone buttons and the ⚙) from pad-gen/gen-pad.jpg,
                             a nexabot gpt_image_2_5_flare sheet of round teal-and-gold buttons

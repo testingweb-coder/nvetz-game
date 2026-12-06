@@ -68,6 +68,31 @@ CREATURES = {
             "faint": [["hurt_0", 200], ["faint_0", 100]],
         },
         loop=["idle"]),
+    "otter": dict(
+        sheet="level3-gen/nb21-otter.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304,
+        names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],
+        # sheet px each cell reaches left / right: tails and whiskers cross the grid lines
+        grow={"walk_0": 40, "walk_1": 50, "attack_1": 50, "faint_0": 130},
+        grow_right={"idle_0": 35, "walk_0": 20, "attack_0": 40, "attack_1": 60},
+        blank={"walk_0": [(685, 560, 770, 768)]},  # walk_1's tail tip, inside walk_0's widened cell
+        anims={
+            "idle": [["idle_0", 500]],
+            "walk": [["walk_0", 160], ["idle_0", 110], ["walk_1", 160], ["idle_0", 110]],
+            "roar": [["idle_0", 150], ["roar_0", 1100]],
+            "attack": [["attack_0", 380], ["attack_1", 420]],
+            "hurt": [["hurt_0", 420]],
+            "faint": [["hurt_0", 250], ["faint_0", 100]],
+        },
+        loop=["idle", "walk"]),
+    "crab": dict(
+        sheet="level3-gen/nb21-crab.jpg", facing="right", grid=(3, 2), cell=(192, 192), feet=180,
+        names=["idle_0", "crouch_0", "leap_0", "land_0", "hurt_0", "faint_0"],
+        anims={
+            "idle": [["idle_0", 500]],  # land_0 faces the front: alternating with it would make the crab turn
+            "hurt": [["hurt_0", 350]],
+            "faint": [["hurt_0", 200], ["faint_0", 100]],
+        },
+        loop=["idle"]),
     "goose": dict(
         sheet="level2-gen/nb21-goose.jpg", facing="right", grid=(4, 2), cell=(320, 320), feet=304,
         names=["idle_0", "walk_0", "walk_1", "roar_0", "attack_0", "attack_1", "hurt_0", "faint_0"],

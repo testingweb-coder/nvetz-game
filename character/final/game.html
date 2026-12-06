@@ -479,7 +479,8 @@ class Game extends Phaser.Scene {
   pauseChoose(i) {
     if (i === 0) this.setPaused(false);
     else if (i === 1) { Sfx.toggleMute(); this.paintPause(); }
-    else { this.setPaused(false); this.scene.restart(); } // quit: no skipTitle, so the title card and its menu come back
+    // quit: back to the title card and its menu. Explicit data: a bare restart() would reuse { skipTitle: true, level }
+    else { this.setPaused(false); this.scene.restart({ skipTitle: false }); }
   }
 
   // logical width that fits the window at the fixed 440 height (the world's visible width)

@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1796550575">
-<link rel="apple-touch-icon" href="icon-180.png?v=1796550575">
+<link rel="manifest" href="manifest.webmanifest?v=1796551094">
+<link rel="apple-touch-icon" href="icon-180.png?v=1796551094">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -244,7 +244,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1796550575"; // build stamp (build_web.py): cached until the next build
+    const v = "1796551094"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed
@@ -479,7 +479,8 @@ class Game extends Phaser.Scene {
   pauseChoose(i) {
     if (i === 0) this.setPaused(false);
     else if (i === 1) { Sfx.toggleMute(); this.paintPause(); }
-    else { this.setPaused(false); this.scene.restart(); } // quit: no skipTitle, so the title card and its menu come back
+    // quit: back to the title card and its menu. Explicit data: a bare restart() would reuse { skipTitle: true, level }
+    else { this.setPaused(false); this.scene.restart({ skipTitle: false }); }
   }
 
   // logical width that fits the window at the fixed 440 height (the world's visible width)

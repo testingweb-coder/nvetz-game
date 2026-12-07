@@ -23,8 +23,8 @@ const PLAT_ENEMY = {
 };
 // terrain art (character/build_kampung.py): the grass surface's row in kp-ground / kp-ledge-*, their size, the ledge's
 // lip past the block edge, the tile's width; kp-platform's grass surface row and grass width
-// parallax layers' width in world px: wider than any view (21:9 is ~1030), from PARALLAX_PAD left of the camera
-const PARALLAX_W = 1300, PARALLAX_PAD = 100;
+// KP is in world px; the kp-* pictures are ART times that (sharp at the 2.5x+ zoom of a full-height window)
+const ART = 3;
 const KP = { TOP: 14, H: 128, LEDGE: 122, LIP: 12, TILE: 540, PLAT_TOP: 22, PLAT_W: 180, PLAT_X: 4 };
 
 const PlatformMixin = {
@@ -33,19 +33,13 @@ const PlatformMixin = {
     WORLD = LV.width;
     // parallax: each layer repeats sideways and moves at its share of the camera's scroll; the plants pass in front
     // of the terrain faster than it, along the bottom (half size: their leaves stay below the grass line).
-    // Each is one view wide and kept under the camera (scrollParallax): a TileSprite's canvas is as big as the
-    // sprite, and a level-wide one passes the GPU's texture limit (4096 px on many phones), which draws nothing.
+    // Each is a row of plain copies of its picture kept under the camera (scrollParallax), not a TileSprite: that
+    // copies its picture into a power-of-two canvas (4096 wide for these, the limit on many phones), and its
+    // up-and-down repeat drew the picture's bottom row as a line along its top.
     // fy: share of the camera's rise the layer follows (the sky stays put on screen, the rest drop away by depth)
     this.parallax = [["kpSky", 0.04, 0, -12, 1], ["kpMountains", 0.18, 0.18, -11, 1], ["kpFields", 0.42, 0.42, -10, 1], ["kpFront", 1.2, 1.2, 6, 0.5]].map(([key, f, fy, d, s]) => {
-      const t = this.textures.get(key).getSourceImage(), sc = H * s / t.height, y0 = H - H * s;
-      // the picture also repeats downwards, so a soft edge blends the opaque bottom row into the clear top one (a
-      // line along the layer's top): 2 clear rows below the picture, out of view, stand in for that row instead
-      if (!this.textures.exists(key + "Pad")) {
-        const c = this.textures.createCanvas(key + "Pad", t.width, t.height + 2);
-        c.context.drawImage(t, 0, 0); c.refresh();
-      }
-      const ts = this.add.tileSprite(0, y0, PARALLAX_W / sc, t.height + 2, key + "Pad").setOrigin(0).setScale(sc).setDepth(d);
-      return { ts, f, fy, y0, sc };
+      const t = this.textures.get(key).getSourceImage(), sc = H * s / t.height;
+      return { key, f, fy, d, sc, y0: H - H * s, tw: t.width * sc, imgs: [] };
     });
   },
 
@@ -53,26 +47,27 @@ const PlatformMixin = {
   scrollParallax() {
     // the view's top left in the world: scroll is offset from it by the zoom (worldView is a frame behind here)
     const c = this.cameras.main, k = 1 - 1 / c.zoom;
-    const x = c.scrollX + c.width * c.originX * k - PARALLAX_PAD, y = c.scrollY + c.height * c.originY * k;
-    const w = Math.max(PARALLAX_W, c.width / c.zoom + 2 * PARALLAX_PAD); // a window wider than 21:9 widens them
-    for (const { ts, f, fy, y0, sc } of this.parallax) {
-      if (ts.width !== w / sc) ts.setSize(w / sc, ts.height);
-      ts.x = x; ts.y = y0 + y * (1 - fy); ts.tilePositionX = x * f / sc;
+    const x = c.scrollX + c.width * c.originX * k, y = c.scrollY + c.height * c.originY * k, w = c.width / c.zoom;
+    for (const L of this.parallax) {
+      while (L.imgs.length < Math.ceil(w / L.tw) + 1) L.imgs.push(this.add.image(0, 0, L.key).setOrigin(0).setScale(L.sc).setDepth(L.d));
+      const x0 = x - ((x * L.f) % L.tw + L.tw) % L.tw; // the picture moves at f of the camera's scroll
+      L.imgs.forEach((im, i) => im.setPosition(x0 + i * L.tw, L.y0 + y * (1 - L.fy)));
     }
   },
 
   // a block's grass top at top, x0..x1: rounded ends with whole ground tiles between, all stretched sideways to fit
   // (the ends run on into the tile, so no seam shows). Plain dark soil behind fills what the art leaves below.
   drawBlock(x0, x1, top) {
-    const w = x1 - x0 + 2 * KP.LIP, ends = 2 * KP.LEDGE;
+    const ledge = this.textures.get("kpLedgeL").getSourceImage().width / ART; // KP.LEDGE, as exported
+    const w = x1 - x0 + 2 * KP.LIP, ends = 2 * ledge;
     let n = Math.max(0, Math.round((w - ends) / KP.TILE));
     if (n > 0 && w / (ends + n * KP.TILE) < 0.75) n--; // squashing more than this crowds the rocks
     const sx = w / (ends + n * KP.TILE), y = top - KP.TOP;
     let x = x0 - KP.LIP;
     this.add.graphics().setDepth(-1).fillStyle(0x6e3a17, 1).fillRect(x0, top + 80, x1 - x0, H - top);
-    this.add.image(x, y, "kpLedgeL").setOrigin(0).setScale(sx, 1); x += KP.LEDGE * sx;
-    if (n) { this.add.tileSprite(x, y, n * KP.TILE, KP.H, "kpGround").setOrigin(0).setScale(sx, 1); x += n * KP.TILE * sx; }
-    this.add.image(x, y, "kpLedgeR").setOrigin(0).setScale(sx, 1);
+    this.add.image(x, y, "kpLedgeL").setOrigin(0).setScale(sx / ART, 1 / ART); x += ledge * sx;
+    for (let i = 0; i < n; i++, x += KP.TILE * sx) this.add.image(x, y, "kpGround").setOrigin(0).setScale(sx / ART, 1 / ART);
+    this.add.image(x, y, "kpLedgeR").setOrigin(0).setScale(sx / ART, 1 / ART);
   },
 
   createPlat() {
@@ -88,10 +83,10 @@ const PlatformMixin = {
     for (const [x0, x1] of LV.ground) solid(x0, x1, GROUND);
     for (const [x0, x1, top] of LV.hills) solid(x0, x1, top);
     for (const p of LV.platforms) {
-      // the picture's grass reaches 8 px past each end; body offsets are in texture px, scaled with the picture
+      // the picture's grass reaches 8 px past each end; body offsets are in texture px (ART per KP px), scaled with it
       const w = p.x1 - p.x0, sc = (w + 16) / KP.PLAT_W;
-      const img = this.physics.add.image(p.x0 - 8 - KP.PLAT_X * sc, p.top - KP.PLAT_TOP * sc, "kpPlatform").setOrigin(0).setScale(sc).setDepth(1);
-      img.body.setAllowGravity(false).setImmovable(true).setSize(w / sc, 16 / sc).setOffset(KP.PLAT_X + 8 / sc, KP.PLAT_TOP);
+      const img = this.physics.add.image(p.x0 - 8 - KP.PLAT_X * sc, p.top - KP.PLAT_TOP * sc, "kpPlatform").setOrigin(0).setScale(sc / ART).setDepth(1);
+      img.body.setAllowGravity(false).setImmovable(true).setSize(w / sc * ART, 16 / sc * ART).setOffset((KP.PLAT_X + 8 / sc) * ART, KP.PLAT_TOP * ART);
       img.body.friction.x = 0; // riders are carried by stepMovers, not by the physics too
       this.oneWays.push(img);
       if (p.move) this.movers.push({ img, p });
@@ -108,15 +103,15 @@ const PlatformMixin = {
 
     // sign, checkpoints, gate
     const topAt = x => this.surfaceTopAt(x, 0) ?? GROUND;
-    this.add.image(LV.sign, topAt(LV.sign) + 4, "kpSign").setOrigin(0.5, 1).setScale(0.7).setDepth(1);
-    const flag = this.textures.get("kpFlag"); // two 128x192 frames: lowered, raised
-    if (!flag.has("down")) { flag.add("down", 0, 0, 0, 128, 192); flag.add("up", 0, 128, 0, 128, 192); }
+    this.add.image(LV.sign, topAt(LV.sign) + 4, "kpSign").setOrigin(0.5, 1).setScale(0.7 / ART).setDepth(1);
+    const flag = this.textures.get("kpFlag"); // two 128x192 frames (times ART): lowered, raised
+    if (!flag.has("down")) { flag.add("down", 0, 0, 0, 128 * ART, 192 * ART); flag.add("up", 0, 128 * ART, 0, 128 * ART, 192 * ART); }
     this.checkpoints = LV.checkpoints.map(x => {
-      const f = this.add.image(x, topAt(x) + 4, "kpFlag", "down").setOrigin(0.5, 1).setScale(0.6).setDepth(1);
+      const f = this.add.image(x, topAt(x) + 4, "kpFlag", "down").setOrigin(0.5, 1).setScale(0.6 / ART).setDepth(1);
       f.cpX = x; f.on = false;
       return f;
     });
-    this.gate = this.add.image(LV.gate, topAt(LV.gate) + 6, "kpGate").setOrigin(0.5, 1).setScale(0.85).setDepth(1);
+    this.gate = this.add.image(LV.gate, topAt(LV.gate) + 6, "kpGate").setOrigin(0.5, 1).setScale(0.85 / ART).setDepth(1);
 
     // coins and hibiscus
     const pts = [];
@@ -125,7 +120,7 @@ const PlatformMixin = {
       else { const [x0, x1, base, peak, n] = c.arc; for (let i = 0; i < n; i++) { const t = i / (n - 1); pts.push([x0 + (x1 - x0) * t, base - (base - peak) * 4 * t * (1 - t)]); } }
     }
     if (!this.anims.exists("coinSpin")) this.anims.create({ key: "coinSpin", frames: this.anims.generateFrameNumbers("kpCoinSpin"), frameRate: 8, repeat: -1 });
-    this.coins = pts.map(([x, y], i) => this.add.sprite(x, y, "kpCoinSpin").setScale(28 / 64).setDepth(2).play({ key: "coinSpin", startFrame: i % 4 }));
+    this.coins = pts.map(([x, y], i) => this.add.sprite(x, y, "kpCoinSpin").setScale(28 / 64 / ART).setDepth(2).play({ key: "coinSpin", startFrame: i % 4 }));
     this.coinsTotal = this.coins.length;
     const fk = "kpHibiscus", fs = 54 / this.textures.get(fk).getSourceImage().width; // 96 px with its glow: the flower ~36 px
     this.flowers = LV.flowers.map(([x, y]) => this.add.image(x, y, fk).setScale(fs).setDepth(2));

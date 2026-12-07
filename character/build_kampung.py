@@ -27,8 +27,9 @@ from blend import min_cut  # noqa: E402
 
 GEN = ROOT / "kampung-gen"
 FIN = ROOT / "final"
-LAYER_H = 440   # parallax layers: the world height
-GROUND_H = 128  # kp-ground.png height
+RES = 3         # art px per world px: the game zooms the 440-high world up to the screen (2.5x on a 1080p window)
+LAYER_H = 440 * RES   # parallax layers: the world height
+GROUND_H = 128 * RES  # kp-ground.png height
 
 
 def keyed(name):
@@ -143,9 +144,9 @@ def glow(img, pad, colour=(255, 236, 150), radius=10, strength=1.6):
 def items():
     p = [img for _, img in pieces(keyed("items"), 7)]
     coins, (flower, base, knob) = p[:4], p[4:]
-    save(fit(coins[0], 64, 64), "kp-coin.png")
-    save(strip(coins, 64, 64), "kp-coin-spin.png")  # front, 3/4, edge, 3/4 other way
-    save(glow(fit(flower, 64, 64), 16), "kp-hibiscus.png")
+    save(fit(coins[0], 64 * RES, 64 * RES), "kp-coin.png")
+    save(strip(coins, 64 * RES, 64 * RES), "kp-coin-spin.png")  # front, 3/4, edge, 3/4 other way
+    save(glow(fit(flower, 64 * RES, 64 * RES), 16 * RES, radius=10 * RES), "kp-hibiscus.png")
     save(fit(base, 192, 192), "kp-stick-base.png")
     save(fit(knob, 96, 96), "kp-stick-knob.png")
 
@@ -153,10 +154,10 @@ def items():
 def props():
     flag_down, flag_up, gate, sign, platform = [img for _, img in sorted(pieces(keyed("props"), 5),
                                                                           key=lambda q: q[0][0])]
-    save(strip([flag_down, flag_up], 128, 192, bottom=True), "kp-flag.png")  # frame 0 down, frame 1 up
-    save(fit(gate, 320, 256), "kp-gate.png")
-    save(fit(sign, 128, 128), "kp-sign.png")
-    save(fit(platform, 256, 160), "kp-platform.png")
+    save(strip([flag_down, flag_up], 128 * RES, 192 * RES, bottom=True), "kp-flag.png")  # frame 0 down, frame 1 up
+    save(fit(gate, 320 * RES, 256 * RES), "kp-gate.png")
+    save(fit(sign, 128 * RES, 128 * RES), "kp-sign.png")
+    save(fit(platform, 256 * RES, 160 * RES), "kp-platform.png")
 
 
 def magenta_cut_out(rgb, holes=True):

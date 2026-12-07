@@ -57,7 +57,7 @@
             "crow": ["crow.png", "crow-phaser.json"], "rat": ["rat.png", "rat-phaser.json"],
             "straycat": ["straycat.png", "straycat-phaser.json"],
             "acorn": ["acorn.png", "acorn-phaser.json"], "bee": ["bee.png", "bee-phaser.json"],
-            "buffalo": ["buffalo.png", "buffalo-phaser.json"]},
+            "buffalo": ["buffalo.png", "buffalo-phaser.json"], "snake": ["snake.png", "snake-phaser.json"]},
   "spritesheet": {"pad": ["pad.png", 192], "kpCoinSpin": ["kp-coin-spin.png", 192]}
 }
 </script>
@@ -250,7 +250,17 @@ const Sfx = {
     this.noise(0.16, 0.18, 1400, "bandpass", 0, 350);
     for (let i = 0; i < 3; i++) this.noise(0.09, 0.3, 6500 - i * 600, "bandpass", 0.02 + i * 0.03, 1600);
   },
-  jump() { this.tone(280, 760, 0.16, "square", 0.1); },
+  // cartoon spring "boing": a sine that springs up and wobbles as it settles
+  jump() {
+    if (!this.ctx) return;
+    const c = this.ctx, t = c.currentTime, o = c.createOscillator(), lfo = c.createOscillator(), depth = c.createGain(), g = c.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(540, t + 0.08); o.frequency.exponentialRampToValueAtTime(420, t + 0.3);
+    lfo.frequency.setValueAtTime(26, t); lfo.frequency.linearRampToValueAtTime(12, t + 0.3);
+    depth.gain.setValueAtTime(70, t); depth.gain.exponentialRampToValueAtTime(3, t + 0.3);
+    lfo.connect(depth).connect(o.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.24, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+    o.connect(g).connect(this.sfxOut); o.start(t); lfo.start(t); o.stop(t + 0.34); lfo.stop(t + 0.34);
+  },
   moo() { this.tone(150, 105, 0.55, "sawtooth", 0.22); this.tone(300, 210, 0.5, "square", 0.05); this.noise(0.5, 0.08, 400, "lowpass"); this.tone(130, 90, 0.4, "sawtooth", 0.2, 0.65); },
   rawr() { this.tone(180, 95, 0.9, "sawtooth", 0.25); this.noise(0.9, 0.2, 500, "lowpass"); this.tone(360, 190, 0.8, "square", 0.06); },
   caw() { [0, 0.4].forEach(at => { this.tone(620, 420, 0.3, "sawtooth", 0.2, at); this.noise(0.3, 0.15, 1500, "bandpass", at); }); },
@@ -293,7 +303,7 @@ const Sfx = {
   },
 };
 // effect -> recorded clip: each effect plays its clip when loaded, else its synth above
-for (const [fx, clip] of Object.entries({ hit: "hit", bite: "bite", scratch: "swipe", jump: "jump", moo: "moo", rawr: "rawr", caw: "caw",
+for (const [fx, clip] of Object.entries({ hit: "hit", bite: "bite", scratch: "swipe", moo: "moo", rawr: "rawr", caw: "caw",
   hiss: "hiss", snap: "snap", growl: "growl", screech: "screech", honk: "honk", roar: "roar", lizard: "lizard",
   gurgle: "gurgle", beat: "beat", buzz: "buzz" })) {
   const synth = Sfx[fx];

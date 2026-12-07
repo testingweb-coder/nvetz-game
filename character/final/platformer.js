@@ -18,6 +18,7 @@ const PLAT = {
 // enemies by level-data type; atlas: the first one loaded wins (the generated art, else a stand-in already in the game)
 const PLAT_ENEMY = {
   acorn: { atlas: ["acorn", "rat"], scale: 0.42, body: [110, 90], hp: 1, speed: 70 },
+  snake: { atlas: ["snake", "rat"], scale: 0.55, body: [130, 80], hp: 1, speed: 70 }, // walks like the acorn
   bee: { atlas: ["bee", "hornet"], scale: 0.42, body: [100, 90], hp: 1, speed: 0 },
   squirrel: { atlas: ["squirrel"], scale: 0.6, body: [100, 100], hp: 2, speed: 200, jump: 450, wake: 380 },
 };
@@ -96,10 +97,10 @@ const PlatformMixin = {
     // one-way: only from above, not rising (or, on a rising platform, not rising faster than it: it lends its speed
     // to its rider),
     // feet at or over the top last step
-    const fromAbove = (o, p) => o.body.velocity.y >= Math.min(0, p.body.velocity.y) - 1 && o.body.prev.y + o.body.height <= p.body.y + 8 + Math.abs(p.body.deltaY());
+    const fromAbove = (o, p) => this.time.now >= this.dropUntil && o.body.velocity.y >= Math.min(0, p.body.velocity.y) - 1 && o.body.prev.y + o.body.height <= p.body.y + 8 + Math.abs(p.body.deltaY());
     this.physics.add.collider(h, this.solids);
     this.physics.add.collider(h, this.oneWays, null, fromAbove);
-    this.platT = 0; this.rideAt = 0;
+    this.platT = 0; this.rideAt = 0; this.dropUntil = 0;
     this.physics.world.on("worldstep", d => this.stepMovers(d)); // per physics step: several can run in one frame
 
     // sign, checkpoints, gate
@@ -167,6 +168,8 @@ const PlatformMixin = {
   createEnemies() {
     this.enemies = this.LV.enemies.map(e => {
       const C = PLAT_ENEMY[e.type], atlas = C.atlas.find(a => this.textures.exists(a));
+      // the snake's atlas has no walk: it slithers between its two lying poses
+      if (atlas === "snake" && !this.anims.exists("snake_walk")) this.anims.create({ key: "snake_walk", frames: [{ key: "snake", frame: "idle_0" }, { key: "snake", frame: "land_0" }], frameRate: 4, repeat: -1 });
       const [bw, bh] = C.body, fly = e.type === "bee";
       const x = fly ? e.from[0] : e.x ?? (e.x0 + e.x1) / 2, y = fly ? e.from[1] : (e.top ?? GROUND);
       const m = this.physics.add.sprite(x, y, atlas, "idle_0").setOrigin(0.5, fly ? 0.6 : 180 / 192).setScale(C.scale).setDepth(2);
@@ -185,8 +188,8 @@ const PlatformMixin = {
       if (m.mode === "dead") continue;
       const E = m.E, C = m.C, dx = h.x - m.x;
       if (now < m.hurtUntil) { m.body.setVelocityX(m.body.velocity.x * 0.9); }
-      else if (E.type === "acorn") {
-        // turns at either end of its walk, or at a wall (a hill) in the way
+      else if (E.type === "acorn" || E.type === "snake") {
+        // turns at either end of its walk, or at a wall (a hill) in the way (the snake walks the same way)
         if (m.x <= E.x0 || m.body.blocked.left) m.dir = 1; else if (m.x >= E.x1 || m.body.blocked.right) m.dir = -1;
         m.body.setVelocityX(m.dir * C.speed); m.setFlipX(m.dir < 0);
       } else if (E.type === "bee") { // eases between its two points and bobs
@@ -269,6 +272,13 @@ const PlatformMixin = {
     if (onGround && !this.wasGround && this.airVy > 250) { this.landUntil = now + 90; Sfx.land(); this.dust(h.x, h.y, 5); }
     if (!onGround) this.airVy = body.velocity.y;
     this.wasGround = onGround;
+    // down on a floating platform (not on the ground or a hill): drop through it; the one-way test and the
+    // mover carry ignore it for a moment, long enough for the feet to pass its top
+    const onSolid = this.solids.some(z => Math.abs(z.body.top - body.bottom) < 3 && body.right > z.body.left && body.x < z.body.right);
+    if ((JD(k.DOWN) || JD(k.S)) && onGround && !onSolid && !this.busy) {
+      this.dropUntil = now + 250; this.rideAt = 0; this.lastGround = 0;
+      body.y += 4; body.setVelocityY(80);
+    }
 
     const left = k.LEFT.isDown || k.A.isDown, right = k.RIGHT.isDown || k.D.isDown, dir = (right ? 1 : 0) - (left ? 1 : 0);
     const jumpHeld = k.SPACE.isDown || k.UP.isDown || k.W.isDown;
@@ -338,7 +348,7 @@ const PlatformMixin = {
     const hb = this.hero.body;
     for (const m of this.movers) {
       const b = m.img.body, top = Math.min(b.prev.y, b.y) - 3, low = Math.max(b.prev.y, b.y) + 3;
-      if (!this.down && hb.velocity.y >= Math.min(0, b.velocity.y) - 1 && hb.right > b.x && hb.x < b.right && hb.bottom >= top && hb.bottom <= low) {
+      if (!this.down && this.time.now >= this.dropUntil && hb.velocity.y >= Math.min(0, b.velocity.y) - 1 && hb.right > b.x && hb.x < b.right && hb.bottom >= top && hb.bottom <= low) {
         hb.x += b.x - b.prev.x;
         if (hb.bottom < b.y) { hb.y += b.y - hb.bottom; hb.velocity.y = 0; } // it moved down: feet back on it
         this.rideAt = this.time.now;

@@ -4,3 +4,4 @@
 .claude/settings.local.json
 character/audio-gen/.venv/
 character/audio-gen/*.log
+character/.webp-cache/

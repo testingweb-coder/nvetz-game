@@ -6,6 +6,7 @@ The files come from game.html's asset list (<script id="assets">): pictures beco
 embedded parsed, all in window.HERO_SRC keyed by file name; game.html's loader reads them from there.
 """
 import base64
+import hashlib
 import io
 import json
 import re
@@ -14,6 +15,7 @@ from pathlib import Path
 from PIL import Image
 
 FIN = Path(__file__).resolve().parent / "final"
+CACHE = FIN.parent / ".webp-cache"  # encoded WebP per picture, reused while the source is unchanged (not in git)
 PHASER_TAG = '<script src="lib/phaser.min.js"></script>'
 SFX_TAG = '<script src="sfx.js"></script>'  # the recorded sound clips (audio-gen/pack_sfx.py)
 # picture -> WebP quality (pictures not named: 90); None = lossless (the title logo is shown unaltered)
@@ -21,15 +23,27 @@ QUALITY = {"world-1.jpeg": 85, "menu-bg.jpg": 85, "logo.png": None}
 
 
 def webp_bytes(name):
-    """final/<name> as WebP bytes (build_web.py writes these as files, this build embeds them)."""
-    img = Image.open(FIN / name)
-    img = img.convert("RGBA" if img.mode in ("RGBA", "LA", "P") else "RGB")
+    """final/<name> as WebP bytes (build_web.py writes these as files, this build embeds them).
+
+    Encoding at method=6 is slow, so each result is kept in .webp-cache/ under a hash of the source bytes and
+    quality: an unchanged picture is reused, a changed one (or a new quality) is encoded again."""
+    src = (FIN / name).read_bytes()
     q = QUALITY.get(name, 90)
+    key = hashlib.sha256(src + f"|q={q}|m=6".encode()).hexdigest()[:24]
+    cached = CACHE / f"{name}.{key}.webp"
+    if cached.exists():
+        return cached.read_bytes()
+    img = Image.open(io.BytesIO(src))
+    img = img.convert("RGBA" if img.mode in ("RGBA", "LA", "P") else "RGB")
     buf = io.BytesIO()
     if q is None:
         img.save(buf, "WEBP", lossless=True, method=6)
     else:
         img.save(buf, "WEBP", quality=q, method=6)
+    CACHE.mkdir(exist_ok=True)
+    for stale in CACHE.glob(f"{name}.*.webp"):  # one entry per picture (full name: kp-coin vs kp-coin-spin)
+        stale.unlink()
+    cached.write_bytes(buf.getvalue())
     return buf.getvalue()
 
 

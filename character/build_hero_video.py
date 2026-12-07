@@ -1,7 +1,8 @@
 """Build final/hero-teal.png + hero-teal-phaser.json from the filmed Mochi clips in mochi2/.
 
-Each state is a wan-3 clip started from mochi2/still.png (sprite-gen video route: video-canvas, clip, video-frames).
-Frames come from <state>/frames/keyed (RGBA, clip pixels). Every clip opens on the still's pose, so each clip's
+Each state is a Nexabot omni_flash clip (gen_nexabot.py) started from mochi2/still.png (sprite-gen video route:
+video-canvas, clip, video-frames). Frames come from nexa-<state>/frames/keyed (RGBA, clip pixels). Every frame keeps only
+the cat (largest blob), which drops the clip's corner watermark and loose effects; the attack also loses its energy flash. Every clip opens on the still's pose, so each clip's
 frame 0 height sets that clip's scale: all states end up the same size, idle as tall as the old atlas (IDLE_H),
 in 256 px cells on the old feet line, so the game's origin, hitbox and HERO_SCALE stay as they were.
 A state keeps one placement for all its frames (no per-frame re-centring, which would jitter); only the jump
@@ -14,17 +15,43 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "mochi2"
 FIN = ROOT / "final"
 CELL, FEET, COLS = 256, 232, 8
 IDLE_H, IDLE_CX = 196, 118  # the old atlas's idle_0: height, bbox centre x
-MS = 1000 / 30  # the clips are cut at 30 fps
+MS = 1000 / 24  # the clips are cut at 24 fps
 
 
 def keyed(state):
-    return sorted((SRC / state / "frames" / "keyed").glob("*.png"))
+    return sorted((SRC / f"nexa-{state}" / "frames" / "keyed").glob("*.png"))
+
+
+def only_cat(a):
+    """Keep the largest blob (and what touches it): drops the watermark, the hurt clip's flying fist, stray sparks."""
+    a = a.copy()
+    lab, n = ndimage.label(a[..., 3] > 40)
+    if n:
+        big = 1 + int(np.argmax(ndimage.sum(np.ones(lab.shape), lab, range(1, n + 1))))
+        a[~ndimage.binary_dilation(lab == big, iterations=12), 3] = 0
+    return a
+
+
+def strip_fx(a):
+    """The attack clip's bluish-white energy flash: gloves and fur are R >= B, the flash is clearly bluer."""
+    a = a.copy()
+    c = a[..., :3].astype(int)
+    fx = (c[..., 2] - c[..., 0] > 20) & (c.min(-1) > 140)
+    fx = ndimage.binary_dilation(fx, iterations=1) & (c.min(-1) > 110) & (c[..., 2] >= c[..., 0])
+    a[fx, 3] = 0
+    return a
+
+
+def load(state, i):
+    a = np.asarray(Image.open(keyed(state)[i]).convert("RGBA"))
+    return only_cat(strip_fx(a) if state == "attack" else a)
 
 
 def bbox(a):
@@ -37,25 +64,12 @@ def even(start, length, n):
     return [start + round(i * length / n) for i in range(n)]
 
 
-def attack_frames(files):
-    """Wind-up, strike, a short hold, pull-back. The clip holds the punch ~1.5 s: the game needs it under a second."""
-    lo, hi = 32, 118
-    right = np.array([bbox(np.asarray(Image.open(files[i])))[2] for i in range(lo, hi)])
-    reach = right.min() + 0.8 * (right.max() - right.min())  # under the held punch: the strike overshoots it first
-    out_at = lo + int(np.argmax(right >= reach))                       # first frame at full reach
-    back_at = lo + len(right) - 1 - int(np.argmax(right[::-1] >= reach))  # last frame at full reach
-    wind = list(range(lo, out_at, 6))
-    pull = list(range(back_at, hi, 3))
-    frames = wind + [out_at, out_at + 3, out_at + 6] + pull
-    ms = [60] * len(wind) + [80, 80, 80] + [60] * len(pull)  # ~0.7 s: the attack locks movement while it plays
-    return frames, ms, len(wind)  # strike = index of out_at
-
-
-def jump_frames(files):
-    """crouch, rise, apex, fall from one filmed hop (keyed 100..127): picked by how high the feet are."""
-    idx = list(range(100, 128))
-    bottoms = np.array([bbox(np.asarray(Image.open(files[i])))[3] for i in idx])
-    tops = np.array([bbox(np.asarray(Image.open(files[i])))[1] for i in idx])
+def jump_frames():
+    """crouch, rise, apex, fall from one filmed hop (keyed 14..44): picked by how high the feet are."""
+    idx = list(range(14, 45))
+    boxes = [bbox(load("jump", i)) for i in idx]
+    bottoms = np.array([b[3] for b in boxes])
+    tops = np.array([b[1] for b in boxes])
     ground = bottoms.max()
     air = np.nonzero(bottoms < ground - 8)[0]
     a0, a1 = air[0], air[-1]
@@ -67,38 +81,38 @@ def jump_frames(files):
 
 def main():
     plan = {}  # anim -> (state clip, keyed indices, ms per frame or list, loop)
-    plan["idle"] = ("idle", even(6, 139, 24), 139 / 24 * MS, True)
-    plan["walk"] = ("walk", even(72, 30, 15), 2 * MS, True)
-    plan["run"] = ("run", even(100, 20, 10), 50, True)  # 0.5 s a cycle: RUN is 260 px/s, a slower cycle slides the feet
-    af, ams, strike = attack_frames(keyed("attack"))
-    plan["attack"] = ("attack", af, ams, False)
-    plan["jump"] = ("jump", jump_frames(keyed("jump")), 125, False)
-    plan["hurt"] = ("hurt", even(84, 18, 9), 2 * MS, False)
-    plan["faint"] = ("death", list(range(40, 102, 3)), 3 * MS, False)
-    # no filmed wave or sleep: the win/wave plays the hop's arms-up apex poses, sleep holds the last knocked-out pose
-    jf = keyed("jump")
-    tops = [(bbox(np.asarray(Image.open(jf[i])))[1], i) for i in range(100, 128)]
+    plan["idle"] = ("idle", even(6, 98, 24), 98 / 24 * MS, True)  # keyed 104 matches 6: a seamless 4 s breath
+    plan["walk"] = ("walk", list(range(12, 38, 2)), 2 * MS, True)  # sprite-gen video-loop's cycle: keyed 12..38
+    plan["run"] = ("run2", even(100, 35, 10), 50, True)  # one two-step cycle (35 keyed frames) in 0.5 s: RUN is 260 px/s, a slower cycle slides the feet
+    # the punch: wind-up, strike (the clip's flash frames 110..116 are skipped), hold, pull-back: ~0.7 s
+    plan["attack"] = ("attack", [98, 101, 104, 107, 119, 122, 125, 128, 131, 134, 137, 140],
+                      [60] * 4 + [80] * 5 + [60] * 3, False)
+    plan["jump"] = ("jump", jump_frames(), 125, False)
+    plan["hurt"] = ("hurt", [15, 17, 19, 21, 23, 24], 2 * MS, False)  # flinch after the first hit, back to the guard
+    plan["faint"] = ("death", list(range(98, 146, 3)), 3 * MS, False)  # dizzy wobble, then the fall onto its back
+    # no filmed wave or sleep: the win/wave plays the hop's arms-up apex poses, sleep holds the knocked-out pose
+    tops = [(bbox(load("jump", i))[1], i) for i in range(14, 45)]
     apex_i = min(tops)[1]
     plan["wave"] = ("jump", [apex_i - 4, apex_i - 2, apex_i, apex_i + 2], 150, False)
-    plan["sleep"] = ("death", [101], 1000, True)
+    plan["sleep"] = ("death", [200], 1000, True)
 
     scale, cells, names, anims = {}, [], [], {}
     for anim, (state, idx, ms, loop) in plan.items():
-        files = keyed(state)
         if state not in scale:
-            x0, y0, x1, y1 = bbox(np.asarray(Image.open(files[0])))
+            x0, y0, x1, y1 = bbox(load(state, 0))
             scale[state] = IDLE_H / (y1 - y0)
         s = scale[state]
-        imgs = [np.asarray(Image.open(files[i]).convert("RGBA")) for i in idx]
+        imgs = [load(state, i) for i in idx]
         boxes = [bbox(a) for a in imgs]
         per_frame_feet = anim in ("jump", "wave")
         ground = max(b[3] for b in boxes)
         # one horizontal anchor per state: the clip's first frame centre (the still pose) lands where idle_0 is
-        fx0, _, fx1, _ = bbox(np.asarray(Image.open(files[0])))
+        fx0, _, fx1, _ = bbox(load(state, 0))
         cx = (fx0 + fx1) / 2
         for k, (a, (x0, y0, x1, y1)) in enumerate(zip(imgs, boxes)):
             p = Image.fromarray(a).crop((x0, y0, x1, y1))
-            p = p.resize((max(1, round(p.width * s)), max(1, round(p.height * s))), Image.LANCZOS)
+            k_s = min(s, CELL / p.width)  # the knocked-out pose lies wider than a cell: only those frames shrink to fit
+            p = p.resize((max(1, round(p.width * k_s)), max(1, round(p.height * k_s))), Image.LANCZOS)
             x = round(IDLE_CX + (x0 - cx) * s)
             y = FEET - p.height if per_frame_feet else round(FEET - (ground - y0) * s)
             assert p.width <= CELL and y >= 0, f"{anim}_{k} does not fit its cell ({p.size}, y {y})"
@@ -109,7 +123,7 @@ def main():
         each = ms if isinstance(ms, list) else [ms] * n
         anims[anim] = {"frames": [[f"{anim}_{k}", round(each[k])] for k in range(n)], "loop": loop}
 
-    anims["attack"]["strike"] = f"attack_{strike}"
+    anims["attack"]["strike"] = "attack_4"
     rows = -(-len(cells) // COLS)
     atlas = Image.new("RGBA", (CELL * COLS, CELL * rows))
     frames = {}
@@ -123,7 +137,7 @@ def main():
         {"frames": frames, "meta": {"app": "build_hero_video.py", "image": "hero-teal.png", "format": "RGBA8888",
                                     "size": {"w": atlas.width, "h": atlas.height}, "scale": "1",
                                     "animations": anims}}, indent=1), encoding="utf-8")
-    print(f"wrote hero-teal.png {atlas.size}, {len(cells)} frames; strike attack_{strike};",
+    print(f"wrote hero-teal.png {atlas.size}, {len(cells)} frames;",
           {a: len(v["frames"]) for a, v in anims.items()})
 
 

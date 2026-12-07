@@ -1,0 +1,43 @@
+{
+  "kind": "sprite-gen-video-canvas-report",
+  "still": [
+    768,
+    768
+  ],
+  "out": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\mochi2\\nexa-walk\\canvas.png",
+  "state": "walk",
+  "fit": "state",
+  "shape": "wide",
+  "ratio": 1.7774,
+  "canvas": [
+    1477,
+    831
+  ],
+  "offset": [
+    295,
+    63
+  ],
+  "headroom": 0.0,
+  "lead": 0.28,
+  "trail": 0.2,
+  "facing": "right",
+  "key_rgb": [
+    0,
+    255,
+    0
+  ],
+  "corner_rgb": [
+    0,
+    255,
+    0
+  ],
+  "key": "green",
+  "key_painted": [
+    0,
+    255,
+    0
+  ],
+  "normalized_px": 381117,
+  "normalized_pct": 64.62,
+  "why": "forced wide for a walk or run: room in front and behind, none above — its feet stay on the ground"
+}

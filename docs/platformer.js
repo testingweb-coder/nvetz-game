@@ -77,16 +77,17 @@ const PlatformMixin = {
       const w = p.x1 - p.x0, sc = (w + 16) / KP.PLAT_W;
       const img = this.physics.add.image(p.x0 - 8 - KP.PLAT_X * sc, p.top - KP.PLAT_TOP * sc, "kpPlatform").setOrigin(0).setScale(sc).setDepth(1);
       img.body.setAllowGravity(false).setImmovable(true).setSize(w / sc, 16 / sc).setOffset(KP.PLAT_X + 8 / sc, KP.PLAT_TOP);
-      img.body.friction.x = 0; // riders are carried by updatePlat, not by the physics too
+      img.body.friction.x = 0; // riders are carried by stepMovers, not by the physics too
       this.oneWays.push(img);
-      if (p.move) this.movers.push({ img, p, x: img.x, y: img.y });
+      if (p.move) this.movers.push({ img, p });
       else { img.body.moves = false; this.surfaces.push({ x0: p.x0, x1: p.x1, top: p.top }); }
     }
-    // one-way: only from above, falling, feet at or over the top last step
-    const fromAbove = (o, p) => o.body.velocity.y >= 0 && o.body.prev.y + o.body.height <= p.body.y + 8 + Math.abs(p.body.deltaY());
+    // one-way: only from above, not rising faster than the platform (one going up lends its speed to its rider),
+    // feet at or over the top last step
+    const fromAbove = (o, p) => o.body.velocity.y >= p.body.velocity.y - 1 && o.body.prev.y + o.body.height <= p.body.y + 8 + Math.abs(p.body.deltaY());
     this.physics.add.collider(h, this.solids);
     this.physics.add.collider(h, this.oneWays, null, fromAbove);
-    this.platT = 0;
+    this.platT = 0; this.rideAt = 0;
     this.physics.world.on("worldstep", d => this.stepMovers(d)); // per physics step: several can run in one frame
 
     // sign, checkpoints, gate
@@ -163,7 +164,8 @@ const PlatformMixin = {
       const E = m.E, C = m.C, dx = h.x - m.x;
       if (now < m.hurtUntil) { m.body.setVelocityX(m.body.velocity.x * 0.9); }
       else if (E.type === "acorn") {
-        if (m.x <= E.x0) m.dir = 1; else if (m.x >= E.x1) m.dir = -1;
+        // turns at either end of its walk, or at a wall (a hill) in the way
+        if (m.x <= E.x0 || m.body.blocked.left) m.dir = 1; else if (m.x >= E.x1 || m.body.blocked.right) m.dir = -1;
         m.body.setVelocityX(m.dir * C.speed); m.setFlipX(m.dir < 0);
       } else if (E.type === "bee") { // eases between its two points and bobs
         m.t += dt;
@@ -232,7 +234,8 @@ const PlatformMixin = {
     if (h.y > H + 60) return this.fallOut();
     if (this.down) { body.setVelocityX(0); return this.updatePlatShadow(); }
 
-    const onGround = body.blocked.down || body.touching.down;
+    // riding a platform that moves down leaves the feet a hair above it after each step: stepMovers puts them back
+    const onGround = body.blocked.down || body.touching.down || now - this.rideAt < 50;
     if (onGround) this.lastGround = now;
     if (onGround && !this.wasGround && this.airVy > 250) { this.landUntil = now + 90; Sfx.land(); this.dust(h.x, h.y, 5); }
     if (!onGround) this.airVy = body.velocity.y;
@@ -245,11 +248,8 @@ const PlatformMixin = {
     if (dir !== this.holdDir) { this.holdDir = dir; this.holdSince = now; }
     const running = k.SHIFT.isDown || (dir !== 0 && now - this.holdSince > PLAT.RUN_RAMP);
 
-    // standing on a moving platform: its speed is added on top of Mochi's own
-    const ride = onGround || now - this.lastGround < 120 ? this.movers.find(m => { const b = m.img.body; return Math.abs(body.bottom - b.y) < 14 && body.right > b.x && body.x < b.right; }) : null;
-    const rideVx = ride ? ride.img.body.velocity.x : 0;
     // horizontal: speed up towards the wanted speed, brake harder than that; the air gives less of both
-    let vx = body.velocity.x - (this.rideVx || 0);
+    let vx = body.velocity.x;
     if (this.busy === "hurt") vx *= 0.94;
     else {
       const want = this.busy === "attack" && onGround ? 0 : dir * (running ? RUN : WALK);
@@ -257,8 +257,7 @@ const PlatformMixin = {
       vx = vx < want ? Math.min(want, vx + a * dt) : Math.max(want, vx - a * dt);
       if (dir && !this.busy) h.setFlipX(dir < 0);
     }
-    body.setVelocityX(vx + rideVx); this.rideVx = rideVx;
-    if (ride && !this.jumping && body.velocity.y >= 0) body.setVelocityY(Math.max(body.velocity.y, ride.img.body.velocity.y)); // follow it down without a gap
+    body.setVelocityX(vx);
 
     // jump: buffered press, coyote time after a ledge; let go early for a short hop
     if (this.jumpBuffer && now - this.jumpBuffer < PLAT.BUFFER && now - this.lastGround < PLAT.COYOTE && this.busy !== "hurt") {
@@ -295,14 +294,21 @@ const PlatformMixin = {
     this.updatePlatShadow();
   },
 
-  // moving platforms ease between their two ends, moved by velocity (riders read it) aimed at where the next step
-  // should end; the physics clock, so they stop while paused
+  // after each physics step (several can run in one frame): a rider moves exactly as far as its platform did, then
+  // each platform gets the velocity that lands it where it should be after the next step. Both read the bodies, not
+  // the pictures: those catch up only once a frame. The physics clock, so they stop while paused.
   stepMovers(d) {
     this.platT += d;
+    const hb = this.hero.body;
     for (const m of this.movers) {
+      const b = m.img.body, top = Math.min(b.prev.y, b.y) - 3, low = Math.max(b.prev.y, b.y) + 3;
+      if (!this.down && hb.velocity.y >= b.velocity.y - 1 && hb.right > b.x && hb.x < b.right && hb.bottom >= top && hb.bottom <= low) {
+        hb.x += b.x - b.prev.x;
+        if (hb.bottom < b.y) { hb.y += b.y - hb.bottom; hb.velocity.y = 0; } // it moved down: feet back on it
+        this.rideAt = this.time.now;
+      }
       const { dx, dy, period } = m.p.move, k = (1 - Math.cos((this.platT + d) * Math.PI * 2 / period)) / 2;
-      const b = m.img.body;
-      b.setVelocity((m.x + dx * k - m.img.x) / d, (m.y + dy * k - m.img.y) / d);
+      b.setVelocity((m.p.x0 + dx * k - b.x) / d, (m.p.top + dy * k - b.y) / d);
     }
   },
 

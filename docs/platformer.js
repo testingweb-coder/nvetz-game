@@ -11,6 +11,8 @@ const PLAT = {
   MAX_FALL: 900,
   REACH: 120,      // claw box length from Mochi's centre
   LOOK: 0.2,       // camera leads by this share of the view: Mochi rides ~30% from the trailing edge
+  CAM_FEET: 175,   // the camera rises with Mochi once the feet are higher than this on screen (the head stays in view)
+  CAM_UP: 200,     // how far above the level's top the camera may rise (a jump off the highest platform)
   INVULN: 1500,    // ms safe after a respawn
 };
 // enemies by level-data type; atlas: the first one loaded wins (the generated art, else a stand-in already in the game)
@@ -33,17 +35,30 @@ const PlatformMixin = {
     // of the terrain faster than it, along the bottom (half size: their leaves stay below the grass line).
     // Each is one view wide and kept under the camera (scrollParallax): a TileSprite's canvas is as big as the
     // sprite, and a level-wide one passes the GPU's texture limit (4096 px on many phones), which draws nothing.
-    this.parallax = [["kpSky", 0.04, -12, 1], ["kpMountains", 0.18, -11, 1], ["kpFields", 0.42, -10, 1], ["kpFront", 1.2, 6, 0.5]].map(([key, f, d, s]) => {
-      const t = this.textures.get(key).getSourceImage(), sc = H * s / t.height;
-      const ts = this.add.tileSprite(0, H - H * s, PARALLAX_W / sc, t.height, key).setOrigin(0).setScale(sc).setDepth(d);
-      return { ts, f, sc };
+    // fy: share of the camera's rise the layer follows (the sky stays put on screen, the rest drop away by depth)
+    this.parallax = [["kpSky", 0.04, 0, -12, 1], ["kpMountains", 0.18, 0.18, -11, 1], ["kpFields", 0.42, 0.42, -10, 1], ["kpFront", 1.2, 1.2, 6, 0.5]].map(([key, f, fy, d, s]) => {
+      const t = this.textures.get(key).getSourceImage(), sc = H * s / t.height, y0 = H - H * s;
+      // the picture also repeats downwards, so a soft edge blends the opaque bottom row into the clear top one (a
+      // line along the layer's top): 2 clear rows below the picture, out of view, stand in for that row instead
+      if (!this.textures.exists(key + "Pad")) {
+        const c = this.textures.createCanvas(key + "Pad", t.width, t.height + 2);
+        c.context.drawImage(t, 0, 0); c.refresh();
+      }
+      const ts = this.add.tileSprite(0, y0, PARALLAX_W / sc, t.height + 2, key + "Pad").setOrigin(0).setScale(sc).setDepth(d);
+      return { ts, f, fy, y0, sc };
     });
   },
 
   // every frame, once the camera has its scroll (followupdate): the layers sit under it, their pictures scroll at f
   scrollParallax() {
-    const x = this.cameras.main.scrollX - PARALLAX_PAD;
-    for (const { ts, f, sc } of this.parallax) { ts.x = x; ts.tilePositionX = x * f / sc; }
+    // the view's top left in the world: scroll is offset from it by the zoom (worldView is a frame behind here)
+    const c = this.cameras.main, k = 1 - 1 / c.zoom;
+    const x = c.scrollX + c.width * c.originX * k - PARALLAX_PAD, y = c.scrollY + c.height * c.originY * k;
+    const w = Math.max(PARALLAX_W, c.width / c.zoom + 2 * PARALLAX_PAD); // a window wider than 21:9 widens them
+    for (const { ts, f, fy, y0, sc } of this.parallax) {
+      if (ts.width !== w / sc) ts.setSize(w / sc, ts.height);
+      ts.x = x; ts.y = y0 + y * (1 - fy); ts.tilePositionX = x * f / sc;
+    }
   },
 
   // a block's grass top at top, x0..x1: rounded ends with whole ground tiles between, all stretched sideways to fit
@@ -127,10 +142,12 @@ const PlatformMixin = {
     this.lastGround = 0; this.jumpBuffer = 0; this.jumping = false; this.holdDir = 0; this.holdSince = 0;
     this.wasGround = true; this.airVy = 0; this.landUntil = 0; this.nextStep = 0;
     this.lookX = -this.viewW() * PLAT.LOOK;
-    this.cameras.main.startFollow(h, true, 0.1, 0.1, this.lookX, 0);
+    // the camera may rise above the level when Mochi jumps high (followOffset y, set in updatePlat)
+    this.cameras.main.setBounds(0, -PLAT.CAM_UP, WORLD, H + PLAT.CAM_UP).startFollow(h, true, 0.1, 0.3, this.lookX, 0);
     this.cameras.main.on("followupdate", this.scrollParallax, this);
     // no pixel snapping here: it rounds Mochi and a moving platform separately, so a rider flickered by a pixel
     this.cameras.main.setRoundPixels(false);
+    this.cameras.main.setBackgroundColor(0x3494e1); // kp-sky's top colour: a rising camera can lead the sky by a pixel
     this.createPlatHud();
     this.drawHud();
     if (/[?&]check\b/.test(location.search)) this.checkLevel();
@@ -293,7 +310,8 @@ const PlatformMixin = {
     // camera leads in the facing direction, eased so turning round doesn't jerk the view
     const lead = (h.flipX ? 1 : -1) * this.viewW() * PLAT.LOOK;
     this.lookX += (lead - this.lookX) * Math.min(1, dt * 2.2);
-    this.cameras.main.setFollowOffset(this.lookX, 0);
+    // vertical: the camera aims at scrollY 0 (the level's own view) until the feet pass CAM_FEET, then rises with them
+    this.cameras.main.setFollowOffset(this.lookX, Math.max(h.y - H / 2, PLAT.CAM_FEET - H / 2));
     this.updatePlatShadow();
   },
 

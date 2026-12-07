@@ -233,7 +233,8 @@ const PlatformMixin = {
     this.physics.world.on("worldstep", d => this.stepMovers(d)); // per physics step: several can run in one frame
 
     // sign, checkpoints, gate
-    const topAt = x => this.surfaceTopAt(x, 0) ?? GROUND;
+    // still surfaces only: a mover's body is not in place yet while the level is built
+    const topAt = x => this.surfaceTopAt(x, 0, true) ?? GROUND;
     this.add.image(LV.sign, topAt(LV.sign) + 4, "kpSign").setOrigin(0.5, 1).setScale(0.7 / ART).setDepth(1);
     const flag = this.textures.get("kpFlag"); // two 128x192 frames (times ART): lowered, raised
     if (!flag.has("down")) { flag.add("down", 0, 0, 0, 128 * ART, 192 * ART); flag.add("up", 0, 128 * ART, 0, 128 * ART, 192 * ART); }
@@ -286,11 +287,11 @@ const PlatformMixin = {
   },
 
   // highest surface top at x that is at or below y (null: a pit)
-  surfaceTopAt(x, y) {
+  surfaceTopAt(x, y, still) {
     let best = null;
     const take = (x0, x1, top) => { if (x >= x0 && x <= x1 && top >= y - 4 && (best === null || top < best)) best = top; };
     for (const s of this.surfaces) take(s.x0, s.x1, s.top);
-    for (const m of this.movers) { const b = m.img.body; take(b.x, b.x + b.width, b.y); }
+    if (!still) for (const m of this.movers) { const b = m.img.body; take(b.x, b.x + b.width, b.y); }
     return best;
   },
 

@@ -1436,7 +1436,9 @@ const start = () => {
     backgroundColor: "#343a42", // road colour: shows through any sub-pixel edge row instead of white
     pixelArt: false,
     roundPixels: false, // the logo glow shader snaps to whole pixels when this is on, so the float stutters; the world camera sets its own
-    physics: { default: "arcade", arcade: { gravity: { y: GRAVITY } } },
+    // one physics step per drawn frame: a fixed 60 Hz step on a 120-144 Hz screen moved sprites on some frames and
+    // not others while the camera eased every frame, so they shook (most when falling fast)
+    physics: { default: "arcade", arcade: { gravity: { y: GRAVITY }, fixedStep: false } },
     scale: { mode: Phaser.Scale.NONE, width: w, height: h, zoom: 1 / DPR },
     scene: Game,
   });

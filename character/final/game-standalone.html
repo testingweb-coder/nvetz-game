@@ -178,10 +178,11 @@ const PlatformMixin = {
     for (const [x0, x1] of LV.ground) solid(x0, x1, GROUND);
     for (const [x0, x1, top] of LV.hills) solid(x0, x1, top);
     for (const p of LV.platforms) {
-      // the picture's grass reaches 8 px past each end; body offsets are in texture px (ART per KP px), scaled with it
+      // the picture's grass reaches 8 px past each end; body offsets are in texture px (ART per KP px), scaled with it.
+      // 40 deep (one-way, so only its top counts): a fast fall on a slow frame can't step over it
       const w = p.x1 - p.x0, sc = (w + 16) / KP.PLAT_W;
       const img = this.physics.add.image(p.x0 - 8 - KP.PLAT_X * sc, p.top - KP.PLAT_TOP * sc, "kpPlatform").setOrigin(0).setScale(sc / ART).setDepth(1);
-      img.body.setAllowGravity(false).setImmovable(true).setSize(w / sc * ART, 16 / sc * ART).setOffset((KP.PLAT_X + 8 / sc) * ART, KP.PLAT_TOP * ART);
+      img.body.setAllowGravity(false).setImmovable(true).setSize(w / sc * ART, 40 / sc * ART).setOffset((KP.PLAT_X + 8 / sc) * ART, KP.PLAT_TOP * ART);
       img.body.friction.x = 0; // riders are carried by stepMovers, not by the physics too
       this.oneWays.push(img);
       if (p.move) this.movers.push({ img, p });
@@ -398,15 +399,18 @@ const PlatformMixin = {
       else { this.manaFlash = now; Sfx.tone(220, 160, 0.09, "square", 0.08); }
     }
 
+    // pressing into a wall: the wall stops Mochi each step and the key speeds it up again, so the speed flickers
+    // around the walk threshold; standing still reads right and stays steady
+    const pushing = (dir > 0 && body.blocked.right) || (dir < 0 && body.blocked.left), av = pushing ? 0 : Math.abs(vx);
     if (!this.busy) {
       // 80 ms grace: a platform moving down lifts the feet for a frame
       if (!onGround && now - this.lastGround > 80) { h.anims.stop(); const vy = body.velocity.y; h.setFrame(vy < -200 ? "jump_1" : vy < 150 ? "jump_2" : "jump_3"); }
       else if (now < this.landUntil) { h.anims.stop(); h.setFrame("jump_0"); }
-      else if (Math.abs(vx) > 170) this.playIf("run");
-      else if (Math.abs(vx) > 15) this.playIf("walk");
+      else if (av > 170) this.playIf("run");
+      else if (av > 15) this.playIf("walk");
       else this.playIf("idle");
     }
-    if (onGround && Math.abs(vx) > 15 && now > this.nextStep) { Sfx.step(); this.nextStep = now + (Math.abs(vx) > 170 ? 230 : 340); }
+    if (onGround && av > 15 && now > this.nextStep) { Sfx.step(); this.nextStep = now + (av > 170 ? 230 : 340); }
 
     this.updateCheckpoints();
     if (Math.abs(h.x - this.LV.gate) < 40 && onGround) {
@@ -2045,7 +2049,9 @@ const start = () => {
     backgroundColor: "#343a42", // road colour: shows through any sub-pixel edge row instead of white
     pixelArt: false,
     roundPixels: false, // the logo glow shader snaps to whole pixels when this is on, so the float stutters; the world camera sets its own
-    physics: { default: "arcade", arcade: { gravity: { y: GRAVITY } } },
+    // one physics step per drawn frame: a fixed 60 Hz step on a 120-144 Hz screen moved sprites on some frames and
+    // not others while the camera eased every frame, so they shook (most when falling fast)
+    physics: { default: "arcade", arcade: { gravity: { y: GRAVITY }, fixedStep: false } },
     scale: { mode: Phaser.Scale.NONE, width: w, height: h, zoom: 1 / DPR },
     scene: Game,
   });

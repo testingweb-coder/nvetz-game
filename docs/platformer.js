@@ -82,9 +82,10 @@ const PlatformMixin = {
       if (p.move) this.movers.push({ img, p });
       else { img.body.moves = false; this.surfaces.push({ x0: p.x0, x1: p.x1, top: p.top }); }
     }
-    // one-way: only from above, not rising faster than the platform (one going up lends its speed to its rider),
+    // one-way: only from above, not rising (or, on a rising platform, not rising faster than it: it lends its speed
+    // to its rider),
     // feet at or over the top last step
-    const fromAbove = (o, p) => o.body.velocity.y >= p.body.velocity.y - 1 && o.body.prev.y + o.body.height <= p.body.y + 8 + Math.abs(p.body.deltaY());
+    const fromAbove = (o, p) => o.body.velocity.y >= Math.min(0, p.body.velocity.y) - 1 && o.body.prev.y + o.body.height <= p.body.y + 8 + Math.abs(p.body.deltaY());
     this.physics.add.collider(h, this.solids);
     this.physics.add.collider(h, this.oneWays, null, fromAbove);
     this.platT = 0; this.rideAt = 0;
@@ -128,6 +129,8 @@ const PlatformMixin = {
     this.lookX = -this.viewW() * PLAT.LOOK;
     this.cameras.main.startFollow(h, true, 0.1, 0.1, this.lookX, 0);
     this.cameras.main.on("followupdate", this.scrollParallax, this);
+    // no pixel snapping here: it rounds Mochi and a moving platform separately, so a rider flickered by a pixel
+    this.cameras.main.setRoundPixels(false);
     this.createPlatHud();
     this.drawHud();
     if (/[?&]check\b/.test(location.search)) this.checkLevel();
@@ -302,7 +305,7 @@ const PlatformMixin = {
     const hb = this.hero.body;
     for (const m of this.movers) {
       const b = m.img.body, top = Math.min(b.prev.y, b.y) - 3, low = Math.max(b.prev.y, b.y) + 3;
-      if (!this.down && hb.velocity.y >= b.velocity.y - 1 && hb.right > b.x && hb.x < b.right && hb.bottom >= top && hb.bottom <= low) {
+      if (!this.down && hb.velocity.y >= Math.min(0, b.velocity.y) - 1 && hb.right > b.x && hb.x < b.right && hb.bottom >= top && hb.bottom <= low) {
         hb.x += b.x - b.prev.x;
         if (hb.bottom < b.y) { hb.y += b.y - hb.bottom; hb.velocity.y = 0; } // it moved down: feet back on it
         this.rideAt = this.time.now;

@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1796618835">
-<link rel="apple-touch-icon" href="icon-180.png?v=1796618835">
+<link rel="manifest" href="manifest.webmanifest?v=1796618232">
+<link rel="apple-touch-icon" href="icon-180.png?v=1796618232">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -325,7 +325,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1796618835"; // build stamp (build_web.py): cached until the next build
+    const v = "1796618232"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed
@@ -1079,13 +1079,10 @@ class Game extends Phaser.Scene {
   createBoss(floor) {
     const BC = this.BC, [cw, ch] = BC.cell, [bw, bh] = BC.body;
     this.bossSpawn = this.plat ? this.LV.bossX : WORLD - 420; // near the end of the level
-    // platform levels: drawn 12 px down into the grass (the body still stands on the walk line); a big beast on the
-    // grass's back edge looked as if it floated
-    this.bossSink = this.plat ? 12 : 0;
-    this.bossShadow = this.add.ellipse(0, GROUND + 2 + this.bossSink, bw * 1.3 * BC.scale, 28 * BC.scale, 0x000000, 0.15).setDepth(1);
-    const b = this.boss = this.physics.add.sprite(this.bossSpawn, GROUND + this.bossSink, BC.atlas, "idle_0")
+    this.bossShadow = this.add.ellipse(0, GROUND + 2, bw * 1.3 * BC.scale, 28 * BC.scale, 0x000000, 0.15).setDepth(1);
+    const b = this.boss = this.physics.add.sprite(this.bossSpawn, GROUND, BC.atlas, "idle_0")
       .setOrigin(0.5, BC.feet / ch).setScale(BC.scale).setDepth(2);
-    b.body.setSize(bw, bh).setOffset((cw - bw) / 2, BC.feet - bh - this.bossSink / BC.scale); // body bottom = feet line (less the sink)
+    b.body.setSize(bw, bh).setOffset((cw - bw) / 2, BC.feet - bh); // body bottom = feet line
     b.setCollideWorldBounds(true);
     this.physics.add.collider(b, floor);
     b.on("animationcomplete", a => this.bossAnimDone(a.key));
@@ -1123,7 +1120,7 @@ class Game extends Phaser.Scene {
   resetBoss() {
     const b = this.boss;
     b.hp = this.BC.hp; this.bossMode = "wait"; this.bossReadyAt = 0;
-    b.setPosition(this.bossSpawn, GROUND + this.bossSink).setFlipX(true).body.setVelocity(0, 0);
+    b.setPosition(this.bossSpawn, GROUND).setFlipX(true).body.setVelocity(0, 0);
     b.play(this.bk("idle"));
     this.banner.setText("");
     this.drawHud();
@@ -1140,7 +1137,7 @@ class Game extends Phaser.Scene {
 
   updateBoss() {
     const b = this.boss, h = this.hero, dx = h.x - b.x, dist = Math.abs(dx), m = this.bossMode;
-    this.bossShadow.setPosition(b.x, GROUND + 2 + this.bossSink);
+    this.bossShadow.setPosition(b.x, GROUND + 2);
     if (m === "hurt") return void b.body.setVelocityX(b.body.velocity.x * 0.9); // knock-back slides out
     if (m === "dead" || m === "roar" || m === "attack") return void b.body.setVelocityX(0);
     if (m === "wait") {

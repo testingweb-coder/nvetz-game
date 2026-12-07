@@ -1,0 +1,490 @@
+// Platform levels (LEVELS[n].type === "platform", data in level<n>.js): terrain with pits, solid hills, one-way and
+// moving platforms, coins, hibiscus, checkpoints, the finish gate, a countdown, parallax and look-ahead camera.
+// game.html copies these methods onto its Game scene (Object.assign) and branches to them in buildScene/update.
+const PLAT = {
+  JUMP_V: 650,     // apex ~141 px: one floating platform up, never two
+  FALL_G: 0.25,    // extra gravity share while falling: a quicker drop, less floaty
+  ACC: 1500, DEC: 2100, AIR: 0.65, // px/s² speeding up, braking; share of both in the air
+  RUN_RAMP: 350,   // ms holding one direction before walk becomes run
+  COYOTE: 100, BUFFER: 130, // ms: a jump still works this long after leaving a ledge / this long before landing
+  JUMP_CUT: 0.45,  // jump released while rising: rise speed kept, so a tap gives a short hop
+  MAX_FALL: 900,
+  REACH: 120,      // claw box length from Mochi's centre
+  LOOK: 0.2,       // camera leads by this share of the view: Mochi rides ~30% from the trailing edge
+  INVULN: 1500,    // ms safe after a respawn
+};
+// enemies by level-data type; atlas: the first one loaded wins (the generated art, else a stand-in already in the game)
+const PLAT_ENEMY = {
+  acorn: { atlas: ["acorn", "rat"], scale: 0.42, body: [110, 90], hp: 1, speed: 70 },
+  bee: { atlas: ["bee", "hornet"], scale: 0.42, body: [100, 90], hp: 1, speed: 0 },
+  squirrel: { atlas: ["squirrel"], scale: 0.6, body: [100, 100], hp: 2, speed: 200, jump: 450, wake: 380 },
+};
+// terrain art (character/build_kampung.py): the grass surface's row in kp-ground / kp-ledge-*, their size, the ledge's
+// lip past the block edge, the tile's width; kp-platform's grass surface row and grass width
+const KP = { TOP: 14, H: 128, LEDGE: 122, LIP: 12, TILE: 540, PLAT_TOP: 22, PLAT_W: 180, PLAT_X: 4 };
+
+const PlatformMixin = {
+  drawPlatWorld() {
+    const LV = this.LV = this.L.data;
+    WORLD = LV.width;
+    // parallax: each layer repeats sideways and moves at its share of the camera's scroll; the plants pass in front
+    // of the terrain faster than it, along the bottom (half size: their leaves stay below the grass line)
+    for (const [key, f, d, s] of [["kpSky", 0.04, -12, 1], ["kpMountains", 0.18, -11, 1], ["kpFields", 0.42, -10, 1], ["kpFront", 1.2, 6, 0.5]]) {
+      const t = this.textures.get(key).getSourceImage(), sc = H * s / t.height;
+      this.add.tileSprite(0, H - H * s, (WORLD * f + 2600) / sc, t.height, key).setOrigin(0).setScale(sc).setScrollFactor(f, 1).setDepth(d);
+    }
+  },
+
+  // a block's grass top at top, x0..x1: rounded ends with whole ground tiles between, all stretched sideways to fit
+  // (the ends run on into the tile, so no seam shows). Plain dark soil behind fills what the art leaves below.
+  drawBlock(x0, x1, top) {
+    const w = x1 - x0 + 2 * KP.LIP, ends = 2 * KP.LEDGE;
+    let n = Math.max(0, Math.round((w - ends) / KP.TILE));
+    if (n > 0 && w / (ends + n * KP.TILE) < 0.75) n--; // squashing more than this crowds the rocks
+    const sx = w / (ends + n * KP.TILE), y = top - KP.TOP;
+    let x = x0 - KP.LIP;
+    this.add.graphics().setDepth(-1).fillStyle(0x6e3a17, 1).fillRect(x0, top + 80, x1 - x0, H - top);
+    this.add.image(x, y, "kpLedgeL").setOrigin(0).setScale(sx, 1); x += KP.LEDGE * sx;
+    if (n) { this.add.tileSprite(x, y, n * KP.TILE, KP.H, "kpGround").setOrigin(0).setScale(sx, 1); x += n * KP.TILE * sx; }
+    this.add.image(x, y, "kpLedgeR").setOrigin(0).setScale(sx, 1);
+  },
+
+  createPlat() {
+    const LV = this.LV, h = this.hero;
+    this.physics.world.setBoundsCollision(true, true, false, false); // open top, open bottom: pits fall out of the world
+    this.solids = []; this.oneWays = []; this.movers = []; this.surfaces = [];
+    const solid = (x0, x1, top) => {
+      const z = this.add.zone((x0 + x1) / 2, (top + H + 200) / 2, x1 - x0, H + 200 - top);
+      this.physics.add.existing(z, true);
+      this.solids.push(z); this.surfaces.push({ x0, x1, top });
+      this.drawBlock(x0, x1, top);
+    };
+    for (const [x0, x1] of LV.ground) solid(x0, x1, GROUND);
+    for (const [x0, x1, top] of LV.hills) solid(x0, x1, top);
+    for (const p of LV.platforms) {
+      // the picture's grass reaches 8 px past each end; body offsets are in texture px, scaled with the picture
+      const w = p.x1 - p.x0, sc = (w + 16) / KP.PLAT_W;
+      const img = this.physics.add.image(p.x0 - 8 - KP.PLAT_X * sc, p.top - KP.PLAT_TOP * sc, "kpPlatform").setOrigin(0).setScale(sc).setDepth(1);
+      img.body.setAllowGravity(false).setImmovable(true).setSize(w / sc, 16 / sc).setOffset(KP.PLAT_X + 8 / sc, KP.PLAT_TOP);
+      img.body.friction.x = 0; // riders are carried by updatePlat, not by the physics too
+      this.oneWays.push(img);
+      if (p.move) this.movers.push({ img, p, x: img.x, y: img.y });
+      else { img.body.moves = false; this.surfaces.push({ x0: p.x0, x1: p.x1, top: p.top }); }
+    }
+    // one-way: only from above, falling, feet at or over the top last step
+    const fromAbove = (o, p) => o.body.velocity.y >= 0 && o.body.prev.y + o.body.height <= p.body.y + 8 + Math.abs(p.body.deltaY());
+    this.physics.add.collider(h, this.solids);
+    this.physics.add.collider(h, this.oneWays, null, fromAbove);
+    this.platT = 0;
+    this.physics.world.on("worldstep", d => this.stepMovers(d)); // per physics step: several can run in one frame
+
+    // sign, checkpoints, gate
+    const topAt = x => this.surfaceTopAt(x, 0) ?? GROUND;
+    this.add.image(LV.sign, topAt(LV.sign) + 4, "kpSign").setOrigin(0.5, 1).setScale(0.7).setDepth(1);
+    const flag = this.textures.get("kpFlag"); // two 128x192 frames: lowered, raised
+    if (!flag.has("down")) { flag.add("down", 0, 0, 0, 128, 192); flag.add("up", 0, 128, 0, 128, 192); }
+    this.checkpoints = LV.checkpoints.map(x => {
+      const f = this.add.image(x, topAt(x) + 4, "kpFlag", "down").setOrigin(0.5, 1).setScale(0.6).setDepth(1);
+      f.cpX = x; f.on = false;
+      return f;
+    });
+    this.gate = this.add.image(LV.gate, topAt(LV.gate) + 6, "kpGate").setOrigin(0.5, 1).setScale(0.85).setDepth(1);
+
+    // coins and hibiscus
+    const pts = [];
+    for (const c of LV.coins) {
+      if (c.line) { const [x0, x1, y, n] = c.line; for (let i = 0; i < n; i++) pts.push([x0 + (x1 - x0) * i / Math.max(1, n - 1), y]); }
+      else { const [x0, x1, base, peak, n] = c.arc; for (let i = 0; i < n; i++) { const t = i / (n - 1); pts.push([x0 + (x1 - x0) * t, base - (base - peak) * 4 * t * (1 - t)]); } }
+    }
+    if (!this.anims.exists("coinSpin")) this.anims.create({ key: "coinSpin", frames: this.anims.generateFrameNumbers("kpCoinSpin"), frameRate: 8, repeat: -1 });
+    this.coins = pts.map(([x, y], i) => this.add.sprite(x, y, "kpCoinSpin").setScale(28 / 64).setDepth(2).play({ key: "coinSpin", startFrame: i % 4 }));
+    this.coinsTotal = this.coins.length;
+    const fk = "kpHibiscus", fs = 54 / this.textures.get(fk).getSourceImage().width; // 96 px with its glow: the flower ~36 px
+    this.flowers = LV.flowers.map(([x, y]) => this.add.image(x, y, fk).setScale(fs).setDepth(2));
+    this.tweens.add({ targets: this.flowers, y: "-=6", duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: this.flowers, angle: 8, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.coinCount = 0; this.flowerCount = 0;
+
+    this.createEnemies();
+    this.heroHP = HERO_HP; this.heroKO = false; this.invulnUntil = 0; this.mana = MANA_MAX; this.manaFlash = 0;
+    this.bossMode = "wait"; // keeps the boss bar hidden
+    this.timeLeft = LV.time; this.over = false;
+    this.respawn = { x: LV.start, y: GROUND };
+    h.setPosition(LV.start, GROUND);
+    this.lastGround = 0; this.jumpBuffer = 0; this.jumping = false; this.holdDir = 0; this.holdSince = 0;
+    this.wasGround = true; this.airVy = 0; this.landUntil = 0; this.nextStep = 0;
+    this.lookX = -this.viewW() * PLAT.LOOK;
+    this.cameras.main.startFollow(h, true, 0.1, 0.1, this.lookX, 0);
+    this.createPlatHud();
+    this.drawHud();
+    if (/[?&]check\b/.test(location.search)) this.checkLevel();
+  },
+
+  // highest surface top at x that is at or below y (null: a pit)
+  surfaceTopAt(x, y) {
+    let best = null;
+    const take = (x0, x1, top) => { if (x >= x0 && x <= x1 && top >= y - 4 && (best === null || top < best)) best = top; };
+    for (const s of this.surfaces) take(s.x0, s.x1, s.top);
+    for (const m of this.movers) { const b = m.img.body; take(b.x, b.x + b.width, b.y); }
+    return best;
+  },
+
+  createEnemies() {
+    this.enemies = this.LV.enemies.map(e => {
+      const C = PLAT_ENEMY[e.type], atlas = C.atlas.find(a => this.textures.exists(a));
+      const [bw, bh] = C.body, fly = e.type === "bee";
+      const x = fly ? e.from[0] : e.x ?? (e.x0 + e.x1) / 2, y = fly ? e.from[1] : (e.top ?? GROUND);
+      const m = this.physics.add.sprite(x, y, atlas, "idle_0").setOrigin(0.5, fly ? 0.6 : 180 / 192).setScale(C.scale).setDepth(2);
+      m.body.setSize(bw, bh).setOffset((192 - bw) / 2, fly ? 192 * 0.6 - bh / 2 : 180 - bh);
+      if (fly) { m.body.setAllowGravity(false); m.body.moves = false; }
+      else { this.physics.add.collider(m, this.solids); this.physics.add.collider(m, this.oneWays, null, (o, p) => o.body.velocity.y >= 0 && o.body.prev.y + o.body.height <= p.body.y + 8); }
+      Object.assign(m, { E: e, C, atlas, hp: C.hp, mode: e.type === "squirrel" ? "wait" : "go", dir: -1, hurtUntil: 0, nextHop: 0, hopAt: 0, t: Math.random() * 6 });
+      m.play(this.anims.exists(`${atlas}_walk`) ? `${atlas}_walk` : this.anims.exists(`${atlas}_fly`) ? `${atlas}_fly` : `${atlas}_idle`);
+      return m;
+    });
+  },
+
+  updateEnemies(dt) {
+    const h = this.hero, now = this.time.now, hb = this.inset(h.body, 12);
+    for (const m of this.enemies) {
+      if (m.mode === "dead") continue;
+      const E = m.E, C = m.C, dx = h.x - m.x;
+      if (now < m.hurtUntil) { m.body.setVelocityX(m.body.velocity.x * 0.9); }
+      else if (E.type === "acorn") {
+        if (m.x <= E.x0) m.dir = 1; else if (m.x >= E.x1) m.dir = -1;
+        m.body.setVelocityX(m.dir * C.speed); m.setFlipX(m.dir < 0);
+      } else if (E.type === "bee") { // eases between its two points and bobs
+        m.t += dt;
+        const period = Math.hypot(E.to[0] - E.from[0], E.to[1] - E.from[1]) / 60, k = (1 - Math.cos(m.t * Math.PI * 2 / period)) / 2;
+        const tx = E.from[0] + (E.to[0] - E.from[0]) * k, ty = E.from[1] + (E.to[1] - E.from[1]) * k + Math.sin(m.t * 5) * 8;
+        m.setFlipX(tx < m.x - 0.5 ? true : tx > m.x + 0.5 ? false : m.flipX);
+        m.setPosition(tx, ty); // body.moves is off: the body follows the sprite
+      } else this.updateHopper(m, dx, now);
+      if (m.y > H + 100) { m.mode = "dead"; m.body.enable = false; m.setVisible(false); continue; } // hopped into a pit
+      if (!this.down && !this.won && this.overlaps(hb, m.body)) {
+        this.hitHero(Math.sign(dx) || 1, 1, m.x);
+        if (E.type !== "bee") { m.body.setVelocityX(-Math.sign(dx) * 140); m.hurtUntil = now + 300; m.dir = -Math.sign(dx) || m.dir; }
+      }
+    }
+  },
+
+  // the squirrel: waits, then hops at Mochi with a crouch before each leap (the boss levels' monster hop)
+  updateHopper(m, dx, now) {
+    const C = m.C, ground = m.body.blocked.down || m.body.touching.down;
+    if (m.mode === "wait") { if (Math.abs(dx) < C.wake) { m.mode = "hop"; m.nextHop = now + 300; } return; }
+    if (!ground) { m.anims.stop(); m.setFrame("leap_0"); m.wasAir = true; return; }
+    if (m.wasAir) { m.wasAir = false; m.body.setVelocityX(0); m.anims.stop(); m.setFrame("land_0"); m.landUntil = now + 160; return; }
+    if (m.hopAt) { if (now >= m.hopAt) { m.hopAt = 0; m.body.setVelocity(Math.sign(dx) * C.speed, -C.jump); } return; }
+    if (now >= m.nextHop && !this.down) { m.setFlipX(dx < 0).anims.stop(); m.setFrame("crouch_0"); m.hopAt = now + 220; m.nextHop = now + 1100 + Math.random() * 500; }
+    else if (now >= m.landUntil && !m.anims.isPlaying) { m.body.setVelocityX(0); m.play(`${m.atlas}_idle`); }
+  },
+
+  inset(b, d) { return { x: b.x + d, y: b.y + d, width: b.width - 2 * d, height: b.height - 2 * d }; },
+  overlaps(a, b) { return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height; },
+
+  // the claw lands on every enemy inside a box in front of Mochi
+  platStrike() {
+    const h = this.hero, dir = h.flipX ? -1 : 1;
+    const box = { x: dir > 0 ? h.x - 10 : h.x - PLAT.REACH + 10, y: h.y - 105, width: PLAT.REACH, height: 115 };
+    this.clawSwipe();
+    for (const m of this.enemies) if (m.mode !== "dead" && this.overlaps(box, m.body)) this.hitEnemy(m, dir);
+  },
+
+  hitEnemy(m, dir) {
+    m.hp--;
+    this.impact(m, m.x - dir * 15, m.y - 25, 0xffe066, 0.004);
+    Sfx.hit();
+    if (m.hp > 0) { m.hurtUntil = this.time.now + 350; m.hopAt = 0; m.play(`${m.atlas}_hurt`); m.body.setVelocity(dir * 180, m.E.type === "bee" ? 0 : -120); return; }
+    m.mode = "dead"; m.body.moves = true; m.body.setAllowGravity(true).setVelocity(dir * 140, -180); m.play(`${m.atlas}_faint`);
+    m.body.checkCollision.none = true; // falls through the floor as it fades
+    if (!Sfx.sample(m.atlas, 0.7)) Sfx.pop();
+    this.time.delayedCall(500, () => this.tweens.add({ targets: m, alpha: 0, duration: 350, onComplete: () => { m.body.enable = false; m.setVisible(false); } }));
+  },
+
+  updatePlat() {
+    const k = this.keys, h = this.hero, body = h.body, JD = Phaser.Input.Keyboard.JustDown, now = this.time.now;
+    const dt = Math.min(0.05, this.game.loop.delta / 1000);
+    if (this.over) {
+      if (JD(k.ENTER) || JD(k.SPACE)) this.continuePlat();
+      else if (JD(k.R)) this.playLevel(this.levelN);
+      return;
+    }
+    if (this.won) { body.setVelocityX(body.velocity.x * 0.85); return this.updatePlatShadow(); }
+    this.mana = Math.min(MANA_MAX, this.mana + MANA_REGEN * dt);
+    this.drawMana();
+    this.timeLeft = Math.max(0, this.timeLeft - dt);
+    this.drawTimer();
+    if (this.timeLeft <= 0) return this.gameOver("Time's up!", true);
+    this.updateEnemies(dt);
+    this.updatePickups();
+    if (h.y > H + 60) return this.fallOut();
+    if (this.down) { body.setVelocityX(0); return this.updatePlatShadow(); }
+
+    const onGround = body.blocked.down || body.touching.down;
+    if (onGround) this.lastGround = now;
+    if (onGround && !this.wasGround && this.airVy > 250) { this.landUntil = now + 90; Sfx.land(); this.dust(h.x, h.y, 5); }
+    if (!onGround) this.airVy = body.velocity.y;
+    this.wasGround = onGround;
+
+    const left = k.LEFT.isDown || k.A.isDown, right = k.RIGHT.isDown || k.D.isDown, dir = (right ? 1 : 0) - (left ? 1 : 0);
+    const jumpHeld = k.SPACE.isDown || k.UP.isDown || k.W.isDown;
+    if (JD(k.SPACE) || JD(k.UP) || JD(k.W)) this.jumpBuffer = now;
+    const attack = JD(k.X) || JD(k.J);
+    if (dir !== this.holdDir) { this.holdDir = dir; this.holdSince = now; }
+    const running = k.SHIFT.isDown || (dir !== 0 && now - this.holdSince > PLAT.RUN_RAMP);
+
+    // standing on a moving platform: its speed is added on top of Mochi's own
+    const ride = onGround || now - this.lastGround < 120 ? this.movers.find(m => { const b = m.img.body; return Math.abs(body.bottom - b.y) < 14 && body.right > b.x && body.x < b.right; }) : null;
+    const rideVx = ride ? ride.img.body.velocity.x : 0;
+    // horizontal: speed up towards the wanted speed, brake harder than that; the air gives less of both
+    let vx = body.velocity.x - (this.rideVx || 0);
+    if (this.busy === "hurt") vx *= 0.94;
+    else {
+      const want = this.busy === "attack" && onGround ? 0 : dir * (running ? RUN : WALK);
+      const a = (want !== 0 && Math.sign(want) === Math.sign(vx) && Math.abs(want) > Math.abs(vx) ? PLAT.ACC : PLAT.DEC) * (onGround ? 1 : PLAT.AIR);
+      vx = vx < want ? Math.min(want, vx + a * dt) : Math.max(want, vx - a * dt);
+      if (dir && !this.busy) h.setFlipX(dir < 0);
+    }
+    body.setVelocityX(vx + rideVx); this.rideVx = rideVx;
+    if (ride && !this.jumping && body.velocity.y >= 0) body.setVelocityY(Math.max(body.velocity.y, ride.img.body.velocity.y)); // follow it down without a gap
+
+    // jump: buffered press, coyote time after a ledge; let go early for a short hop
+    if (this.jumpBuffer && now - this.jumpBuffer < PLAT.BUFFER && now - this.lastGround < PLAT.COYOTE && this.busy !== "hurt") {
+      body.setVelocityY(-PLAT.JUMP_V); this.jumpBuffer = 0; this.lastGround = 0; this.jumping = true;
+      if (this.busy === "attack") this.busy = null;
+      Sfx.jump(); this.dust(h.x, h.y, 3);
+    }
+    if (this.jumping && !jumpHeld && body.velocity.y < 0) { body.setVelocityY(body.velocity.y * PLAT.JUMP_CUT); this.jumping = false; }
+    if (body.velocity.y >= 0) this.jumping = false;
+    body.setGravityY(body.velocity.y > 0 ? GRAVITY * PLAT.FALL_G : 0);
+    if (body.velocity.y > PLAT.MAX_FALL) body.setVelocityY(PLAT.MAX_FALL);
+
+    if (attack && !this.busy) {
+      if (this.mana >= MANA_ATTACK) { this.mana -= MANA_ATTACK; this.oneShot("attack"); }
+      else { this.manaFlash = now; Sfx.tone(220, 160, 0.09, "square", 0.08); }
+    }
+
+    if (!this.busy) {
+      // 80 ms grace: a platform moving down lifts the feet for a frame
+      if (!onGround && now - this.lastGround > 80) { h.anims.stop(); const vy = body.velocity.y; h.setFrame(vy < -200 ? "jump_1" : vy < 150 ? "jump_2" : "jump_3"); }
+      else if (now < this.landUntil) { h.anims.stop(); h.setFrame("jump_0"); }
+      else if (Math.abs(vx) > 170) this.playIf("run");
+      else if (Math.abs(vx) > 15) this.playIf("walk");
+      else this.playIf("idle");
+    }
+    if (onGround && Math.abs(vx) > 15 && now > this.nextStep) { Sfx.step(); this.nextStep = now + (Math.abs(vx) > 170 ? 230 : 340); }
+
+    this.updateCheckpoints();
+    if (Math.abs(h.x - this.LV.gate) < 40 && onGround) this.winPlat();
+    // camera leads in the facing direction, eased so turning round doesn't jerk the view
+    const lead = (h.flipX ? 1 : -1) * this.viewW() * PLAT.LOOK;
+    this.lookX += (lead - this.lookX) * Math.min(1, dt * 2.2);
+    this.cameras.main.setFollowOffset(this.lookX, 0);
+    this.updatePlatShadow();
+  },
+
+  // moving platforms ease between their two ends, moved by velocity (riders read it) aimed at where the next step
+  // should end; the physics clock, so they stop while paused
+  stepMovers(d) {
+    this.platT += d;
+    for (const m of this.movers) {
+      const { dx, dy, period } = m.p.move, k = (1 - Math.cos((this.platT + d) * Math.PI * 2 / period)) / 2;
+      const b = m.img.body;
+      b.setVelocity((m.x + dx * k - m.img.x) / d, (m.y + dy * k - m.img.y) / d);
+    }
+  },
+
+  updatePlatShadow() {
+    const h = this.hero, top = this.surfaceTopAt(h.x, h.y);
+    if (top === null || h.y > H) return void this.shadow.setVisible(false);
+    const s = Math.max(0.4, 1 - (top - h.y) / 250);
+    this.shadow.setVisible(true).setPosition(h.x, top + 2).setScale(s).setAlpha(s);
+  },
+
+  updatePickups() {
+    const b = this.hero.body, cx = b.x + b.width / 2, cy = b.y + b.height / 2, hw = b.width / 2 + 12, hh = b.height / 2 + 12;
+    const near = o => o.visible && o.active && Math.abs(o.x - cx) < hw && Math.abs(o.y - cy) < hh;
+    for (const c of this.coins) if (!c.taken && near(c)) {
+      c.taken = true; this.coinCount++; Sfx.coin();
+      this.tweens.killTweensOf(c);
+      this.tweens.add({ targets: c, y: c.y - 40, alpha: 0, duration: 300, ease: "Quad.easeOut", onComplete: () => c.setVisible(false) });
+      this.paintCounters(true);
+    }
+    for (const f of this.flowers) if (!f.taken && near(f)) {
+      f.taken = true; this.flowerCount++; Sfx.flower();
+      this.sparkle(f.x, f.y, 0xff6a8a, 12);
+      this.tweens.killTweensOf(f);
+      this.tweens.add({ targets: f, scale: f.scale * 1.8, alpha: 0, duration: 400, onComplete: () => f.setVisible(false) });
+      this.say(`HIBISCUS  ${this.flowerCount} / ${this.flowers.length}`, 1500);
+      this.paintCounters(false, true);
+    }
+  },
+
+  updateCheckpoints() {
+    const h = this.hero;
+    for (const f of this.checkpoints) if (!f.on && h.x > f.cpX - 20) {
+      f.on = true; f.setFrame("up");
+      this.tweens.add({ targets: f, scaleY: f.scaleY * 1.15, duration: 140, yoyo: true });
+      this.respawn = { x: f.cpX, y: f.y - 4 };
+      this.heroHP = HERO_HP; this.drawHud(); // a checkpoint heals
+      Sfx.checkpoint(); this.sparkle(f.x, f.y - 60, 0x7ff5e6, 10);
+      this.say("CHECKPOINT!", 1400);
+    }
+  },
+
+  // fell into a pit: one paw lost, back to the last checkpoint
+  fallOut() {
+    this.heroHP = Math.max(0, this.heroHP - 1);
+    this.drawHud(); this.hudHit(1); Sfx.yelp();
+    if (this.heroHP <= 0) return this.gameOver("Mochi fell into the paddy!", true);
+    this.cameras.main.flash(250, 255, 255, 255);
+    this.placeAtRespawn();
+  },
+
+  placeAtRespawn() {
+    const h = this.hero;
+    h.body.reset(this.respawn.x, this.respawn.y); // reset, not setPosition: a stale previous position would push the body down through the floor
+    h.setFlipX(false).setAlpha(1).play("idle");
+    this.busy = null; this.down = false; this.heroKO = false; this.landUntil = 0;
+    this.invulnUntil = this.time.now + PLAT.INVULN;
+    this.tweens.add({ targets: h, alpha: 0.4, duration: 120, yoyo: true, repeat: 5, onComplete: () => h.setAlpha(1) });
+  },
+
+  gameOver(why, sound) {
+    if (this.over) return;
+    this.over = true; this.down = true; this.heroKO = true;
+    if (sound) Sfx.lose();
+    this.banner.setText("");
+    if (this.pad) for (const id of [...this.padTouch.keys()]) this.padRelease({ id });
+    this.padBox?.setVisible(false);
+    this.overCard = this.overlay("GAME OVER", why, this.touch ? "Tap to continue from the checkpoint" : "Enter  continue from checkpoint    |    R  restart level");
+  },
+
+  continuePlat() {
+    this.overCard?.destroy(); this.overCard = null; this.over = false;
+    this.heroHP = HERO_HP; this.mana = MANA_MAX; this.timeLeft = Math.max(this.timeLeft, 90);
+    this.placeAtRespawn(); this.drawHud();
+    this.padBox?.setVisible(true);
+  },
+
+  winPlat() {
+    if (this.won) return;
+    const h = this.hero;
+    this.won = true; this.busy = "wave";
+    if (this.pad) { for (const id of [...this.padTouch.keys()]) this.padRelease({ id }); this.padBox.setVisible(false); }
+    h.setFlipX(false).play("wave"); h.body.setVelocityY(-380);
+    this.time.delayedCall(700, () => { h.play("wave"); h.body.setVelocityY(-300); });
+    for (let i = 0; i < 4; i++) this.time.delayedCall(i * 250, () => this.sparkle(h.x + Phaser.Math.Between(-60, 60), h.y - Phaser.Math.Between(40, 130), 0xffe066, 10));
+    Sfx.music.stop(); Sfx.win();
+    progress.clear(this.levelN);
+    const time = this.LV.time - this.timeLeft;
+    const best = progress.record(this.levelN, { coins: this.coinCount, flowers: this.flowerCount });
+    this.gear.setVisible(false);
+    const next = nextLevel(this.levelN);
+    this.time.delayedCall(1600, () => this.overlay("LEVEL CLEAR!",
+      `Coins ${this.coinCount}/${this.coinsTotal}  ·  Hibiscus ${this.flowerCount}/${this.flowers.length}  ·  ${this.fmtTime(time)}${best ? "  ·  New best!" : ""}`,
+      this.touch ? "Tap for the next level" : next ? "Enter  next level    |    R  play again" : "R  play again"));
+  },
+
+  // little round puffs at Mochi's feet (take-off, landing)
+  dust(x, y, n) {
+    for (let i = 0; i < n; i++) {
+      const p = this.add.circle(x + Phaser.Math.Between(-18, 18), y - 4, Phaser.Math.Between(5, 9), 0xfff6e6, 0.9).setDepth(2);
+      this.tweens.add({ targets: p, x: p.x + Phaser.Math.Between(-30, 30), y: p.y - Phaser.Math.Between(6, 18), scale: 0.2, alpha: 0, duration: 380, onComplete: () => p.destroy() });
+    }
+  },
+
+  sparkle(x, y, color, n) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, d = 30 + Math.random() * 40;
+      const p = this.add.star(x, y, 4, 2, 6, color).setDepth(20);
+      this.tweens.add({ targets: p, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, angle: 180, scale: 0.2, alpha: 0, duration: 520, ease: "Quad.easeOut", onComplete: () => p.destroy() });
+    }
+  },
+
+  fmtTime(s) { s = Math.ceil(s); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; },
+
+  // top centre: countdown; top right: coins and hibiscus beside the ⚙. Dark teal pills with gold rims, as the Mochi panel
+  createPlatHud() {
+    const font = { font: "bold 17px Tahoma", color: "#ffffff", stroke: "#06121a", strokeThickness: 4 };
+    this.platHudG = this.add.graphics();
+    this.timerText = this.add.text(0, 0, "", font).setOrigin(0, 0.5);
+    this.coinText = this.add.text(0, 0, "", font).setOrigin(0, 0.5);
+    this.flowerText = this.add.text(0, 0, "", font).setOrigin(0, 0.5);
+    this.coinIcon = this.add.image(0, 0, "kpCoin");
+    this.flowerIcon = this.add.image(0, 0, "kpHibiscus");
+    this.platHud = this.add.container(0, 0, [this.platHudG, this.coinIcon, this.flowerIcon, this.timerText, this.coinText, this.flowerText]).setScrollFactor(0).setDepth(10);
+    this.layoutPlatHud();
+  },
+
+  layoutPlatHud() {
+    const VW = this.viewW(), y = GEAR_Y, g = this.platHudG.clear();
+    const pill = (cx, w) => {
+      g.fillStyle(0x000000, 0.3).fillRoundedRect(cx - w / 2, y - 14, w, 32, 16);
+      g.fillStyle(0x0b2a30, 0.92).fillRoundedRect(cx - w / 2, y - 16, w, 32, 16);
+      g.lineStyle(2, 0xf2c14e, 1).strokeRoundedRect(cx - w / 2, y - 16, w, 32, 16);
+      g.lineStyle(1, 0x3fd1c4, 0.5).strokeRoundedRect(cx - w / 2 + 3, y - 13, w - 6, 26, 13);
+      const ix = cx - w / 2 + 15;
+      g.fillStyle(0x06121a, 1).fillCircle(ix, y, 15).lineStyle(2, 0xf2c14e, 1).strokeCircle(ix, y, 15);
+      return ix;
+    };
+    const tx = pill(Math.min(VW / 2, VW - GEAR_X - GEAR_R - 272), 112); // narrow views: kept clear of the coin pill
+    // stopwatch: white face, gold rim and crown, red hands
+    g.fillStyle(0xf2c14e, 1).fillRect(tx - 3, y - 15, 6, 4).fillStyle(0xffffff, 1).fillCircle(tx, y + 1, 10).lineStyle(2, 0xf2c14e, 1).strokeCircle(tx, y + 1, 10);
+    g.lineStyle(2, 0xd9432f, 1).lineBetween(tx, y + 1, tx, y - 6).lineBetween(tx, y + 1, tx + 5, y + 3);
+    this.timerText.setPosition(tx + 22, y + 1);
+    const fx = pill(VW - GEAR_X - GEAR_R - 56, 92), cx = pill(VW - GEAR_X - GEAR_R - 160, 92);
+    const size = (img, px) => img.setDisplaySize(px, px * img.height / img.width);
+    size(this.coinIcon.setPosition(cx, y), 24); size(this.flowerIcon.setPosition(fx, y), 28);
+    this.coinText.setPosition(cx + 22, y + 1); this.flowerText.setPosition(fx + 22, y + 1);
+    this.paintCounters(); this.drawTimer(true);
+  },
+
+  paintCounters(coinPop, flowerPop) {
+    this.coinText.setText(String(this.coinCount).padStart(3, "0"));
+    this.flowerText.setText(`${this.flowerCount}/${this.flowers.length}`);
+    const pop = o => { this.tweens.killTweensOf(o); o.setScale(1); this.tweens.add({ targets: o, scale: 1.25, duration: 80, yoyo: true }); };
+    if (coinPop) pop(this.coinText);
+    if (flowerPop) pop(this.flowerText);
+  },
+
+  drawTimer(force) {
+    const s = Math.ceil(this.timeLeft);
+    if (!force && s === this.timerShown) return;
+    this.timerShown = s;
+    this.timerText.setText(this.fmtTime(s)).setColor(s <= 30 ? "#ff6a5a" : "#ffffff");
+    if (s <= 30 && s > 0 && !force) { Sfx.tone(880, 880, 0.04, "square", 0.04); this.tweens.add({ targets: this.timerText, scale: 1.2, duration: 90, yoyo: true }); }
+  },
+
+  // ?check in the URL: every surface reachable from the start with the jump above, every pickup reachable from a
+  // surface. Logs problems to the console and returns them.
+  checkLevel() {
+    const LV = this.LV, g = GRAVITY, v = PLAT.JUMP_V, APEX = v * v / (2 * g);
+    const reach = up => up > APEX - 12 ? -1 : RUN * (v / g + Math.sqrt(2 * (APEX - up) / (g * (1 + PLAT.FALL_G)))) + 40; // +40: the body hangs over edges
+    const S = [...LV.ground.map(([x0, x1]) => ({ x0, x1, top: GROUND, name: `ground ${x0}` })),
+      ...LV.hills.map(([x0, x1, top]) => ({ x0, x1, top, name: `hill ${x0}` }))];
+    for (const p of LV.platforms) {
+      const m = p.move || { dx: 0, dy: 0 };
+      S.push({ x0: p.x0, x1: p.x1, top: p.top, name: `platform ${p.x0}` });
+      if (p.move) S.push({ x0: p.x0 + m.dx, x1: p.x1 + m.dx, top: p.top + m.dy, name: `platform ${p.x0} far end`, same: S.length - 1 });
+    }
+    const reached = new Set([0]), queue = [0];
+    while (queue.length) {
+      const t = S[queue.shift()];
+      S.forEach((s, i) => {
+        if (reached.has(i)) return;
+        const gap = Math.max(0, s.x0 - t.x1, t.x0 - s.x1), r = reach(t.top - s.top);
+        if (s.same === S.indexOf(t) || t.same === i || (r >= 0 && gap <= r)) { reached.add(i); queue.push(i); }
+      });
+    }
+    const problems = S.filter((s, i) => !reached.has(i)).map(s => `unreachable: ${s.name}`);
+    const pick = (x, y, what) => {
+      if (!S.some((s, i) => reached.has(i) && x >= s.x0 - 100 && x <= s.x1 + 100 && s.top >= y - 10 && s.top - y <= APEX + 85)) problems.push(`out of reach: ${what} at ${Math.round(x)},${Math.round(y)}`);
+    };
+    this.coins.forEach(c => pick(c.x, c.y, "coin"));
+    LV.flowers.forEach(([x, y]) => pick(x, y, "hibiscus"));
+    console.log(problems.length ? problems.join("\n") : `level check: all ${S.length} surfaces, ${this.coins.length} coins and ${LV.flowers.length} hibiscus reachable (apex ${APEX.toFixed(0)} px, flat jump ${reach(0).toFixed(0)} px)`);
+    window.levelProblems = problems;
+    return problems;
+  },
+};

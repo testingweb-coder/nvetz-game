@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1796613802">
-<link rel="apple-touch-icon" href="icon-180.png?v=1796613802">
+<link rel="manifest" href="manifest.webmanifest?v=1796614396">
+<link rel="apple-touch-icon" href="icon-180.png?v=1796614396">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -45,7 +45,7 @@
             "levelPanel": "level-panel.webp", "tileOpen": "level-tile-open.webp", "tileLocked": "level-tile-locked.webp", "tileOn": "level-tile-on.webp", "hudFrame": "hud-frame.webp",
             "kpSky": "kp-sky.webp", "kpMountains": "kp-mountains.webp", "kpFields": "kp-fields.webp", "kpFront": "kp-front.webp",
             "kpGround": "kp-ground.webp", "kpLedgeL": "kp-ledge-l.webp", "kpLedgeR": "kp-ledge-r.webp", "kpPlatform": "kp-platform.webp",
-            "kpCoin": "kp-coin.webp", "kpHibiscus": "kp-hibiscus.webp", "kpFlag": "kp-flag.webp", "kpGate": "kp-gate.webp", "kpSign": "kp-sign.webp"},
+            "kpCoin": "kp-coin.webp", "kpMist": "kp-mist.webp", "kpFlag": "kp-flag.webp", "kpGate": "kp-gate.webp", "kpSign": "kp-sign.webp"},
   "atlas": {"hero": ["hero-teal.webp", "hero-teal-phaser.json"], "boss": ["boss.webp", "boss-phaser.json"],
             "goose": ["goose.webp", "goose-phaser.json"], "duckling": ["duckling.webp", "duckling-phaser.json"],
             "octopus": ["octopus.webp", "octopus-phaser.json"], "crab": ["crab.webp", "crab-phaser.json"],
@@ -311,7 +311,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1796613802"; // build stamp (build_web.py): cached until the next build
+    const v = "1796614396"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed
@@ -759,7 +759,7 @@ class Game extends Phaser.Scene {
     }
     const n = this.levelPick, place = LEVEL_NAMES[n - 1], st = progress.stats(n);
     const goal = !LEVELS[n] ? "" : LEVELS[n].boss ? `Boss: ${LEVELS[n].boss.name}`
-      : st ? `Best: ${st.coins} coins · ${st.flowers}/5 hibiscus` : "Find 5 hibiscus, reach the gate";
+      : st ? `Best: ${st.coins} coins · ${st.flowers}/5 Nvetz Mist` : "Find 5 Nvetz Mist, reach the gate";
     this.levelInfo.setText(!LEVELS[n] ? `Level ${n} · ${place} — coming soon`
       : progress.open(n) ? `Level ${n} · ${place} — ${goal}` : `Level ${n} · ${place} — clear the level before it first`);
   }

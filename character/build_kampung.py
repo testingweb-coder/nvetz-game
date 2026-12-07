@@ -146,9 +146,20 @@ def items():
     coins, (flower, base, knob) = p[:4], p[4:]
     save(fit(coins[0], 64 * RES, 64 * RES), "kp-coin.png")
     save(strip(coins, 64 * RES, 64 * RES), "kp-coin-spin.png")  # front, 3/4, edge, 3/4 other way
-    save(glow(fit(flower, 64 * RES, 64 * RES), 16 * RES, radius=10 * RES), "kp-hibiscus.png")
     save(fit(base, 192, 192), "kp-stick-base.png")
     save(fit(knob, 96, 96), "kp-stick-knob.png")
+
+
+def mist():
+    """The pickup: Nvetz Skin Recovery Mist (product/), drawn in the level's style (gen.sh mist), with a glow."""
+    rgba = trim(keyed("mist")).astype(np.float32)
+    r, g, b = rgba[..., 0], rgba[..., 1], rgba[..., 2]
+    purple = (r - g > 20) & (b - g > 20)  # the clear cap came out lilac off the magenta: make it clear blue-white
+    lum = (r + g + b) / 3
+    for i, k in enumerate((0.93, 0.98, 1.04)):
+        rgba[..., i] = np.where(purple, np.clip(lum * k, 0, 255), rgba[..., i])
+    bottle = Image.fromarray(rgba.astype(np.uint8), "RGBA")
+    save(glow(fit(bottle, 64 * RES, 64 * RES), 16 * RES, radius=10 * RES), "kp-mist.png")
 
 
 def props():
@@ -196,7 +207,7 @@ def creature(key):
 def contact():
     """kampung-gen/contact.png: every final file on a checkerboard, labelled."""
     names = ["kp-sky.jpg", "kp-mountains.png", "kp-fields.png", "kp-front.png", "kp-ground.png", "kp-ledge-l.png",
-             "kp-ledge-r.png", "kp-platform.png", "kp-coin.png", "kp-coin-spin.png", "kp-hibiscus.png", "kp-flag.png",
+             "kp-ledge-r.png", "kp-platform.png", "kp-coin.png", "kp-coin-spin.png", "kp-mist.png", "kp-flag.png",
              "kp-gate.png", "kp-sign.png", "kp-stick-base.png", "kp-stick-knob.png", "acorn.png", "bee.png"]
     imgs = [(n, Image.open(FIN / n).convert("RGBA")) for n in names]
     W = 2200
@@ -230,7 +241,7 @@ def contact():
     print("kampung-gen/contact.png", sheet.size)
 
 
-PARTS = {"layers": layers, "terrain": terrain, "items": items, "props": props,
+PARTS = {"layers": layers, "terrain": terrain, "items": items, "mist": mist, "props": props,
          "acorn": lambda: creature("acorn"), "bee": lambda: creature("bee"), "contact": contact}
 
 if __name__ == "__main__":

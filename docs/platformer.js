@@ -122,7 +122,7 @@ const PlatformMixin = {
     if (!this.anims.exists("coinSpin")) this.anims.create({ key: "coinSpin", frames: this.anims.generateFrameNumbers("kpCoinSpin"), frameRate: 8, repeat: -1 });
     this.coins = pts.map(([x, y], i) => this.add.sprite(x, y, "kpCoinSpin").setScale(28 / 64 / ART).setDepth(2).play({ key: "coinSpin", startFrame: i % 4 }));
     this.coinsTotal = this.coins.length;
-    const fk = "kpHibiscus", fs = 54 / this.textures.get(fk).getSourceImage().width; // 96 px with its glow: the flower ~36 px
+    const fk = "kpMist", fs = 72 / this.textures.get(fk).getSourceImage().height; // 72 px tall with its glow: the bottle ~48 px
     this.flowers = LV.flowers.map(([x, y]) => this.add.image(x, y, fk).setScale(fs).setDepth(2));
     this.tweens.add({ targets: this.flowers, y: "-=6", duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     this.tweens.add({ targets: this.flowers, angle: 8, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
@@ -349,7 +349,7 @@ const PlatformMixin = {
       this.sparkle(f.x, f.y, 0xff6a8a, 12);
       this.tweens.killTweensOf(f);
       this.tweens.add({ targets: f, scale: f.scale * 1.8, alpha: 0, duration: 400, onComplete: () => f.setVisible(false) });
-      this.say(`HIBISCUS  ${this.flowerCount} / ${this.flowers.length}`, 1500);
+      this.say(`NVETZ MIST  ${this.flowerCount} / ${this.flowers.length}`, 1500);
       this.paintCounters(false, true);
     }
   },
@@ -416,7 +416,7 @@ const PlatformMixin = {
     this.gear.setVisible(false);
     const next = nextLevel(this.levelN);
     this.time.delayedCall(1600, () => this.overlay("LEVEL CLEAR!",
-      `Coins ${this.coinCount}/${this.coinsTotal}  ·  Hibiscus ${this.flowerCount}/${this.flowers.length}  ·  ${this.fmtTime(time)}${best ? "  ·  New best!" : ""}`,
+      `Coins ${this.coinCount}/${this.coinsTotal}  ·  Nvetz Mist ${this.flowerCount}/${this.flowers.length}  ·  ${this.fmtTime(time)}${best ? "  ·  New best!" : ""}`,
       this.touch ? "Tap for the next level" : next ? "Enter  next level    |    R  play again" : "R  play again"));
   },
 
@@ -446,7 +446,7 @@ const PlatformMixin = {
     this.coinText = this.add.text(0, 0, "", font).setOrigin(0, 0.5);
     this.flowerText = this.add.text(0, 0, "", font).setOrigin(0, 0.5);
     this.coinIcon = this.add.image(0, 0, "kpCoin");
-    this.flowerIcon = this.add.image(0, 0, "kpHibiscus");
+    this.flowerIcon = this.add.image(0, 0, "kpMist");
     this.platHud = this.add.container(0, 0, [this.platHudG, this.coinIcon, this.flowerIcon, this.timerText, this.coinText, this.flowerText]).setScrollFactor(0).setDepth(10);
     this.layoutPlatHud();
   },
@@ -469,7 +469,7 @@ const PlatformMixin = {
     this.timerText.setPosition(tx + 22, y + 1);
     const fx = pill(VW - GEAR_X - GEAR_R - 56, 92), cx = pill(VW - GEAR_X - GEAR_R - 160, 92);
     const size = (img, px) => img.setDisplaySize(px, px * img.height / img.width);
-    size(this.coinIcon.setPosition(cx, y), 24); size(this.flowerIcon.setPosition(fx, y), 28);
+    size(this.coinIcon.setPosition(cx, y), 24); this.flowerIcon.setPosition(fx, y).setDisplaySize(36 * this.flowerIcon.width / this.flowerIcon.height, 36); // a tall bottle: sized by height
     this.coinText.setPosition(cx + 22, y + 1); this.flowerText.setPosition(fx + 22, y + 1);
     this.paintCounters(); this.drawTimer(true);
   },

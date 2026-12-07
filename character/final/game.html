@@ -45,7 +45,7 @@
             "levelPanel": "level-panel.png", "tileOpen": "level-tile-open.png", "tileLocked": "level-tile-locked.png", "tileOn": "level-tile-on.png", "hudFrame": "hud-frame.png",
             "kpSky": "kp-sky.jpg", "kpMountains": "kp-mountains.png", "kpFields": "kp-fields.png", "kpFront": "kp-front.png",
             "kpGround": "kp-ground.png", "kpLedgeL": "kp-ledge-l.png", "kpLedgeR": "kp-ledge-r.png", "kpPlatform": "kp-platform.png",
-            "kpCoin": "kp-coin.png", "kpHibiscus": "kp-hibiscus.png", "kpFlag": "kp-flag.png", "kpGate": "kp-gate.png", "kpSign": "kp-sign.png"},
+            "kpCoin": "kp-coin.png", "kpMist": "kp-mist.png", "kpFlag": "kp-flag.png", "kpGate": "kp-gate.png", "kpSign": "kp-sign.png"},
   "atlas": {"hero": ["hero-teal.png", "hero-teal-phaser.json"], "boss": ["boss.png", "boss-phaser.json"],
             "goose": ["goose.png", "goose-phaser.json"], "duckling": ["duckling.png", "duckling-phaser.json"],
             "octopus": ["octopus.png", "octopus-phaser.json"], "crab": ["crab.png", "crab-phaser.json"],
@@ -759,7 +759,7 @@ class Game extends Phaser.Scene {
     }
     const n = this.levelPick, place = LEVEL_NAMES[n - 1], st = progress.stats(n);
     const goal = !LEVELS[n] ? "" : LEVELS[n].boss ? `Boss: ${LEVELS[n].boss.name}`
-      : st ? `Best: ${st.coins} coins · ${st.flowers}/5 hibiscus` : "Find 5 hibiscus, reach the gate";
+      : st ? `Best: ${st.coins} coins · ${st.flowers}/5 Nvetz Mist` : "Find 5 Nvetz Mist, reach the gate";
     this.levelInfo.setText(!LEVELS[n] ? `Level ${n} · ${place} — coming soon`
       : progress.open(n) ? `Level ${n} · ${place} — ${goal}` : `Level ${n} · ${place} — clear the level before it first`);
   }

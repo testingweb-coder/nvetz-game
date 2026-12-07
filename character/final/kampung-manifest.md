@@ -13,7 +13,7 @@ Sizes are width x height in px. PNGs have transparency. Layers marked "tiles" re
 - `kp-platform.png` 189x160: floating grass platform with wooden supports and hanging vines; solid grass top from about y 20.
 - `kp-coin.png` 64x64: gold paw-print coin, front view.
 - `kp-coin-spin.png` 256x64: spritesheet, 4 frames of 64x64: front, three-quarter, edge-on, three-quarter the other way.
-- `kp-hibiscus.png` 96x96: red hibiscus pickup (64 px flower) with a soft warm glow baked in.
+- `kp-mist.png` 173x288: the pickup, Nvetz Skin Recovery Mist (product/) drawn in the level style (gen.sh mist), with a soft warm glow baked in.
 - `kp-flag.png` 256x192: spritesheet, 2 frames of 128x192 standing on the bottom edge: frame 0 checkpoint down (grey flag), frame 1 up (teal paw flag).
 - `kp-gate.png` 222x256: finish gate, thatched wooden archway with gold paw emblem and hibiscus, open in the middle.
 - `kp-sign.png` 88x128: wooden signpost with an arrow pointing right.

@@ -358,8 +358,8 @@ class Game extends Phaser.Scene {
       }
     }
     const anims = this.textures.get("hero").customData.meta.animations;
-    // no wake frames in the atlas: the last three faint frames run backwards (crouch, sit, stand, eyes still shut) read as waking from the curled sleep pose
-    this.anims.create({ key: "wake", frames: ["faint_2", "faint_1", "faint_0"].map(frame => ({ key: "hero", frame })), frameRate: anims.faint.fps, repeat: 0 });
+    // no wake frames in the atlas: sleep holds the last knocked-out pose, so the faint played backwards gets the cat up
+    this.anims.create({ key: "wake", frames: anims.faint.frames.slice().reverse().map(([frame, duration]) => ({ key: "hero", frame, duration })), frameRate: 1000, repeat: 0 });
   }
 
   buildScene() {
@@ -390,8 +390,9 @@ class Game extends Phaser.Scene {
     this.sleeping = false;
     this.lastInput = this.started ? this.time.now : 0; // 0 = title card still up; on a restart the idle-to-sleep timer starts now
     this.hero.on("animationcomplete", a => { if (a.key === this.busy) this.busy = null; });
-    // the cat's swipe lands on attack_2 (paw swiped across the chest)
-    this.hero.on("animationupdate", (a, f) => { if (a.key === "attack" && f.textureFrame === "attack_2") this.heroStrike(); });
+    // the cat's punch lands on the frame the atlas names as its strike (the arm first at full reach)
+    const strike = this.textures.get("hero").customData.meta.animations.attack.strike;
+    this.hero.on("animationupdate", (a, f) => { if (a.key === "attack" && f.textureFrame === strike) this.heroStrike(); });
     this.input.keyboard.on("keydown", () => { this.lastInput = this.time.now; });
     // menus, the select screen and the win card answer taps and clicks; phones also get on-screen buttons in play
     this.input.addPointer(2); // three fingers at once: walk, run and jump/claw together
@@ -1188,7 +1189,8 @@ class Game extends Phaser.Scene {
     if (this.heroHP <= 0) {
       this.heroKO = true; this.busy = null; this.down = true; this.restSince = this.time.now;
       h.play("faint"); Sfx.lose();
-      if (this.plat) this.time.delayedCall(1100, () => this.gameOver("Mochi fainted!"));
+      const faintMs = this.textures.get("hero").customData.meta.animations.faint.frames.reduce((t, f) => t + f[1], 0);
+      if (this.plat) this.time.delayedCall(faintMs, () => this.gameOver("Mochi fainted!")); // once the cat lies still
       else this.banner.setText(this.touch ? "Defeated! Tap to get up" : "Defeated! Press any key");
     } else { this.busy = "hurt"; h.play("hurt"); }
     this.drawHud(); this.hudHit(dmg);

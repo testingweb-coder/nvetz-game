@@ -1,0 +1,72 @@
+{
+  "kind": "sprite-gen-video-canvas-report",
+  "still": [
+    768,
+    768
+  ],
+  "out": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\mochi2\\walk\\canvas.png",
+  "state": "walk",
+  "fit": "state",
+  "shape": "square",
+  "ratio": 1.0,
+  "canvas": [
+    864,
+    864
+  ],
+  "offset": [
+    96,
+    96
+  ],
+  "headroom": 0.0,
+  "lead": 0.0,
+  "trail": 0.0,
+  "facing": "right",
+  "key_rgb": [
+    0,
+    255,
+    0
+  ],
+  "corner_rgb": [
+    0,
+    255,
+    0
+  ],
+  "key": "green",
+  "key_painted": [
+    0,
+    255,
+    0
+  ],
+  "normalized_px": 381117,
+  "normalized_pct": 64.62,
+  "why": "the still leaves its silhouette too little room for a walk or run from the side: the square is widened by the room it lacks",
+  "room": {
+    "view": "side",
+    "silhouette": [
+      86,
+      22,
+      613,
+      748
+    ],
+    "front_px": 155,
+    "behind_px": 86,
+    "front": 0.2135,
+    "behind": 0.1185,
+    "need": {
+      "front": 0.15,
+      "behind": 0.25
+    },
+    "need_px": {
+      "front": 108.9,
+      "behind": 181.5
+    },
+    "short": [
+      "behind"
+    ],
+    "added_px": {
+      "front": 0,
+      "behind": 96
+    },
+    "added_rows": 96
+  }
+}

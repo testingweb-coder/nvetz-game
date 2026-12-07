@@ -1,0 +1,25 @@
+{
+  "kind": "sprite-gen-video-prompt",
+  "direction": "side",
+  "state": "death",
+  "play": "once-hold",
+  "facing": "right",
+  "body_plan": [
+    {
+      "plan": "biped",
+      "figure": ""
+    }
+  ],
+  "model": "grok-imagine-video-1.5",
+  "prompt": "2D game sprite animation. The character collapses directly onto the ground, settles into a completely prone position, and remains lying entirely motionless for the final 0.4 seconds without shifting, rising, or returning to the starting posture. The character is seen from the exact side, facing right. Each action is executed exactly once without looping or returning to the initial state, holding the final pose completely motionless for the final 0.4 seconds, keeping the full body and any props entirely inside the frame under a fixed camera against a flat pure chroma background with no shadows, particles, visual effects, or smears, while preserving the original art style and permitting changes to character design and proportions solely for the transform action.",
+  "duration": 3,
+  "last_frame": null,
+  "cycle": "once",
+  "commands": {
+    "canvas": "sprite-gen video-canvas --still <still.png> --state death --facing right --out <dir>/canvas.png --report <dir>/canvas.report.json",
+    "clip": "your video tool, not sprite-gen: image-to-video from <dir>/canvas.png with this prompt, 3 s, saved as <dir>/clip.mp4",
+    "frames": "sprite-gen video-frames --clip <dir>/clip.mp4 --out-dir <dir>/frames --spill auto --reference <dir>/canvas.png",
+    "loop": "sprite-gen video-loop --frames-dir <dir>/frames/keyed --out-dir <dir>/loop --fps <fps in frames.report.json> --state death --cycle once --facing right --name side-death"
+  },
+  "warnings": []
+}

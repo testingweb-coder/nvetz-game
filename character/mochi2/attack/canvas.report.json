@@ -1,0 +1,43 @@
+{
+  "kind": "sprite-gen-video-canvas-report",
+  "still": [
+    768,
+    768
+  ],
+  "out": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\mochi2\\attack\\canvas.png",
+  "state": "attack",
+  "fit": "state",
+  "shape": "wide",
+  "ratio": 1.7781,
+  "canvas": [
+    1707,
+    960
+  ],
+  "offset": [
+    341,
+    192
+  ],
+  "headroom": 0.2,
+  "lead": 0.28,
+  "trail": 0.2,
+  "facing": "right",
+  "key_rgb": [
+    0,
+    255,
+    0
+  ],
+  "corner_rgb": [
+    0,
+    255,
+    0
+  ],
+  "key": "green",
+  "key_painted": [
+    0,
+    255,
+    0
+  ],
+  "normalized_px": 381117,
+  "normalized_pct": 64.62,
+  "why": "a weapon raised overhead needs room above, a swing extends in front, and a long weapon drawn back reaches behind"
+}

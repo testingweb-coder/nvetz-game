@@ -1,0 +1,25 @@
+{
+  "kind": "sprite-gen-video-prompt",
+  "direction": "side",
+  "state": "jump",
+  "play": "loop",
+  "facing": "right",
+  "body_plan": [
+    {
+      "plan": "biped",
+      "figure": ""
+    }
+  ],
+  "model": "grok-imagine-video-1.5",
+  "prompt": "2D game sprite animation. The character performs a modest vertical hop in place over and over: compress, spring up about half the body height, land softly, return to the exact starting stance, repeat at an even rhythm. Same height every time. The character is seen from the exact side, facing right. Stays centered in the frame and does not move across the screen; the body and hair always stay fully inside the frame with margin. Camera completely locked, no zoom, no pan, no reframing. The background stays a perfectly flat, pure chroma-key fill for the whole clip — no shadows, no ground line, no particles, no lighting changes, no effects. Keep the design, colors and proportions exactly as in the image. Consistent, evenly paced motion so the animation loops.",
+  "duration": 3,
+  "last_frame": null,
+  "cycle": "auto",
+  "commands": {
+    "canvas": "sprite-gen video-canvas --still <still.png> --state jump --facing right --out <dir>/canvas.png --report <dir>/canvas.report.json",
+    "clip": "your video tool, not sprite-gen: image-to-video from <dir>/canvas.png with this prompt, 3 s, saved as <dir>/clip.mp4",
+    "frames": "sprite-gen video-frames --clip <dir>/clip.mp4 --out-dir <dir>/frames --spill auto --reference <dir>/canvas.png",
+    "loop": "sprite-gen video-loop --frames-dir <dir>/frames/keyed --out-dir <dir>/loop --fps <fps in frames.report.json> --state jump --cycle auto --facing right --name side-jump"
+  },
+  "warnings": []
+}

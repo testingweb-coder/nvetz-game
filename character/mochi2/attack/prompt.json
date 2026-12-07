@@ -1,0 +1,27 @@
+{
+  "kind": "sprite-gen-video-prompt",
+  "direction": "side",
+  "state": "attack",
+  "play": "loop",
+  "facing": "right",
+  "body_plan": [
+    {
+      "plan": "biped",
+      "figure": ""
+    }
+  ],
+  "model": "grok-imagine-video-1.5",
+  "prompt": "2D game sprite animation. The character performs one melee attack with what it is already holding (bare hands only if it holds nothing), keeping every piece of its gear and outfit exactly as drawn: a windup (about 0.5 s), one clean strike in front (about 0.25 s), a held impact pose (about 0.3 s), then a recovery to the exact starting stance (about 0.5 s). Every grip stays exactly as shown in the image: one hand stays one hand, both hands stay both hands, and nothing is let go or switched to the other hand. A hand the motion does not use stays where it is drawn, with anything it holds, and the body keeps facing the same direction without turning. The character is seen from the exact side, facing right. Stays centered in the frame and does not move across the screen; the body, hair and anything it holds always stay fully inside the frame with margin. Camera completely locked, no zoom, no pan, no reframing. The background stays a perfectly flat, pure chroma-key fill for the whole clip — no shadows, no ground line, no particles, no lighting changes, no effects. Keep the design, colors and proportions exactly as in the image. Crisp, clean frames with no motion blur, no smears and no afterimages.",
+  "duration": 2,
+  "last_frame": null,
+  "cycle": "auto",
+  "commands": {
+    "canvas": "sprite-gen video-canvas --still <still.png> --state attack --facing right --out <dir>/canvas.png --report <dir>/canvas.report.json",
+    "clip": "your video tool, not sprite-gen: image-to-video from <dir>/canvas.png with this prompt, 2 s, saved as <dir>/clip.mp4",
+    "frames": "sprite-gen video-frames --clip <dir>/clip.mp4 --out-dir <dir>/frames --spill auto --reference <dir>/canvas.png",
+    "loop": "sprite-gen video-loop --frames-dir <dir>/frames/keyed --out-dir <dir>/loop --fps <fps in frames.report.json> --state attack --cycle auto --facing right --name side-attack"
+  },
+  "warnings": [
+    "side attack filmed without its end-frame pin: the loop is searched, not cut whole, and may not close"
+  ]
+}

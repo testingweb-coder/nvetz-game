@@ -112,6 +112,7 @@ const PlatformMixin = {
       return f;
     });
     this.gate = this.add.image(LV.gate, topAt(LV.gate) + 6, "kpGate").setOrigin(0.5, 1).setScale(0.85 / ART).setDepth(1);
+    if (this.BC) this.gate.setTint(0x8a8a8a); // shut (greyed) until the boss is down: openGate
 
     // coins and hibiscus
     const pts = [];
@@ -129,6 +130,8 @@ const PlatformMixin = {
     this.coinCount = 0; this.flowerCount = 0;
 
     this.createEnemies();
+    this.boss = null; this.gateOpen = false; // the scene object is reused on restart
+    if (this.BC) this.createBoss(this.solids);
     this.heroHP = HERO_HP; this.heroKO = false; this.invulnUntil = 0; this.mana = MANA_MAX; this.manaFlash = 0;
     this.bossMode = "wait"; // keeps the boss bar hidden
     this.timeLeft = LV.time; this.over = false;
@@ -217,6 +220,7 @@ const PlatformMixin = {
     const box = { x: dir > 0 ? h.x - 10 : h.x - PLAT.REACH + 10, y: h.y - 105, width: PLAT.REACH, height: 115 };
     this.clawSwipe();
     for (const m of this.enemies) if (m.mode !== "dead" && this.overlaps(box, m.body)) this.hitEnemy(m, dir);
+    if (this.boss && this.bossMode !== "dead" && this.overlaps(box, this.boss.body)) this.strikeBoss();
   },
 
   hitEnemy(m, dir) {
@@ -245,6 +249,12 @@ const PlatformMixin = {
     this.drawTimer();
     if (this.timeLeft <= 0) return this.gameOver("Time's up!", true);
     this.updateEnemies(dt);
+    if (this.boss) {
+      this.updateBoss();
+      this.bossShadow.setVisible(this.boss.visible);
+      // the arena's left edge is a pit: the boss stops there (knock-back too)
+      if (this.boss.x < this.LV.arena) this.boss.body.setVelocityX(Math.max(0, this.boss.body.velocity.x));
+    }
     this.updatePickups();
     if (h.y > H + 60) return this.fallOut();
     if (this.down) { body.setVelocityX(0); return this.updatePlatShadow(); }
@@ -301,7 +311,10 @@ const PlatformMixin = {
     if (onGround && Math.abs(vx) > 15 && now > this.nextStep) { Sfx.step(); this.nextStep = now + (Math.abs(vx) > 170 ? 230 : 340); }
 
     this.updateCheckpoints();
-    if (Math.abs(h.x - this.LV.gate) < 40 && onGround) this.winPlat();
+    if (Math.abs(h.x - this.LV.gate) < 40 && onGround) {
+      if (!this.boss || this.gateOpen) this.winPlat();
+      else if (now > (this.gateNagAt || 0)) { this.say(`DEFEAT THE ${this.BC.name.toUpperCase()} FIRST!`, 1500); this.gateNagAt = now + 2500; }
+    }
     // camera leads in the facing direction, eased so turning round doesn't jerk the view
     const lead = (h.flipX ? 1 : -1) * this.viewW() * PLAT.LOOK;
     this.lookX += (lead - this.lookX) * Math.min(1, dt * 2.2);
@@ -397,8 +410,20 @@ const PlatformMixin = {
   continuePlat() {
     this.overCard?.destroy(); this.overCard = null; this.over = false;
     this.heroHP = HERO_HP; this.mana = MANA_MAX; this.timeLeft = Math.max(this.timeLeft, 90);
-    this.placeAtRespawn(); this.drawHud();
+    this.placeAtRespawn();
+    if (this.boss && this.bossMode !== "dead") this.resetBoss(); // back to its spot, full health
+    this.drawHud();
     this.padBox?.setVisible(true);
+  },
+
+  // the boss is down: the gate lights up and lets Mochi through
+  openGate() {
+    if (this.gateOpen) return;
+    this.gateOpen = true; this.gate.clearTint();
+    this.tweens.add({ targets: this.gate, scaleY: this.gate.scaleY * 1.08, duration: 160, yoyo: true });
+    for (let i = 0; i < 3; i++) this.time.delayedCall(i * 200, () => this.sparkle(this.gate.x + Phaser.Math.Between(-50, 50), this.gate.y - Phaser.Math.Between(60, 180), 0xffe066, 12));
+    Sfx.checkpoint();
+    this.say("THE GATE IS OPEN!", 2000);
   },
 
   winPlat() {

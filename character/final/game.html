@@ -56,7 +56,8 @@
             "monitor": ["monitor.png", "monitor-phaser.json"], "squirrel": ["squirrel.png", "squirrel-phaser.json"],
             "crow": ["crow.png", "crow-phaser.json"], "rat": ["rat.png", "rat-phaser.json"],
             "straycat": ["straycat.png", "straycat-phaser.json"],
-            "acorn": ["acorn.png", "acorn-phaser.json"], "bee": ["bee.png", "bee-phaser.json"]},
+            "acorn": ["acorn.png", "acorn-phaser.json"], "bee": ["bee.png", "bee-phaser.json"],
+            "buffalo": ["buffalo.png", "buffalo-phaser.json"]},
   "spritesheet": {"pad": ["pad.png", 192], "kpCoinSpin": ["kp-coin-spin.png", 192]}
 }
 </script>
@@ -84,9 +85,12 @@ const MONSTER_WAKE = 420; // a small monster this close to the cat (px between c
 // the cell, scale drawn at, physics body (cell px), hp, damage per hit, speed, reach (centre distance of its bite),
 // cooldown between bites (ms), wake (cat this close: the fight starts), strike (the attack frame the bite lands on)
 // monster: atlas (frames idle_0, crouch_0, leap_0, land_0, hurt_0, faint_0), count, hp, damage, hop speed and height
-// type "platform": a side-scrolling platformer level instead (platformer.js, its layout in data)
+// type "platform": a side-scrolling platformer level instead (platformer.js, its layout in data); its boss waits in
+// the arena at the end and the gate opens once it is down
 const LEVELS = {
-  1: { place: "Kampung Adventure", type: "platform", data: LEVEL1 },
+  1: { place: "Kampung Adventure", type: "platform", data: LEVEL1,
+       boss: { atlas: "buffalo", name: "Buffalo", cell: [320, 320], feet: 304, scale: 0.55, body: [190, 200],
+               hp: 3, dmg: 1, speed: 60, reach: 140, cooldown: 1400, wake: 420, strike: "attack_1", call: "moo" } },
   2: { place: "Kampung", bg: "bg2",
        boss: { atlas: "goose", name: "Goose", cell: [320, 320], feet: 304, scale: 0.5, body: [150, 220],
                hp: 4, dmg: 1, speed: 70, reach: 125, cooldown: 1300, wake: 480, strike: "attack_1", call: "honk" },
@@ -758,8 +762,8 @@ class Game extends Phaser.Scene {
       } else if (done) this.drawStar(g, t.x, t.y + 20, 7); // cleared
     }
     const n = this.levelPick, place = LEVEL_NAMES[n - 1], st = progress.stats(n);
-    const goal = !LEVELS[n] ? "" : LEVELS[n].boss ? `Boss: ${LEVELS[n].boss.name}`
-      : st ? `Best: ${st.coins} coins · ${st.flowers}/5 Nvetz Mist` : "Find 5 Nvetz Mist, reach the gate";
+    const L = LEVELS[n], goal = !L ? "" : L.type !== "platform" ? `Boss: ${L.boss.name}`
+      : st ? `Best: ${st.coins} coins · ${st.flowers}/5 Nvetz Mist` : `Find 5 Nvetz Mist, beat the ${L.boss.name}`;
     this.levelInfo.setText(!LEVELS[n] ? `Level ${n} · ${place} — coming soon`
       : progress.open(n) ? `Level ${n} · ${place} — ${goal}` : `Level ${n} · ${place} — clear the level before it first`);
   }
@@ -1064,7 +1068,7 @@ class Game extends Phaser.Scene {
 
   createBoss(floor) {
     const BC = this.BC, [cw, ch] = BC.cell, [bw, bh] = BC.body;
-    this.bossSpawn = WORLD - 420; // near the end of the level
+    this.bossSpawn = this.plat ? this.LV.bossX : WORLD - 420; // near the end of the level
     this.bossShadow = this.add.ellipse(0, GROUND + 2, bw * 1.3 * BC.scale, 28 * BC.scale, 0x000000, 0.15).setDepth(1);
     const b = this.boss = this.physics.add.sprite(this.bossSpawn, GROUND, BC.atlas, "idle_0")
       .setOrigin(0.5, BC.feet / ch).setScale(BC.scale).setDepth(2);
@@ -1090,7 +1094,7 @@ class Game extends Phaser.Scene {
     this.nameLabel = this.add.text(103 * HUD_S, 27 * HUD_S, "MOCHI", { font: "bold 12px Tahoma", color: "#ffffff", stroke: "#06121a", strokeThickness: 3 }).setLetterSpacing(2).setScale(HUD_S).setScrollFactor(0).setDepth(11);
     this.gear = this.add.image(0, 0, "pad", PAD_FRAME.gear).setScrollFactor(0).setDepth(11);
     this.drawGear();
-    this.bossLabel = this.add.text(this.viewW() - BOSS_HUD_X, 12, this.BC?.name.toUpperCase() ?? "", font("#fff")).setOrigin(1, 0).setScrollFactor(0).setDepth(11);
+    this.bossLabel = this.add.text(this.viewW() - BOSS_HUD_X, this.plat ? 48 : 12, this.BC?.name.toUpperCase() ?? "", font("#fff")).setOrigin(1, 0).setScrollFactor(0).setDepth(11);
     this.banner = this.add.text(this.viewW() / 2, 110, "", { font: "bold 32px Tahoma", color: "#fff", stroke: "#3a2a10", strokeThickness: 6 })
       .setOrigin(0.5).setScrollFactor(0).setDepth(11);
   }
@@ -1187,7 +1191,12 @@ class Game extends Phaser.Scene {
     this.clawSwipe();
     for (const m of this.monsters) if (m.mode !== "dead" && inReach(m)) this.hitMonster(m);
     if (this.bossMode === "dead" || !inReach(b)) return; // out of reach or facing away
-    const dx = b.x - h.x;
+    this.strikeBoss();
+  }
+
+  // one claw hit on the boss; down: a boss level checks for monsters left, a platform level opens its gate
+  strikeBoss() {
+    const b = this.boss, h = this.hero, dx = b.x - h.x;
     b.hp--;
     this.impact(b, h.x + Math.sign(dx) * 70, h.y - 60, 0xffe066, b.hp <= 0 ? 0.014 : 0.006);
     Sfx.hit();
@@ -1195,7 +1204,7 @@ class Game extends Phaser.Scene {
       this.bossMode = "dead"; b.body.setVelocityX(0); b.setFlipX(dx > 0).play(this.bk("faint"));
       this.banner.setText(`${this.BC.name} defeated!`);
       this.time.delayedCall(600, () => Sfx.thud()); // the body hits the ground as it faints
-      this.time.delayedCall(1800, () => this.checkClear());
+      this.time.delayedCall(1800, () => this.plat ? this.openGate() : this.checkClear());
     } else if (this.bossMode !== "attack") { // mid-bite it shrugs the hit off
       this.bossMode = "hurt"; b.setFlipX(dx > 0).play(this.bk("hurt"));
       b.body.setVelocityX(Math.sign(dx) * 160);
@@ -1379,7 +1388,7 @@ class Game extends Phaser.Scene {
     const show = this.bossMode !== "wait";
     this.bossLabel.setVisible(show);
     if (!show) return;
-    const w = 220, x = this.viewW() - BOSS_HUD_X - w, y = 34, hp = Math.max(0, this.boss.hp) / this.BC.hp;
+    const w = 220, x = this.viewW() - BOSS_HUD_X - w, y = this.plat ? 70 : 34, hp = Math.max(0, this.boss.hp) / this.BC.hp;
     g.fillStyle(0x000000, 0.35).fillRoundedRect(x, y, w, 12, 5);
     if (hp > 0) g.fillStyle(0xd9432f, 1).fillRoundedRect(x + w * (1 - hp), y, w * hp, 12, Math.min(5, w * hp / 2));
   }

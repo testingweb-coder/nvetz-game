@@ -5,9 +5,11 @@
 // platforms: [x0, x1, top] floating one-way platforms; move: { dx, dy, period (s) } slides them back and forth
 // coins: { line: [x0, x1, y, n] } evenly spaced, or { arc: [x0, x1, base y, peak y, n] } along a jump curve
 // enemies: acorn (walks between x0 and x1), bee (flies between two points), squirrel (hops at Mochi when near)
+// arena: the flat stretch at the end where the boss (game.html LEVELS[1].boss) waits at bossX; it never walks left of
+// arena (the pit before it). The gate opens once the boss is down.
 const LEVEL1 = {
-  width: 6400, time: 300, start: 170, gate: 6250, sign: 420,
-  ground: [[0, 1250], [1380, 2500], [2640, 3500], [3860, 4700], [4880, 5700], [5860, 6400]],
+  width: 7200, time: 300, start: 170, gate: 7050, sign: 420, arena: 5900, bossX: 6650,
+  ground: [[0, 1250], [1380, 2500], [2640, 3500], [3860, 4700], [4880, 5700], [5860, 7200]],
   hills: [[820, 1000, 264], [1900, 2150, 244], [3050, 3250, 254], [4200, 4420, 234]],
   platforms: [
     { x0: 1050, x1: 1210, top: 214 },
@@ -47,7 +49,6 @@ const LEVEL1 = {
     { type: "squirrel", x: 5100 },
     { type: "acorn", x0: 5300, x1: 5690 },
     { type: "bee", from: [5600, 200], to: [5900, 160] },
-    { type: "acorn", x0: 5900, x1: 6150 },
   ],
-  checkpoints: [2300, 3950, 4960],
+  checkpoints: [2300, 3950, 4960, 5900],
 };

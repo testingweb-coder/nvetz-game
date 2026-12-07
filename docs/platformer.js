@@ -125,8 +125,11 @@ const PlatformMixin = {
     this.coinsTotal = this.coins.length;
     const fk = "kpMist", fs = 72 / this.textures.get(fk).getSourceImage().height; // 72 px tall with its glow: the bottle ~48 px
     this.flowers = LV.flowers.map(([x, y]) => this.add.image(x, y, fk).setScale(fs).setDepth(2));
-    this.tweens.add({ targets: this.flowers, y: "-=6", duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    this.tweens.add({ targets: this.flowers, angle: 8, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    // one tween per bottle: picking one up kills its tweens, and a shared tween would stop them all
+    this.flowers.forEach((f, i) => {
+      this.tweens.add({ targets: f, y: "-=6", duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: i * 170 });
+      this.tweens.add({ targets: f, angle: 8, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: i * 170 });
+    });
     this.coinCount = 0; this.flowerCount = 0;
 
     this.createEnemies();

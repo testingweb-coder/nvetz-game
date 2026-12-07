@@ -1,0 +1,73 @@
+{
+  "kind": "sprite-gen-video-canvas-report",
+  "still": [
+    659,
+    553
+  ],
+  "out": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\buffalo-video\\canvas.png",
+  "state": "walk",
+  "fit": "state",
+  "shape": "square",
+  "ratio": 1.0,
+  "canvas": [
+    836,
+    836
+  ],
+  "offset": [
+    108,
+    283
+  ],
+  "headroom": 0.0,
+  "lead": 0.0,
+  "trail": 0.0,
+  "facing": "right",
+  "key_rgb": [
+    0,
+    255,
+    0
+  ],
+  "corner_rgb": [
+    0,
+    255,
+    0
+  ],
+  "key": "green",
+  "key_painted": [
+    0,
+    254,
+    0
+  ],
+  "normalized_px": 203952,
+  "normalized_pct": 55.97,
+  "why": "the still leaves its silhouette too little room for a walk or run from the side: the square is widened by the room it lacks",
+  "room": {
+    "view": "side",
+    "silhouette": [
+      21,
+      20,
+      650,
+      534
+    ],
+    "front_px": 9,
+    "behind_px": 21,
+    "front": 0.0175,
+    "behind": 0.0409,
+    "need": {
+      "front": 0.15,
+      "behind": 0.25
+    },
+    "need_px": {
+      "front": 77.1,
+      "behind": 128.5
+    },
+    "short": [
+      "front",
+      "behind"
+    ],
+    "added_px": {
+      "front": 69,
+      "behind": 108
+    },
+    "added_rows": 177
+  }
+}

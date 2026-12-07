@@ -46,20 +46,25 @@ def main():
     ap.add_argument("--resolution")
     ap.add_argument("--quality")
     ap.add_argument("--n", type=int, default=1)
+    ap.add_argument("--start-frame", help="video: the clip starts on this image (makes it a /videos request)")
+    ap.add_argument("--duration", type=int, help="video: seconds")
     a = ap.parse_args()
 
     key = os.environ.get("AIERA_API_KEY")
     if not key:
         sys.exit("AIERA_API_KEY is not set")
 
-    body = {"model": a.model, "prompt": a.prompt, "n": a.n, "wait": 60}
-    for k in ("aspect", "resolution", "quality"):
+    video = bool(a.start_frame or a.duration)
+    body = {"model": a.model, "prompt": a.prompt} if video else {"model": a.model, "prompt": a.prompt, "n": a.n, "wait": 60}
+    for k in ("aspect", "resolution", "quality", "duration"):
         if getattr(a, k):
             body[k] = getattr(a, k)
     if a.ref:
         body["references"] = [upload(key, r) for r in a.ref]
-    res = call(key, "/images", body)
-    for _ in range(60):  # wait caps at 60 s; poll the request after that
+    if a.start_frame:
+        body["start_frame"] = upload(key, a.start_frame)
+    res = call(key, "/videos" if video else "/images", body)
+    for _ in range(90):  # images: wait caps at 60 s; poll the request after that (video always polls)
         if res.get("status") in ("completed", "failed"):
             break
         time.sleep(10)

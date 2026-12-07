@@ -208,6 +208,59 @@ def creature(key):
     build_poses.main(key)
 
 
+WALK = ROOT / "buffalo-video" / "loop"  # sprite-gen video route: wan-3 clip of idle_0 walking, cut by video-loop
+ATLAS_COLS = 8  # cells per atlas row: 35 cells in one row (11200 px) is past some phones' texture limit
+
+
+def buffalo():
+    """Still poses from the pose sheet; the walk from buffalo-video/loop/side-walk.strip.png (a filmed walk cycle cut
+    by sprite-gen video-loop, every leg stepping in turn, which still pose sheets never drew). The whole strip is
+    scaled by one factor so its tallest pose matches idle_0, and every cell moves by the same offset (sprite-gen
+    already stood the cycle on one foot line), so the gait's own sway and bob stay. The sheet's walk_0/walk_1 cells
+    are dropped."""
+    creature("buffalo")
+    import json
+    c = build_poses.CREATURES["buffalo"]
+    cw, ch = c["cell"]
+    atlas = Image.open(FIN / "buffalo.png")
+    meta = json.loads((FIN / "buffalo-phaser.json").read_text(encoding="utf-8"))
+    keep = [n for n in c["names"] if n not in ("walk_0", "walk_1")]
+    cells = [atlas.crop((c["names"].index(n) * cw, 0, c["names"].index(n) * cw + cw, ch)) for n in keep]
+    idle_h = np.ptp(np.nonzero(np.asarray(cells[0])[..., 3] > 16)[0]) + 1
+
+    info = json.loads((WALK / "side-walk.strip.json").read_text(encoding="utf-8"))
+    strip = Image.open(WALK / "side-walk.strip.png").convert("RGBA")
+    sw, n, ms = info["w"], info["frames"], round(info["delay_ms"])
+    steps = [strip.crop((i * sw, 0, (i + 1) * sw, strip.height)) for i in range(n)]
+    boxes = [p.getchannel("A").point(lambda v: 255 if v > 16 else 0).getbbox() for p in steps]
+    x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
+    x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
+    s = idle_h / max(b[3] - b[1] for b in boxes)
+    s = min(s, (cw - 4) / (x1 - x0))  # the whole stride fits the cell
+    ox = (cw - round((x1 - x0) * s)) // 2  # one offset for every cell: the union of the cycle centred, feet on the line
+    for p in steps:
+        p = p.crop((x0, y0, x1, y1))
+        p = p.resize((round(p.width * s), round(p.height * s)), Image.LANCZOS)
+        cell = Image.new("RGBA", (cw, ch))
+        cell.alpha_composite(p, (ox, c["feet"] - p.height))
+        cells.append(cell)
+
+    names = keep + [f"walk_{i}" for i in range(n)]
+    rows = -(-len(cells) // ATLAS_COLS)
+    out = Image.new("RGBA", (cw * ATLAS_COLS, ch * rows))
+    for i, cell in enumerate(cells):
+        out.alpha_composite(cell, (i % ATLAS_COLS * cw, i // ATLAS_COLS * ch))
+    out.save(FIN / "buffalo.png", optimize=True)
+    meta["frames"] = {nm: {"frame": {"x": i % ATLAS_COLS * cw, "y": i // ATLAS_COLS * ch, "w": cw, "h": ch},
+                           "rotated": False, "trimmed": False, "spriteSourceSize": {"x": 0, "y": 0, "w": cw, "h": ch},
+                           "sourceSize": {"w": cw, "h": ch}}
+                      for i, nm in enumerate(names)}
+    meta["meta"]["size"] = {"w": out.width, "h": out.height}
+    meta["meta"]["animations"]["walk"] = {"frames": [[f"walk_{i}", ms] for i in range(n)], "loop": True}
+    (FIN / "buffalo-phaser.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    print(f"buffalo walk: {n} frames at {ms} ms, scale {s:.3f}, atlas {out.size}")
+
+
 def contact():
     """kampung-gen/contact.png: every final file on a checkerboard, labelled."""
     names = ["kp-sky.jpg", "kp-mountains.png", "kp-fields.png", "kp-front.png", "kp-ground.png", "kp-ledge-l.png",
@@ -246,7 +299,7 @@ def contact():
 
 
 PARTS = {"layers": layers, "terrain": terrain, "items": items, "mist": mist, "props": props,
-         "acorn": lambda: creature("acorn"), "bee": lambda: creature("bee"), "buffalo": lambda: creature("buffalo"), "contact": contact}
+         "acorn": lambda: creature("acorn"), "bee": lambda: creature("bee"), "buffalo": buffalo, "contact": contact}
 
 if __name__ == "__main__":
     for part in sys.argv[1:] or PARTS:

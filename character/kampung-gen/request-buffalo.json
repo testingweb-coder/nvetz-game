@@ -1,0 +1,51 @@
+{
+ "version": 1,
+ "kind": "sprite-gen-request",
+ "engine": "component-row",
+ "character": {
+  "id": "buffalo",
+  "description": "big strong grumpy Malaysian water buffalo (kerbau): dark slate-grey skin, wide curved grey horns sweeping out and up with ridges, small angry eyes under heavy brows, pink inner ears, dark grey nose, thin tail with a dark tuft, dark grey hooves; bright cel-shaded cartoon with clean dark outlines",
+  "base_image": "buffalo-base.png"
+ },
+ "cell": {
+  "shape": "rect",
+  "width": 384,
+  "height": 288,
+  "safe_margin_x": 36,
+  "safe_margin_y": 27
+ },
+ "states": {
+  "side_idle": {
+   "frames": 4,
+   "fps": 4,
+   "loop": true,
+   "action": "strict flat side profile facing right like a side-scrolling game sprite, as in the base image: the tail at the left end, the two near legs in front of the two far legs. Standing on all four legs in a heavy stance, glaring ahead; slow heavy breathing: the chest and belly rise and fall slightly, the tail sways a little; frame 3 is a blink where BOTH eyes close together at the same time, in every other frame both eyes are open the same; hooves stay planted"
+  },
+  "side_walk": {
+   "frames": 8,
+   "fps": 10,
+   "loop": true,
+   "action": "slow heavy four-legged walk cycle in place, diagonal pairs. ALL FOUR legs move, the HIND legs as much as the front legs. Near = closer to the viewer. F1: near front + far hind forward, planted; far front + near hind back, toe down. F2: near front + far hind under the body; far front + near hind lifting. F3: far front + near hind lifted high, bent, swinging forward under the body; near front + far hind pushed back. F4: far front + near hind reaching forward, about to land. F5: mirror of F1: far front + near hind forward, planted; near front + far hind back. F6: mirror of F2. F7: near front + far hind lifted high, bent, swinging forward; far front + near hind pushed back. F8: near front + far hind reaching forward. Body level, small head bob, both eyes open and angry, tail hangs and sways; same size as idle"
+  }
+ },
+ "style": "match the attached base/anchor reference image EXACTLY: same cartoon illustration style, same body proportions, same outline weight, same palette, same shading style, same level of detail. Do not restyle, do not change proportions, do not add or remove detail density.",
+ "directions": {
+  "set": [
+   "side"
+  ],
+  "mirror": {},
+  "anchor_suffix": "idle"
+ },
+ "body_plan": [
+  {
+   "plan": "quadruped",
+   "figure": ""
+  }
+ ],
+ "layout": "taxonomy/v1",
+ "chroma": {
+  "mode": "rgb",
+  "unmix_reach": 4,
+  "spill_max_fraction": 0.005
+ }
+}

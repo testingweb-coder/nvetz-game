@@ -199,6 +199,10 @@ build_poses.CREATURES.update({
 })
 
 
+# the boss: redrawn in the level's style (gen.sh buffalo), flat side view so all four hooves meet the ground line
+build_poses.CREATURES["buffalo"].update(sheet="kampung-gen/buffalo.png", grow={"faint_0": 60}, grow_right={"attack_0": 70, "attack_1": 70, "roar_0": 40}, blank={})
+
+
 def creature(key):
     build_poses.cut_out = magenta_cut_out
     build_poses.main(key)
@@ -242,7 +246,7 @@ def contact():
 
 
 PARTS = {"layers": layers, "terrain": terrain, "items": items, "mist": mist, "props": props,
-         "acorn": lambda: creature("acorn"), "bee": lambda: creature("bee"), "contact": contact}
+         "acorn": lambda: creature("acorn"), "bee": lambda: creature("bee"), "buffalo": lambda: creature("buffalo"), "contact": contact}
 
 if __name__ == "__main__":
     for part in sys.argv[1:] or PARTS:

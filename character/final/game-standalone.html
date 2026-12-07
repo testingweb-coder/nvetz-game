@@ -152,10 +152,11 @@ const PLAT_ENEMY = {
   squirrel: { atlas: ["squirrel"], scale: 0.6, body: [100, 100], hp: 2, speed: 200, jump: 450, wake: 380 },
 };
 // terrain art (character/build_kampung.py): the grass surface's row in kp-ground / kp-ledge-*, their size, the ledge's
-// lip past the block edge, the tile's width; kp-platform's grass surface row and grass width
+// lip past the block edge, the tile's width; kp-platform's grass surface row and grass width. The surface rows sit ~10
+// px under the grass's top outline: feet on the outline itself looked as if they floated on the grass's back edge
 // KP is in world px; the kp-* pictures are ART times that (sharp at the 2.5x+ zoom of a full-height window)
 const ART = 3;
-const KP = { TOP: 14, H: 128, LEDGE: 122, LIP: 12, TILE: 540, PLAT_TOP: 22, PLAT_W: 180, PLAT_X: 4 };
+const KP = { TOP: 22, H: 128, LEDGE: 122, LIP: 12, TILE: 540, PLAT_TOP: 28, PLAT_W: 180, PLAT_X: 4 };
 
 const PlatformMixin = {
   drawPlatWorld() {

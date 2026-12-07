@@ -115,6 +115,8 @@ const PLAT_ENEMY = {
 };
 // terrain art (character/build_kampung.py): the grass surface's row in kp-ground / kp-ledge-*, their size, the ledge's
 // lip past the block edge, the tile's width; kp-platform's grass surface row and grass width
+// parallax layers' width in world px: wider than any view (21:9 is ~1030), from PARALLAX_PAD left of the camera
+const PARALLAX_W = 1300, PARALLAX_PAD = 100;
 const KP = { TOP: 14, H: 128, LEDGE: 122, LIP: 12, TILE: 540, PLAT_TOP: 22, PLAT_W: 180, PLAT_X: 4 };
 
 const PlatformMixin = {
@@ -122,11 +124,20 @@ const PlatformMixin = {
     const LV = this.LV = this.L.data;
     WORLD = LV.width;
     // parallax: each layer repeats sideways and moves at its share of the camera's scroll; the plants pass in front
-    // of the terrain faster than it, along the bottom (half size: their leaves stay below the grass line)
-    for (const [key, f, d, s] of [["kpSky", 0.04, -12, 1], ["kpMountains", 0.18, -11, 1], ["kpFields", 0.42, -10, 1], ["kpFront", 1.2, 6, 0.5]]) {
+    // of the terrain faster than it, along the bottom (half size: their leaves stay below the grass line).
+    // Each is one view wide and kept under the camera (scrollParallax): a TileSprite's canvas is as big as the
+    // sprite, and a level-wide one passes the GPU's texture limit (4096 px on many phones), which draws nothing.
+    this.parallax = [["kpSky", 0.04, -12, 1], ["kpMountains", 0.18, -11, 1], ["kpFields", 0.42, -10, 1], ["kpFront", 1.2, 6, 0.5]].map(([key, f, d, s]) => {
       const t = this.textures.get(key).getSourceImage(), sc = H * s / t.height;
-      this.add.tileSprite(0, H - H * s, (WORLD * f + 2600) / sc, t.height, key).setOrigin(0).setScale(sc).setScrollFactor(f, 1).setDepth(d);
-    }
+      const ts = this.add.tileSprite(0, H - H * s, PARALLAX_W / sc, t.height, key).setOrigin(0).setScale(sc).setDepth(d);
+      return { ts, f, sc };
+    });
+  },
+
+  // every frame, once the camera has its scroll (followupdate): the layers sit under it, their pictures scroll at f
+  scrollParallax() {
+    const x = this.cameras.main.scrollX - PARALLAX_PAD;
+    for (const { ts, f, sc } of this.parallax) { ts.x = x; ts.tilePositionX = x * f / sc; }
   },
 
   // a block's grass top at top, x0..x1: rounded ends with whole ground tiles between, all stretched sideways to fit
@@ -209,6 +220,7 @@ const PlatformMixin = {
     this.wasGround = true; this.airVy = 0; this.landUntil = 0; this.nextStep = 0;
     this.lookX = -this.viewW() * PLAT.LOOK;
     this.cameras.main.startFollow(h, true, 0.1, 0.1, this.lookX, 0);
+    this.cameras.main.on("followupdate", this.scrollParallax, this);
     this.createPlatHud();
     this.drawHud();
     if (/[?&]check\b/.test(location.search)) this.checkLevel();

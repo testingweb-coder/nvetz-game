@@ -55,7 +55,7 @@ def asset_files(html):
     files = list(a["image"].values())
     for png, json_file in a["atlas"].values():
         files += [png, json_file]
-    files += [png for png, _ in a["spritesheet"].values()]
+    files += [v[0] for v in a["spritesheet"].values()]
     return files
 
 

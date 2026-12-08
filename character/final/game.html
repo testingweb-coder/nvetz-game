@@ -45,7 +45,7 @@
             "levelPanel": "level-panel.png", "tileOpen": "level-tile-open.png", "tileLocked": "level-tile-locked.png", "tileOn": "level-tile-on.png", "hudFrame": "hud-frame.png",
             "kpSky": "kp-sky.jpg", "kpMountains": "kp-mountains.png", "kpFields": "kp-fields.png", "kpFront": "kp-front.png",
             "kpGround": "kp-ground.png", "kpLedgeL": "kp-ledge-l.png", "kpLedgeR": "kp-ledge-r.png", "kpPlatform": "kp-platform.png",
-            "kpCoin": "kp-coin.png", "kpMist": "kp-mist.png", "kpFlag": "kp-flag.png", "kpGate": "kp-gate.png", "kpSign": "kp-sign.png"},
+            "kpCoin": "kp-coin.png", "kpMist": "kp-mist.png", "kpFlag": "kp-flag.png", "kpGate": "kp-gate.png", "kpSign": "kp-sign.png", "level1CardSharp": "level1-card-sharp.png"},
   "atlas": {"hero": ["hero-teal.png", "hero-teal-phaser.json"], "boss": ["boss.png", "boss-phaser.json"],
             "goose": ["goose.png", "goose-phaser.json"], "duckling": ["duckling.png", "duckling-phaser.json"],
             "octopus": ["octopus.png", "octopus-phaser.json"], "crab": ["crab.png", "crab-phaser.json"],
@@ -58,7 +58,7 @@
             "straycat": ["straycat.png", "straycat-phaser.json"],
             "acorn": ["acorn.png", "acorn-phaser.json"], "bee": ["bee.png", "bee-phaser.json"],
             "buffalo": ["buffalo.png", "buffalo-phaser.json"], "snake": ["snake.png", "snake-phaser.json"]},
-  "spritesheet": {"pad": ["pad.png", 192], "kpCoinSpin": ["kp-coin-spin.png", 192]}
+  "spritesheet": {"pad": ["pad.png", 192], "kpCoinSpin": ["kp-coin-spin.png", 192], "level1Card": ["level1-card-anim.png", 760, 272]}
 }
 </script>
 <script>
@@ -332,7 +332,7 @@ class Game extends Phaser.Scene {
     const src = f => window.HERO_SRC ? HERO_SRC[f] : f + "?v=" + v;
     for (const [key, f] of Object.entries(ASSETS.image)) this.load.image(key, src(f));
     for (const [key, [png, json]] of Object.entries(ASSETS.atlas)) this.load.atlas(key, src(png), src(json));
-    for (const [key, [png, cell]] of Object.entries(ASSETS.spritesheet)) this.load.spritesheet(key, src(png), { frameWidth: cell, frameHeight: cell });
+    for (const [key, [png, cell, cellH]] of Object.entries(ASSETS.spritesheet)) this.load.spritesheet(key, src(png), { frameWidth: cell, frameHeight: cellH ?? cell });
   }
 
   create() {
@@ -403,6 +403,7 @@ class Game extends Phaser.Scene {
     if (this.touch) this.buildPad();
     this.hero.play("idle");
     if (!this.started) { this.menuIndex = 0; this.titleView = "menu"; this.buildTitle(); this.setHudVisible(false); }
+    else if (this.levelN === 1) this.levelCard("level1Card");
     else this.say(`LEVEL ${this.levelN}  ·  ${this.L.place.toUpperCase()}`, 2200);
     window.gameScene = this; // for console inspection while testing
   }
@@ -1129,6 +1130,27 @@ class Game extends Phaser.Scene {
 
   // the goal shows when the boss wakes, then clears unless another message replaced it
   showGoal() { this.say(`DEFEAT THE ${this.BC.name.toUpperCase()}!`, 2500); }
+
+  // the level's title sign (level-card/: ms-flare still, filmed on Nexabot so its leaves sway and a glint crosses it):
+  // swings down from above the screen while its loop plays, sways, then lifts away (~4 s). The filmed loop is soft,
+  // so the plank, its text, the house and the pennant are drawn over it from the sharp still (<key>Sharp, same frame)
+  levelCard(key) {
+    if (!this.anims.exists(key)) this.anims.create({ key, frames: this.anims.generateFrameNumbers(key), frameRate: 12, repeat: -1 });
+    const w = this.viewW(), cw = Math.min(w * 0.55, 560); // the card's width on screen
+    const loop = this.add.sprite(0, 0, key).play(key).setScale(cw / this.textures.get(key).get(0).width);
+    const sharp = this.add.image(0, 0, key + "Sharp").setScale(cw / this.textures.get(key + "Sharp").getSourceImage().width);
+    const card = this.add.container(w / 2, -160, [loop, sharp]).setScale(0.8).setAngle(-8).setScrollFactor(0).setDepth(12);
+    // the level dims behind the card while it shows, and comes back as the card lifts away
+    const dim = this.add.rectangle(0, 0, w, H, 0x000000).setOrigin(0).setAlpha(0).setScrollFactor(0).setDepth(12);
+    card.setDepth(12.5);
+    this.tweens.add({ targets: dim, alpha: 0.5, duration: 400 });
+    this.tweens.add({ targets: dim, alpha: 0, duration: 520, delay: 750 + 600 + 560 + 1600, onComplete: () => dim.destroy() });
+    this.tweens.chain({ targets: card, onComplete: () => card.destroy(), tweens: [
+      { y: H / 2, scale: 1, angle: 0, duration: 750, ease: "Back.easeOut" }, // centred on screen
+      { angle: 2, duration: 300, yoyo: true, ease: "Sine.easeInOut" },
+      { angle: -1.5, duration: 280, yoyo: true, ease: "Sine.easeInOut" },
+      { y: -180, scale: 0.9, alpha: 0, duration: 520, delay: 1600, ease: "Back.easeIn" }] });
+  }
 
   // a message in the banner for ms, then cleared unless another message replaced it
   say(text, ms) {

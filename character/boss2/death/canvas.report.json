@@ -1,0 +1,43 @@
+{
+  "kind": "sprite-gen-video-canvas-report",
+  "still": [
+    1187,
+    993
+  ],
+  "out": "C:\\Users\\afifs\\OneDrive\\Desktop\\nvetz character\\character\\boss2\\death\\canvas.png",
+  "state": "death",
+  "fit": "state",
+  "shape": "wide",
+  "ratio": 1.7775,
+  "canvas": [
+    2716,
+    1528
+  ],
+  "offset": [
+    543,
+    535
+  ],
+  "headroom": 0.35,
+  "lead": 0.28,
+  "trail": 0.2,
+  "facing": "right",
+  "key_rgb": [
+    0,
+    255,
+    0
+  ],
+  "corner_rgb": [
+    0,
+    255,
+    0
+  ],
+  "key": "green",
+  "key_painted": [
+    0,
+    255,
+    0
+  ],
+  "normalized_px": 589888,
+  "normalized_pct": 50.05,
+  "why": "forced wide: room in front and behind, and a jump's head-room above, whatever the state"
+}

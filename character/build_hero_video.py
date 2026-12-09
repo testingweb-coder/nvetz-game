@@ -81,7 +81,7 @@ def jump_frames():
 
 def main():
     plan = {}  # anim -> (state clip, keyed indices, ms per frame or list, loop)
-    plan["idle"] = ("idle", even(6, 98, 24), 98 / 24 * MS, True)  # keyed 104 matches 6: a seamless 4 s breath
+    plan["idle"] = ("idle", even(6, 98, 49), 98 / 49 * MS, True)  # keyed 104 matches 6: a seamless 4 s breath, at 12 fps (6 fps looked jerky)
     plan["walk"] = ("walk", list(range(12, 38, 2)), 2 * MS, True)  # sprite-gen video-loop's cycle: keyed 12..38
     plan["run"] = ("run2", even(100, 35, 12), 70, True)  # one two-step cycle (35 keyed frames) in 0.84 s: 0.5 s looked frantic, slower still slides the feet at RUN 260 px/s
     # the punch: wind-up, strike (the clip's flash frames 110..116 are skipped), hold, pull-back: ~0.7 s

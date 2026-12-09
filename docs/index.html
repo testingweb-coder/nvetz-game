@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1796778708">
-<link rel="apple-touch-icon" href="icon-180.png?v=1796778708">
+<link rel="manifest" href="manifest.webmanifest?v=1796802444">
+<link rel="apple-touch-icon" href="icon-180.png?v=1796802444">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -43,7 +43,7 @@
   "image": {"bg2": "world-2.webp", "bg3": "world-3.webp", "bg4": "world-4.webp", "bg5": "world-5.webp", "bg6": "world-6.webp", "bg7": "world-7.webp", "bg8": "world-8.webp", "bg9": "world-9.webp", "bg10": "world-10.webp", "logo": "logo.webp", "menuBg": "menu-bg.webp", "btnOn": "btn-on.webp", "btnOff": "btn-off.webp",
             "selectPanel": "select-panel.webp", "sel_capybara": "select-capybara.webp", "sel_cat": "select-cat.webp", "sel_bird": "select-bird.webp",
             "levelPanel": "level-panel.webp", "tileOpen": "level-tile-open.webp", "tileLocked": "level-tile-locked.webp", "tileOn": "level-tile-on.webp",
-            "hudPanelSharp": "hud-panel-sharp.webp", "hudTimerSharp": "hud-timer-sharp.webp", "hudPillSharp": "hud-pill-sharp.webp", "hudGearSharp": "hud-gear-sharp.webp", "hudPortrait": "hud-portrait.webp", "hudPanelFront": "hud-panel-front.webp",
+            "hudPanelSharp": "hud-panel-sharp.webp", "hudTimerSharp": "hud-timer-sharp.webp", "hudPillSharp": "hud-pill-sharp.webp", "hudGearSharp": "hud-gear-sharp.webp", "hudPanelFront": "hud-panel-front.webp",
             "clearSignSharp": "clear-sign-sharp.webp", "clearBarSharp": "clear-bar-sharp.webp", "clearBestSharp": "clear-best-sharp.webp", "clearNextSharp": "clear-next-sharp.webp", "clearAgainSharp": "clear-again-sharp.webp",
             "kpSky": "kp-sky.webp", "kpMountains": "kp-mountains.webp", "kpFields": "kp-fields.webp", "kpFront": "kp-front.webp",
             "kpGround": "kp-ground.webp", "kpLedgeL": "kp-ledge-l.webp", "kpLedgeR": "kp-ledge-r.webp", "kpPlatform": "kp-platform.webp",
@@ -61,7 +61,7 @@
             "acorn": ["acorn.webp", "acorn-phaser.json"], "bee": ["bee.webp", "bee-phaser.json"],
             "buffalo": ["buffalo.webp", "buffalo-phaser.json"], "snake": ["snake.webp", "snake-phaser.json"]},
   "spritesheet": {"pad": ["pad.webp", 192], "kpCoinSpin": ["kp-coin-spin.webp", 192], "level1Card": ["level1-card-anim.webp", 760, 272],
-                  "hudPanel": ["hud-panel-anim.webp", 668, 296], "hudTimer": ["hud-timer-anim.webp", 487, 194], "hudPill": ["hud-pill-anim.webp", 394, 180], "hudGear": ["hud-gear-anim.webp", 194, 188],
+                  "hudPanel": ["hud-panel-anim.webp", 668, 296], "hudTimer": ["hud-timer-anim.webp", 487, 194], "hudPill": ["hud-pill-anim.webp", 394, 180], "hudGear": ["hud-gear-anim.webp", 194, 188], "hudPortrait": ["hud-portrait-anim.webp", 256, 306],
                   "clearSign": ["clear-sign-anim.webp", 580, 167], "clearBar": ["clear-bar-anim.webp", 579, 58], "clearBest": ["clear-best-anim.webp", 142, 48], "clearNext": ["clear-next-anim.webp", 260, 66], "clearAgain": ["clear-again-anim.webp", 245, 66]}
 }
 </script>
@@ -333,7 +333,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1796778708"; // build stamp (build_web.py): cached until the next build
+    const v = "1796802444"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed
@@ -659,7 +659,7 @@ class Game extends Phaser.Scene {
   }
 
   setHudVisible(on) {
-    for (const o of [this.hudPanel, this.hudFront, this.hud, this.manaBar, this.portrait, this.nameLabel, this.banner, this.gear]) o.setVisible(on);
+    for (const o of [this.hudPanel, this.hudFront, this.hud, this.manaBar, this.portraitBg, ...this.portrait, this.nameLabel, this.banner, this.gear]) o.setVisible(on);
     this.padBox?.setVisible(on);
     this.platHud?.setVisible(on);
     this.bossLabel.setVisible(on && this.bossMode !== "wait"); // the boss name shows only once the boss has woken
@@ -1179,7 +1179,16 @@ class Game extends Phaser.Scene {
     this.hudFront = this.add.container(PANEL_X, PANEL_Y, [this.add.image(0, 0, "hudPanelFront").setOrigin(0), light]).setScale(PANEL_S).setScrollFactor(0).setDepth(11.5);
     this.hud = this.add.graphics().setScrollFactor(0).setDepth(10);
     this.manaBar = this.add.graphics().setScrollFactor(0).setDepth(11);
-    this.portrait = this.add.image(PORTRAIT_X * HUD_S, PORTRAIT_Y * HUD_S, "hudPortrait").setDisplaySize(63 * HUD_K, 63 * HUD_K).setScrollFactor(0).setDepth(11);
+    // Mochi in the ring (masked to it, under the ring) and again over the ring, so her head pops out.
+    // hud-portrait-anim.png (build_portrait_anim.py, filmed on Nexabot): the ring's inside is each frame's bottom
+    // 256x256, her head reaches above. Over the ring: only above her chin, and not her tail (at the left, lower down)
+    const px = PORTRAIT_X * HUD_S, py = PORTRAIT_Y * HUD_S, pr = 31.5 * HUD_K, ps = 2.3 * pr / 256; // 2.3, not 2: she sits a little forward, bigger than the ring
+    const mask = draw => { const g = this.make.graphics().setScrollFactor(0).fillStyle(0xffffff); draw(g); return g.createGeometryMask(); };
+    this.portraitBg = this.add.circle(px, py, pr, 0x104850).setScrollFactor(0).setDepth(10.9);
+    if (!this.anims.exists("hudPortrait")) this.anims.create({ key: "hudPortrait", frames: this.anims.generateFrameNumbers("hudPortrait", { end: 41 }), frameRate: 12, yoyo: true, repeat: -1 }); // back and forth: the clip's end is not its start
+    const over = g => { g.fillRect(px - 2 * pr, py - 4 * pr, 4 * pr, 3.9 * pr); g.fillRect(px - 0.5 * pr, py - pr, 2.5 * pr, 1.2 * pr); };
+    this.portrait = [[11, g => g.fillCircle(px, py, pr)], [12, over]].map(([d, m]) =>
+      this.add.sprite(px, py, "hudPortrait").setOrigin(0.5, 178 / 306).setScale(ps).setScrollFactor(0).setDepth(d).setMask(mask(m)).play("hudPortrait"));
     this.nameLabel = this.add.text(115 * HUD_S + HUD_DX, 37 * HUD_S + HUD_DY, "MOCHI", { font: "bold 13px Tahoma", color: "#ffffff", stroke: "#06121a", strokeThickness: 3 }).setOrigin(0, 0.5).setLetterSpacing(2).setScale(HUD_S).setScrollFactor(0).setDepth(11);
     this.gear = this.hudPiece("hudGear", 0, 0, GEAR_S).setDepth(11);
     this.drawGear();
@@ -1451,8 +1460,8 @@ class Game extends Phaser.Scene {
   // bitten: the portrait shakes and flushes red, the paws just lost blink red before going empty
   hudHit(lost = 1) {
     const p = this.portrait;
-    p.setTint(0xff6a5a); this.time.delayedCall(250, () => p.clearTint());
-    this.tweens.add({ targets: p, x: (PORTRAIT_X + 4) * HUD_S, duration: 40, yoyo: true, repeat: 3, onComplete: () => p.setX(PORTRAIT_X * HUD_S) });
+    p.forEach(o => o.setTint(0xff6a5a)); this.time.delayedCall(250, () => p.forEach(o => o.clearTint()));
+    this.tweens.add({ targets: p, x: (PORTRAIT_X + 4) * HUD_S, duration: 40, yoyo: true, repeat: 3, onComplete: () => p.forEach(o => o.setX(PORTRAIT_X * HUD_S)) });
     const g = this.add.graphics().setScrollFactor(0).setDepth(12).setScale(HUD_S);
     for (let i = 0; i < lost && this.heroHP + i < HERO_HP; i++) this.drawPaw(g, PAW_X + (this.heroHP + i) * PAW_GAP, PAW_Y, 0xff5a4a, 1);
     this.tweens.add({ targets: g, alpha: 0, duration: 120, yoyo: true, repeat: 2, onComplete: () => g.destroy() });

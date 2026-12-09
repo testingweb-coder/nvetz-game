@@ -1,5 +1,5 @@
 """Build the animated top HUD pieces: final/hud-<piece>-sharp.png (the piece, crisp, from the ms-flare kit) and
-final/hud-<piece>-anim.png (an additive light loop drawn over it), hud2/pieces.json, and final/hud-portrait.png.
+final/hud-<piece>-anim.png (an additive light loop drawn over it), hud2/pieces.json.
 
 hud2/kit.png is the ms-flare kit on magenta (from the user's reference hud2/ref.jpg): the Mochi panel, the timer
 plaque, a counter pill (coins and the mist bottle share it) and the gear button, all EMPTY so the game writes the
@@ -21,6 +21,8 @@ from scipy import ndimage
 D = "hud2"
 N, FPS = 36, 12  # a 3 s loop
 # each piece in clip pixels (1280x720 frame of the kit), the size the game's socket coordinates are measured in
+# Mochi's portrait (build_portrait_anim.py) in base.png px: the ring's inside, and how far above it she reaches
+PORTRAIT_BOX, POP = (520, 160, 1640, 1280), 220
 PIECES = {"panel": (31, 65, 668, 296), "timer": (749, 105, 487, 194), "pill": (243, 431, 394, 180),
           "gear": (795, 445, 194, 188)}
 
@@ -100,23 +102,6 @@ def light_loop(p, wood=False):
     return frames, len(stars)
 
 
-def portrait():
-    """Mochi's head from the ms-flare base (mochi2/base.png, on white), for the panel's ring"""
-    img = np.asarray(Image.open("mochi2/base.png").convert("RGB")).astype(float)
-    lab, _ = ndimage.label(img.min(-1) > 238)
-    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
-    a = 1 - ndimage.gaussian_filter(np.isin(lab, list(edge)).astype(float), 1.0)  # the white around her, not her fur
-    cat = Image.fromarray(np.dstack([img, a * 255]).astype(np.uint8))
-    S = 512
-    out = Image.new("RGBA", (S, S), (16, 72, 80, 255))
-    out.alpha_composite(cat.crop((420, -130, 1760, 1210)).resize((S, S), Image.LANCZOS))
-    y, x = np.mgrid[0:S, 0:S]
-    circle = np.clip((S / 2 - np.hypot(x - S / 2 + 0.5, y - S / 2 + 0.5)) / 2, 0, 1)
-    arr = np.asarray(out).copy()
-    arr[..., 3] = (circle * 255).astype(np.uint8)
-    Image.fromarray(arr).resize((256, 256), Image.LANCZOS).save("final/hud-portrait.png", optimize=True)
-
-
 def main():
     kit = np.asarray(Image.open(f"{D}/kit.png").convert("RGB")).astype(np.float32)
     k = kit.shape[1] / 1280
@@ -141,7 +126,6 @@ def main():
         meta[name] = {"w": w, "h": h, "frames": N, "fps": FPS, "size": [w, h], "origin": [x, y]}
         print(f"{name}: {w}x{h}, {ns} star tips, sheet {sheet.size}")
     json.dump(meta, open(f"{D}/pieces.json", "w"), indent=1)
-    portrait()
     panel_front()
 
 

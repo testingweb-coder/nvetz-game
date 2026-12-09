@@ -43,7 +43,7 @@
   "image": {"bg2": "world-2.jpeg", "bg3": "world-3.jpeg", "bg4": "world-4.jpeg", "bg5": "world-5.jpeg", "bg6": "world-6.jpeg", "bg7": "world-7.jpeg", "bg8": "world-8.jpeg", "bg9": "world-9.jpeg", "bg10": "world-10.jpeg", "logo": "logo.png", "menuBg": "menu-bg.jpg", "btnOn": "btn-on.png", "btnOff": "btn-off.png",
             "selectPanel": "select-panel.png", "sel_capybara": "select-capybara.png", "sel_cat": "select-cat.png", "sel_bird": "select-bird.png",
             "levelPanel": "level-panel.png", "tileOpen": "level-tile-open.png", "tileLocked": "level-tile-locked.png", "tileOn": "level-tile-on.png",
-            "hudPanelSharp": "hud-panel-sharp.png", "hudTimerSharp": "hud-timer-sharp.png", "hudPillSharp": "hud-pill-sharp.png", "hudGearSharp": "hud-gear-sharp.png", "hudPortrait": "hud-portrait.png", "hudPanelFront": "hud-panel-front.png",
+            "hudPanelSharp": "hud-panel-sharp.png", "hudTimerSharp": "hud-timer-sharp.png", "hudPillSharp": "hud-pill-sharp.png", "hudGearSharp": "hud-gear-sharp.png", "hudPanelFront": "hud-panel-front.png",
             "clearSignSharp": "clear-sign-sharp.png", "clearBarSharp": "clear-bar-sharp.png", "clearBestSharp": "clear-best-sharp.png", "clearNextSharp": "clear-next-sharp.png", "clearAgainSharp": "clear-again-sharp.png",
             "kpSky": "kp-sky.jpg", "kpMountains": "kp-mountains.png", "kpFields": "kp-fields.png", "kpFront": "kp-front.png",
             "kpGround": "kp-ground.png", "kpLedgeL": "kp-ledge-l.png", "kpLedgeR": "kp-ledge-r.png", "kpPlatform": "kp-platform.png",
@@ -61,7 +61,7 @@
             "acorn": ["acorn.png", "acorn-phaser.json"], "bee": ["bee.png", "bee-phaser.json"],
             "buffalo": ["buffalo.png", "buffalo-phaser.json"], "snake": ["snake.png", "snake-phaser.json"]},
   "spritesheet": {"pad": ["pad.png", 192], "kpCoinSpin": ["kp-coin-spin.png", 192], "level1Card": ["level1-card-anim.png", 760, 272],
-                  "hudPanel": ["hud-panel-anim.png", 668, 296], "hudTimer": ["hud-timer-anim.png", 487, 194], "hudPill": ["hud-pill-anim.png", 394, 180], "hudGear": ["hud-gear-anim.png", 194, 188],
+                  "hudPanel": ["hud-panel-anim.png", 668, 296], "hudTimer": ["hud-timer-anim.png", 487, 194], "hudPill": ["hud-pill-anim.png", 394, 180], "hudGear": ["hud-gear-anim.png", 194, 188], "hudPortrait": ["hud-portrait-anim.png", 256, 306],
                   "clearSign": ["clear-sign-anim.png", 580, 167], "clearBar": ["clear-bar-anim.png", 579, 58], "clearBest": ["clear-best-anim.png", 142, 48], "clearNext": ["clear-next-anim.png", 260, 66], "clearAgain": ["clear-again-anim.png", 245, 66]}
 }
 </script>
@@ -659,7 +659,7 @@ class Game extends Phaser.Scene {
   }
 
   setHudVisible(on) {
-    for (const o of [this.hudPanel, this.hudFront, this.hud, this.manaBar, this.portrait, this.nameLabel, this.banner, this.gear]) o.setVisible(on);
+    for (const o of [this.hudPanel, this.hudFront, this.hud, this.manaBar, this.portraitBg, ...this.portrait, this.nameLabel, this.banner, this.gear]) o.setVisible(on);
     this.padBox?.setVisible(on);
     this.platHud?.setVisible(on);
     this.bossLabel.setVisible(on && this.bossMode !== "wait"); // the boss name shows only once the boss has woken
@@ -1179,7 +1179,16 @@ class Game extends Phaser.Scene {
     this.hudFront = this.add.container(PANEL_X, PANEL_Y, [this.add.image(0, 0, "hudPanelFront").setOrigin(0), light]).setScale(PANEL_S).setScrollFactor(0).setDepth(11.5);
     this.hud = this.add.graphics().setScrollFactor(0).setDepth(10);
     this.manaBar = this.add.graphics().setScrollFactor(0).setDepth(11);
-    this.portrait = this.add.image(PORTRAIT_X * HUD_S, PORTRAIT_Y * HUD_S, "hudPortrait").setDisplaySize(63 * HUD_K, 63 * HUD_K).setScrollFactor(0).setDepth(11);
+    // Mochi in the ring (masked to it, under the ring) and again over the ring, so her head pops out.
+    // hud-portrait-anim.png (build_portrait_anim.py, filmed on Nexabot): the ring's inside is each frame's bottom
+    // 256x256, her head reaches above. Over the ring: only above her chin, and not her tail (at the left, lower down)
+    const px = PORTRAIT_X * HUD_S, py = PORTRAIT_Y * HUD_S, pr = 31.5 * HUD_K, ps = 2.3 * pr / 256; // 2.3, not 2: she sits a little forward, bigger than the ring
+    const mask = draw => { const g = this.make.graphics().setScrollFactor(0).fillStyle(0xffffff); draw(g); return g.createGeometryMask(); };
+    this.portraitBg = this.add.circle(px, py, pr, 0x104850).setScrollFactor(0).setDepth(10.9);
+    if (!this.anims.exists("hudPortrait")) this.anims.create({ key: "hudPortrait", frames: this.anims.generateFrameNumbers("hudPortrait", { end: 41 }), frameRate: 12, yoyo: true, repeat: -1 }); // back and forth: the clip's end is not its start
+    const over = g => { g.fillRect(px - 2 * pr, py - 4 * pr, 4 * pr, 3.9 * pr); g.fillRect(px - 0.5 * pr, py - pr, 2.5 * pr, 1.2 * pr); };
+    this.portrait = [[11, g => g.fillCircle(px, py, pr)], [12, over]].map(([d, m]) =>
+      this.add.sprite(px, py, "hudPortrait").setOrigin(0.5, 178 / 306).setScale(ps).setScrollFactor(0).setDepth(d).setMask(mask(m)).play("hudPortrait"));
     this.nameLabel = this.add.text(115 * HUD_S + HUD_DX, 37 * HUD_S + HUD_DY, "MOCHI", { font: "bold 13px Tahoma", color: "#ffffff", stroke: "#06121a", strokeThickness: 3 }).setOrigin(0, 0.5).setLetterSpacing(2).setScale(HUD_S).setScrollFactor(0).setDepth(11);
     this.gear = this.hudPiece("hudGear", 0, 0, GEAR_S).setDepth(11);
     this.drawGear();
@@ -1451,8 +1460,8 @@ class Game extends Phaser.Scene {
   // bitten: the portrait shakes and flushes red, the paws just lost blink red before going empty
   hudHit(lost = 1) {
     const p = this.portrait;
-    p.setTint(0xff6a5a); this.time.delayedCall(250, () => p.clearTint());
-    this.tweens.add({ targets: p, x: (PORTRAIT_X + 4) * HUD_S, duration: 40, yoyo: true, repeat: 3, onComplete: () => p.setX(PORTRAIT_X * HUD_S) });
+    p.forEach(o => o.setTint(0xff6a5a)); this.time.delayedCall(250, () => p.forEach(o => o.clearTint()));
+    this.tweens.add({ targets: p, x: (PORTRAIT_X + 4) * HUD_S, duration: 40, yoyo: true, repeat: 3, onComplete: () => p.forEach(o => o.setX(PORTRAIT_X * HUD_S)) });
     const g = this.add.graphics().setScrollFactor(0).setDepth(12).setScale(HUD_S);
     for (let i = 0; i < lost && this.heroHP + i < HERO_HP; i++) this.drawPaw(g, PAW_X + (this.heroHP + i) * PAW_GAP, PAW_Y, 0xff5a4a, 1);
     this.tweens.add({ targets: g, alpha: 0, duration: 120, yoyo: true, repeat: 2, onComplete: () => g.destroy() });

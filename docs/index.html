@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1796695288">
-<link rel="apple-touch-icon" href="icon-180.png?v=1796695288">
+<link rel="manifest" href="manifest.webmanifest?v=1796778708">
+<link rel="apple-touch-icon" href="icon-180.png?v=1796778708">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -42,7 +42,9 @@
 {
   "image": {"bg2": "world-2.webp", "bg3": "world-3.webp", "bg4": "world-4.webp", "bg5": "world-5.webp", "bg6": "world-6.webp", "bg7": "world-7.webp", "bg8": "world-8.webp", "bg9": "world-9.webp", "bg10": "world-10.webp", "logo": "logo.webp", "menuBg": "menu-bg.webp", "btnOn": "btn-on.webp", "btnOff": "btn-off.webp",
             "selectPanel": "select-panel.webp", "sel_capybara": "select-capybara.webp", "sel_cat": "select-cat.webp", "sel_bird": "select-bird.webp",
-            "levelPanel": "level-panel.webp", "tileOpen": "level-tile-open.webp", "tileLocked": "level-tile-locked.webp", "tileOn": "level-tile-on.webp", "hudFrame": "hud-frame.webp",
+            "levelPanel": "level-panel.webp", "tileOpen": "level-tile-open.webp", "tileLocked": "level-tile-locked.webp", "tileOn": "level-tile-on.webp",
+            "hudPanelSharp": "hud-panel-sharp.webp", "hudTimerSharp": "hud-timer-sharp.webp", "hudPillSharp": "hud-pill-sharp.webp", "hudGearSharp": "hud-gear-sharp.webp", "hudPortrait": "hud-portrait.webp", "hudPanelFront": "hud-panel-front.webp",
+            "clearSignSharp": "clear-sign-sharp.webp", "clearBarSharp": "clear-bar-sharp.webp", "clearBestSharp": "clear-best-sharp.webp", "clearNextSharp": "clear-next-sharp.webp", "clearAgainSharp": "clear-again-sharp.webp",
             "kpSky": "kp-sky.webp", "kpMountains": "kp-mountains.webp", "kpFields": "kp-fields.webp", "kpFront": "kp-front.webp",
             "kpGround": "kp-ground.webp", "kpLedgeL": "kp-ledge-l.webp", "kpLedgeR": "kp-ledge-r.webp", "kpPlatform": "kp-platform.webp",
             "kpCoin": "kp-coin.webp", "kpMist": "kp-mist.webp", "kpFlag": "kp-flag.webp", "kpGate": "kp-gate.webp", "kpSign": "kp-sign.webp", "level1CardSharp": "level1-card-sharp.webp"},
@@ -58,7 +60,9 @@
             "straycat": ["straycat.webp", "straycat-phaser.json"],
             "acorn": ["acorn.webp", "acorn-phaser.json"], "bee": ["bee.webp", "bee-phaser.json"],
             "buffalo": ["buffalo.webp", "buffalo-phaser.json"], "snake": ["snake.webp", "snake-phaser.json"]},
-  "spritesheet": {"pad": ["pad.webp", 192], "kpCoinSpin": ["kp-coin-spin.webp", 192], "level1Card": ["level1-card-anim.webp", 760, 272]}
+  "spritesheet": {"pad": ["pad.webp", 192], "kpCoinSpin": ["kp-coin-spin.webp", 192], "level1Card": ["level1-card-anim.webp", 760, 272],
+                  "hudPanel": ["hud-panel-anim.webp", 668, 296], "hudTimer": ["hud-timer-anim.webp", 487, 194], "hudPill": ["hud-pill-anim.webp", 394, 180], "hudGear": ["hud-gear-anim.webp", 194, 188],
+                  "clearSign": ["clear-sign-anim.webp", 580, 167], "clearBar": ["clear-bar-anim.webp", 579, 58], "clearBest": ["clear-best-anim.webp", 142, 48], "clearNext": ["clear-next-anim.webp", 260, 66], "clearAgain": ["clear-again-anim.webp", 245, 66]}
 }
 </script>
 <script>
@@ -156,10 +160,14 @@ const progress = {
   },
 };
 // cat HUD (screen px): portrait centre, first paw, paw spacing
-const PORTRAIT_X = 52, PORTRAIT_Y = 51, PAW_X = 109, PAW_Y = 55, PAW_GAP = 24;
-const HUD_FRAME_S = 0.42; // hud-frame.png (600 px wide, ring centre 112,111) drawn at this scale: ring lands on the portrait
-const HUD_S = 0.8; // the Mochi panel is laid out at full size above, then drawn at this scale from the top-left corner
-const GEAR_X = 30, GEAR_Y = 26, GEAR_R = 17; // the ⚙ settings button: centre (in from the right edge) and radius
+// (the animated hudPanel piece, drawn at PANEL_S from PANEL_X,PANEL_Y: its ring, paw sockets and mana slots land here)
+const HUD_K = 0.8; // the whole top HUD at this size
+const HUD_S = 0.8 * HUD_K; // the Mochi panel is laid out at full size below, then drawn at this scale from the top-left corner
+const HUD_DX = 8.4, HUD_DY = 7.7; // screen px the panel is nudged in by, so the stars on its top-left stay on screen
+const PORTRAIT_X = 57.3 + HUD_DX / HUD_S, PORTRAIT_Y = 50 + HUD_DY / HUD_S, PAW_X = 134.6 + HUD_DX / HUD_S, PAW_Y = 65.8 + HUD_DY / HUD_S, PAW_GAP = 27.9;
+const PANEL_X = -8.25 * HUD_K + HUD_DX, PANEL_Y = -14.5 * HUD_K + HUD_DY, PANEL_S = 0.373 * HUD_K;
+const GEAR_X = 28 * HUD_K, GEAR_Y = 36 * HUD_K + 8, GEAR_R = 19 * HUD_K; // the ⚙ settings button: centre (in from the right edge) and radius
+const GEAR_S = 0.28 * HUD_K, ROW_S = 0.36 * HUD_K; // hudGear piece scale (its centre is 98,98); timer and counter pills along the top
 const PAD_FRAME = { left: 0, right: 1, run: 2, jump: 3, claw: 4, gear: 5 }; // pad.png: one button per 192 px cell
 const BOSS_HUD_X = 64; // the boss name and health bar end this far in from the right edge, left of the ⚙
 // mana: each X swipe costs MANA_ATTACK, refills MANA_REGEN per second
@@ -316,7 +324,7 @@ class Game extends Phaser.Scene {
 
   // data.level: the level to play (default 1); data.skipTitle: straight into play (a chosen level, play again, next level)
   init(data) {
-    this.started = !!data.skipTitle; this.won = false; this.paused = false;
+    this.started = !!data.skipTitle; this.won = false; this.paused = false; this.clearBtns = null;
     this.levelN = LEVELS[data.level] ? data.level : 1;
     this.L = LEVELS[this.levelN]; this.BC = this.L.boss;
     this.plat = this.L.type === "platform"; this.over = false;
@@ -325,7 +333,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1796695288"; // build stamp (build_web.py): cached until the next build
+    const v = "1796778708"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed
@@ -419,6 +427,10 @@ class Game extends Phaser.Scene {
     const z = this.scale.gameSize.height / H, x = p.x / z, y = p.y / z; // pointer is in screen pixels, the view 440 high
     const near = (c, rx, ry = rx) => Math.abs(x - c.x) < rx && Math.abs(y - c.y) < ry;
     if (this.started) { // in play the pad has its own buttons; here: the win card, the ⚙ and its panel
+      if (this.won && this.clearBtns) { // the LEVEL CLEAR card: only its buttons
+        const b = this.clearBtns.find(b => near(b, b.rx, b.ry));
+        return b && this.tapKey(b.key);
+      }
       if (this.won) return this.tapKey(nextLevel(this.levelN) ? "ENTER" : "R"); // next level, or play the last one again
       if (this.over) return this.tapKey("ENTER"); // game over: on from the last checkpoint
       if (this.paused) {
@@ -426,7 +438,7 @@ class Game extends Phaser.Scene {
         if (i >= 0) { this.pauseIndex = i; this.paintPause(); this.pauseChoose(i); }
         return;
       }
-      if (near({ x: this.viewW() - GEAR_X, y: GEAR_Y }, GEAR_R + 8)) this.setPaused(true);
+      if (near({ x: this.viewW() - GEAR_X, y: GEAR_Y }, GEAR_R + 6)) this.setPaused(true);
       return;
     }
     if (this.titleView === "controls") return this.tapKey("ESC");
@@ -544,8 +556,18 @@ class Game extends Phaser.Scene {
     this.drawPad();
   }
 
-  // ⚙ in the top-right corner, the same gem button art as the pad
-  drawGear() { this.gear.setPosition(this.viewW() - GEAR_X, GEAR_Y).setDisplaySize(GEAR_R * 2, GEAR_R * 2); }
+  // ⚙ in the top-right corner: the animated hudGear piece
+  drawGear() { this.gear.setPosition(this.viewW() - GEAR_X - 98 * GEAR_S, GEAR_Y - 98 * GEAR_S); }
+
+  // an animated HUD piece (hud2/, build_hud2.py): the ms-flare still, with its light loop (a sweep over the gold,
+  // twinkling star tips, breathing cyan) added over it, top-left at x,y
+  hudPiece(key, x, y, s) {
+    if (!this.anims.exists(key)) this.anims.create({ key, frames: this.anims.generateFrameNumbers(key, { end: 35 }), frameRate: 12, repeat: -1 }); // 36 frames; a sheet may end in blank cells
+    const sharp = this.add.image(0, 0, key + "Sharp").setOrigin(0);
+    const loop = this.add.sprite(0, 0, key).setOrigin(0).play(key).setBlendMode(Phaser.BlendModes.ADD);
+    loop.setScale(sharp.width / loop.width); // the LEVEL CLEAR loops are made at half size
+    return this.add.container(x, y, [sharp, loop]).setScale(s).setScrollFactor(0);
+  }
 
   // ⚙ or Esc in play: the world, animations, tweens, timers and sound all stop under a small panel: Resume, Sound, Quit
   setPaused(on) {
@@ -637,7 +659,7 @@ class Game extends Phaser.Scene {
   }
 
   setHudVisible(on) {
-    for (const o of [this.hudFrame, this.hud, this.manaBar, this.portrait, this.nameLabel, this.banner, this.gear]) o.setVisible(on);
+    for (const o of [this.hudPanel, this.hudFront, this.hud, this.manaBar, this.portrait, this.nameLabel, this.banner, this.gear]) o.setVisible(on);
     this.padBox?.setVisible(on);
     this.platHud?.setVisible(on);
     this.bossLabel.setVisible(on && this.bossMode !== "wait"); // the boss name shows only once the boss has woken
@@ -707,7 +729,7 @@ class Game extends Phaser.Scene {
     this.selectBase = this.add.graphics(); // the three pedestals
     this.selectRing = this.add.graphics();
     // origin = the feet in each cut-out (printed by build_select.py): they stand on the pedestal centre
-    this.selectChars = [["sel_capybara", 0.467], ["sel_cat", 0.565], ["sel_bird", 0.475]]
+    this.selectChars = [["sel_capybara", 0.467], ["sel_cat", 0.604], ["sel_bird", 0.475]]
       .map(([key, ox]) => this.add.image(0, 0, key).setOrigin(ox, 1));
     this.selectName = this.add.text(0, 0, "", { font: "bold 16px Georgia", color: "#ffe066", stroke: "#06242a", strokeThickness: 3 }).setOrigin(0.5);
     // the title is text, not part of the panel picture, so it stays sharp at any window size
@@ -993,6 +1015,57 @@ class Game extends Phaser.Scene {
     return c;
   }
 
+  // the LEVEL CLEAR card (clear/, build_clear.py): sign, stats bar (+ New best ribbon), next / again buttons
+  // r: { coins, coinsTotal, flowers, flowersTotal, time, best, next }. The buttons are kept in clearBtns for onTap.
+  clearCard(r) {
+    const VW = this.viewW(), S = Math.min(0.45, (VW - 40) / 1159), cx = VW / 2;
+    this.setHudVisible(false); // the sign would sit over the top HUD
+    const c = this.add.container(0, 0).setScrollFactor(0).setDepth(30);
+    const dim = this.add.rectangle(cx, H / 2, VW, H, 0x10202a, 0);
+    c.add(dim);
+    this.tweens.add({ targets: dim, fillAlpha: 0.45, duration: 400 });
+    const piece = (key, x, y, k = S) => { // centred on x,y
+      const p = this.hudPiece(key, x, y, k);
+      p.list.forEach(o => o.setOrigin(0.5));
+      return p;
+    };
+    const sign = piece("clearSign", cx, 100);
+    c.add(sign);
+    this.tweens.add({ targets: sign, y: { from: -120, to: 100 }, duration: 700, ease: "Back.easeOut" });
+    // the bar's numbers sit in its slots: x in the 1158-wide still, from its centre
+    const bar = piece("clearBar", cx, 214);
+    const t = (x, str, maxW, centre) => {
+      const o = this.add.text(x - 579, -1, str, { font: "bold 30px Tahoma", color: "#fff", stroke: "#3a1d08", strokeThickness: 6 }).setOrigin(centre ? 0.5 : 0, 0.5);
+      if (o.width > maxW) o.setScale(maxW / o.width);
+      bar.add(o);
+    };
+    t(124, `Coins ${r.coins}/${r.coinsTotal}`, 170);
+    t(410, `Nvetz Mist ${r.flowers}/${r.flowersTotal}`, 180);
+    t(718, this.fmtTime(r.time), 125);
+    if (!r.best) t(1000, `Level ${this.levelN}`, 190, true);
+    c.add(bar);
+    this.tweens.add({ targets: bar, alpha: { from: 0, to: 1 }, y: { from: 244, to: 214 }, delay: 350, duration: 450, ease: "Cubic.easeOut" });
+    if (r.best) {
+      const best = piece("clearBest", 1000 - 579, -2, 0.75);
+      bar.add(best);
+      this.tweens.add({ targets: best, scale: { from: 0, to: 0.75 }, delay: 1100, duration: 450, ease: "Back.easeOut" });
+    }
+    // buttons: Enter Next Level (green) left, Play Again right; on the last level only Play Again, centred
+    this.clearBtns = [];
+    const btn = (key, x, w, h, press, delay) => {
+      const b = piece(key, x, 300);
+      c.add(b);
+      this.tweens.add({ targets: b, scale: { from: 0, to: S }, delay, duration: 450, ease: "Back.easeOut",
+        onComplete: () => this.tweens.add({ targets: b, scale: S * 1.04, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }) });
+      this.clearBtns.push({ x, y: 300, rx: w * S / 2, ry: h * S / 2, key: press });
+    };
+    if (r.next) {
+      btn("clearNext", cx - 12 - 521 * S / 2, 521, 132, "ENTER", 650);
+      btn("clearAgain", cx + 12 + 490 * S / 2, 490, 133, "R", 800);
+    } else btn("clearAgain", cx, 490, 133, "R", 650);
+    return c;
+  }
+
   drawWorld() {
     if (this.plat) return this.drawPlatWorld();
     const bg = this.add.image(0, 0, this.L.bg).setOrigin(0, 0);
@@ -1098,15 +1171,19 @@ class Game extends Phaser.Scene {
   createHud() {
     this.shadow.setDepth(1); this.hero.setDepth(3);
     const font = c => ({ font: "bold 14px Tahoma", color: c, stroke: "#000", strokeThickness: 3 });
-    this.hudFrame = this.add.image((PORTRAIT_X - 112 * HUD_FRAME_S) * HUD_S, (PORTRAIT_Y - 111 * HUD_FRAME_S) * HUD_S, "hudFrame").setOrigin(0).setScale(HUD_FRAME_S * HUD_S).setScrollFactor(0).setDepth(10);
+    this.hudPanel = this.hudPiece("hudPanel", PANEL_X, PANEL_Y, PANEL_S).setDepth(10);
+    // the ring, its star and the paw badge go over the portrait (hud-panel-front.png), and the panel's light loop
+    // over them, so the ring still twinkles
+    const light = this.hudPanel.list[1];
+    this.hudPanel.remove(light);
+    this.hudFront = this.add.container(PANEL_X, PANEL_Y, [this.add.image(0, 0, "hudPanelFront").setOrigin(0), light]).setScale(PANEL_S).setScrollFactor(0).setDepth(11.5);
     this.hud = this.add.graphics().setScrollFactor(0).setDepth(10);
     this.manaBar = this.add.graphics().setScrollFactor(0).setDepth(11);
-    this.makePortrait();
-    this.portrait = this.add.image(PORTRAIT_X * HUD_S, PORTRAIT_Y * HUD_S, "portrait").setScale(0.72 * HUD_S).setScrollFactor(0).setDepth(11);
-    this.nameLabel = this.add.text(103 * HUD_S, 27 * HUD_S, "MOCHI", { font: "bold 12px Tahoma", color: "#ffffff", stroke: "#06121a", strokeThickness: 3 }).setLetterSpacing(2).setScale(HUD_S).setScrollFactor(0).setDepth(11);
-    this.gear = this.add.image(0, 0, "pad", PAD_FRAME.gear).setScrollFactor(0).setDepth(11);
+    this.portrait = this.add.image(PORTRAIT_X * HUD_S, PORTRAIT_Y * HUD_S, "hudPortrait").setDisplaySize(63 * HUD_K, 63 * HUD_K).setScrollFactor(0).setDepth(11);
+    this.nameLabel = this.add.text(115 * HUD_S + HUD_DX, 37 * HUD_S + HUD_DY, "MOCHI", { font: "bold 13px Tahoma", color: "#ffffff", stroke: "#06121a", strokeThickness: 3 }).setOrigin(0, 0.5).setLetterSpacing(2).setScale(HUD_S).setScrollFactor(0).setDepth(11);
+    this.gear = this.hudPiece("hudGear", 0, 0, GEAR_S).setDepth(11);
     this.drawGear();
-    this.bossLabel = this.add.text(this.viewW() - BOSS_HUD_X, this.plat ? 48 : 12, this.BC?.name.toUpperCase() ?? "", font("#fff")).setOrigin(1, 0).setScrollFactor(0).setDepth(11);
+    this.bossLabel = this.add.text(this.viewW() - BOSS_HUD_X, this.plat ? 58 : 56, this.BC?.name.toUpperCase() ?? "", font("#fff")).setOrigin(1, 0).setScrollFactor(0).setDepth(11);
     this.banner = this.add.text(this.viewW() / 2, 110, "", { font: "bold 32px Tahoma", color: "#fff", stroke: "#3a2a10", strokeThickness: 6 })
       .setOrigin(0.5).setScrollFactor(0).setDepth(11);
   }
@@ -1366,17 +1443,6 @@ class Game extends Phaser.Scene {
     }
   }
 
-  // round head shot cut from idle_0 (head sits at 98,30 120x120 in the 256 cell), drawn at 2x and shown at half size
-  makePortrait() {
-    if (this.textures.exists("portrait")) return;
-    const S = 100, f = this.textures.getFrame("hero", "idle_0");
-    const t = this.textures.createCanvas("portrait", S, S), c = t.getContext();
-    c.beginPath(); c.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2); c.clip();
-    c.fillStyle = "#1d5560"; c.fillRect(0, 0, S, S);
-    c.drawImage(f.source.image, f.cutX + 98, f.cutY + 30, 120, 120, 0, 0, S, S);
-    t.refresh();
-  }
-
   drawPaw(g, x, y, color, alpha) {
     g.fillStyle(color, alpha).fillEllipse(x, y + 3, 12, 9);
     for (const [dx, dy] of [[-6, -4], [-2, -7], [2, -7], [6, -4]]) g.fillCircle(x + dx, y + dy, 2.6);
@@ -1395,7 +1461,7 @@ class Game extends Phaser.Scene {
   // blue bar under the paws, redrawn every frame as it refills; red outline flashes when a swipe needs more mana
   // one segment per swipe (MANA_ATTACK each), so the bar shows how many attacks are left
   drawMana() {
-    const g = this.manaBar.clear().setScale(HUD_S), x = PAW_X - 10, y = 69, w = HERO_HP * PAW_GAP - 2, h = 6;
+    const g = this.manaBar.clear().setScale(HUD_S), x = 121 + HUD_DX / HUD_S, y = 82.5 + HUD_DY / HUD_S, w = 123, h = 6.5; // over the panel's four mana slots
     const n = MANA_MAX / MANA_ATTACK, gap = 2, sw = (w - gap * (n - 1)) / n;
     for (let i = 0; i < n; i++) {
       const sx = x + i * (sw + gap), f = Phaser.Math.Clamp((this.mana - i * MANA_ATTACK) / MANA_ATTACK, 0, 1);
@@ -1410,11 +1476,10 @@ class Game extends Phaser.Scene {
   drawHud() {
     this.drawMana(); // so the bar shows on the title card too, before update() starts redrawing it
     const g = this.hud.clear();
-    // plate and portrait ring are hud-frame.png; paws sit in dark sockets on it, lost ones stay as faint outlines
+    // plate, portrait ring and paw sockets are the hudPanel piece; lost paws stay as faint outlines
     g.save().scaleCanvas(HUD_S, HUD_S);
     for (let i = 0; i < HERO_HP; i++) {
       const full = i < this.heroHP, x = PAW_X + i * PAW_GAP;
-      g.fillStyle(0x000000, 0.45).fillCircle(x, PAW_Y, 10.5);
       if (full) g.fillStyle(0x3ddc84, 0.25).fillCircle(x, PAW_Y, 9);
       this.drawPaw(g, x, PAW_Y - 1, full ? 0x4cef8f : 0xffffff, full ? 1 : 0.18);
     }
@@ -1422,7 +1487,7 @@ class Game extends Phaser.Scene {
     const show = this.bossMode !== "wait";
     this.bossLabel.setVisible(show);
     if (!show) return;
-    const w = 220, x = this.viewW() - BOSS_HUD_X - w, y = this.plat ? 70 : 34, hp = Math.max(0, this.boss.hp) / this.BC.hp;
+    const w = 220, x = this.viewW() - BOSS_HUD_X - w, y = this.plat ? 78 : 76, hp = Math.max(0, this.boss.hp) / this.BC.hp;
     g.fillStyle(0x000000, 0.35).fillRoundedRect(x, y, w, 12, 5);
     if (hp > 0) g.fillStyle(0xd9432f, 1).fillRoundedRect(x + w * (1 - hp), y, w * hp, 12, Math.min(5, w * hp / 2));
   }

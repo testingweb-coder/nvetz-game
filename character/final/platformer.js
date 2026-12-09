@@ -459,9 +459,8 @@ const PlatformMixin = {
     const best = progress.record(this.levelN, { coins: this.coinCount, flowers: this.flowerCount });
     this.gear.setVisible(false);
     const next = nextLevel(this.levelN);
-    this.time.delayedCall(1600, () => this.overlay("LEVEL CLEAR!",
-      `Coins ${this.coinCount}/${this.coinsTotal}  ·  Nvetz Mist ${this.flowerCount}/${this.flowers.length}  ·  ${this.fmtTime(time)}${best ? "  ·  New best!" : ""}`,
-      this.touch ? "Tap for the next level" : next ? "Enter  next level    |    R  play again" : "R  play again"));
+    this.time.delayedCall(1600, () => this.clearCard({ coins: this.coinCount, coinsTotal: this.coinsTotal,
+      flowers: this.flowerCount, flowersTotal: this.flowers.length, time, best, next }));
   },
 
   // little round puffs at Mochi's feet (take-off, landing)
@@ -482,39 +481,40 @@ const PlatformMixin = {
 
   fmtTime(s) { s = Math.ceil(s); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; },
 
-  // top centre: countdown; top right: coins and hibiscus beside the ⚙. Dark teal pills with gold rims, as the Mochi panel
+  // top centre: countdown; top right: coins and hibiscus beside the ⚙. Animated hudTimer / hudPill pieces (gold rims,
+  // teal glass, twinkling stars), the counters written over them
   createPlatHud() {
-    const font = { font: "bold 17px Tahoma", color: "#ffffff", stroke: "#06121a", strokeThickness: 4 };
-    this.platHudG = this.add.graphics();
+    const font = { font: "bold 14px Tahoma", color: "#ffffff", stroke: "#06121a", strokeThickness: 3 };
+    this.timerPiece = this.hudPiece("hudTimer", 0, 0, ROW_S);
+    this.coinPiece = this.hudPiece("hudPill", 0, 0, ROW_S);
+    this.flowerPiece = this.hudPiece("hudPill", 0, 0, ROW_S);
     this.timerText = this.add.text(0, 0, "", font).setOrigin(0, 0.5);
     this.coinText = this.add.text(0, 0, "", font).setOrigin(0, 0.5);
     this.flowerText = this.add.text(0, 0, "", font).setOrigin(0, 0.5);
     this.coinIcon = this.add.image(0, 0, "kpCoin");
     this.flowerIcon = this.add.image(0, 0, "kpMist");
-    this.platHud = this.add.container(0, 0, [this.platHudG, this.coinIcon, this.flowerIcon, this.timerText, this.coinText, this.flowerText]).setScrollFactor(0).setDepth(10);
+    this.platHud = this.add.container(0, 0, [this.timerPiece, this.coinPiece, this.flowerPiece, this.coinIcon, this.flowerIcon, this.timerText, this.coinText, this.flowerText]).setScrollFactor(0).setDepth(10);
     this.layoutPlatHud();
   },
 
   layoutPlatHud() {
-    const VW = this.viewW(), y = GEAR_Y, g = this.platHudG.clear();
-    const pill = (cx, w) => {
-      g.fillStyle(0x000000, 0.3).fillRoundedRect(cx - w / 2, y - 14, w, 32, 16);
-      g.fillStyle(0x0b2a30, 0.92).fillRoundedRect(cx - w / 2, y - 16, w, 32, 16);
-      g.lineStyle(2, 0xf2c14e, 1).strokeRoundedRect(cx - w / 2, y - 16, w, 32, 16);
-      g.lineStyle(1, 0x3fd1c4, 0.5).strokeRoundedRect(cx - w / 2 + 3, y - 13, w - 6, 26, 13);
-      const ix = cx - w / 2 + 15;
-      g.fillStyle(0x06121a, 1).fillCircle(ix, y, 15).lineStyle(2, 0xf2c14e, 1).strokeCircle(ix, y, 15);
-      return ix;
-    };
-    const tx = pill(Math.min(VW / 2, VW - GEAR_X - GEAR_R - 272), 112); // narrow views: kept clear of the coin pill
-    // stopwatch: white face, gold rim and crown, red hands
-    g.fillStyle(0xf2c14e, 1).fillRect(tx - 3, y - 15, 6, 4).fillStyle(0xffffff, 1).fillCircle(tx, y + 1, 10).lineStyle(2, 0xf2c14e, 1).strokeCircle(tx, y + 1, 10);
-    g.lineStyle(2, 0xd9432f, 1).lineBetween(tx, y + 1, tx, y - 6).lineBetween(tx, y + 1, tx + 5, y + 3);
-    this.timerText.setPosition(tx + 22, y + 1);
-    const fx = pill(VW - GEAR_X - GEAR_R - 56, 92), cx = pill(VW - GEAR_X - GEAR_R - 160, 92);
+    // GAP between pieces (their side sparkles included). Narrow views: the row (two 389-wide pills, the 473-wide
+    // timer) shrinks to fit beside the Mochi panel
+    const GAP = 8, VW = this.viewW(), y = GEAR_Y, gearL = VW - GEAR_X - 96 * GEAR_S;
+    const S = Math.min(ROW_S, (gearL - (PANEL_X + 657 * PANEL_S) - 4 * GAP) / 1251);
+    for (const p of [this.timerPiece, this.coinPiece, this.flowerPiece]) p.setScale(S);
+    // a pill whose art ends at right: returns its icon socket's centre x (art 1..390 wide, socket at 86,113)
+    const pill = (p, right) => { const x = right - 390 * S; p.setPosition(x, y - 113 * S); return x + 86 * S; };
+    const fx = pill(this.flowerPiece, gearL - GAP), cx = pill(this.coinPiece, fx - 85 * S - GAP);
+    // the timer plaque (art 4..477 wide, its middle at 240; clock at 138,110, text from 183) centred on the view,
+    // kept clear of the coin pill on narrow views
+    const tc = Math.min(VW / 2, cx - 85 * S - GAP - 237 * S), tx = tc - 240 * S;
+    this.timerPiece.setPosition(tx, y - 109 * S);
+    this.timerText.setPosition(tx + 183 * S, y + 1);
     const size = (img, px) => img.setDisplaySize(px, px * img.height / img.width);
-    size(this.coinIcon.setPosition(cx, y), 24); this.flowerIcon.setPosition(fx, y).setDisplaySize(36 * this.flowerIcon.width / this.flowerIcon.height, 36); // a tall bottle: sized by height
-    this.coinText.setPosition(cx + 22, y + 1); this.flowerText.setPosition(fx + 22, y + 1);
+    const k = S / 0.36; // icon sizes below are for the pills at 0.36
+    size(this.coinIcon.setPosition(cx, y), 22 * k); this.flowerIcon.setPosition(fx, y).setDisplaySize(30 * k * this.flowerIcon.width / this.flowerIcon.height, 30 * k); // a tall bottle: sized by height
+    this.coinText.setPosition(cx + 50 * S, y + 1); this.flowerText.setPosition(fx + 50 * S, y + 1);
     this.paintCounters(); this.drawTimer(true);
   },
 

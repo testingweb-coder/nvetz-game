@@ -27,11 +27,11 @@ PANEL_SHIFT = 1
 # nb21-*.png: Nano Banana 2.1 redraws (gen_ai_era.py) of the earlier pictures, on magenta
 FIGURES = {
     "capybara": (GEN / "nb21-capybara.png", "magenta", 310, True),
-    "cat": (ROOT / "mochi-nb21" / "A.png", "magenta", 330, False),  # the in-game Mochi itself, idle_0 (CUT_OUT)
+    "cat": (ROOT / "mochi2" / "base.png", "white", 390, False),  # the in-game Mochi's ms-flare design, on white
     "bird": (GEN / "nb21-bird.png", "magenta", 300, True),
 }
-# figures cut from a bigger sheet: (left, top, right, bottom) as shares of it. A.png's first cell is idle_0
-CUT_OUT = {"cat": (0, 0, 1 / 4, 1 / 3)}
+# figures cut from a bigger sheet: (left, top, right, bottom) as shares of it
+CUT_OUT = {}
 # the gold padlock in a gold diamond on gen-bear.png (the old locked bear): diamond centre and half-diagonal
 BADGE = ((637, 720), 155)
 

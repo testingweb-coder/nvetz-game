@@ -1,0 +1,1 @@
+Redraw @image1 exactly: the same five game UI pieces, same layout, same sizes, same lettering and details, pixel-faithful. Only change the background: remove the black background and the warm glow around the pieces completely, and put every piece on a plain flat pure magenta background (#FF00FF), with crisp clean dark outlines and no glow, no shadow, no halo.

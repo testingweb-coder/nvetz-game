@@ -321,8 +321,8 @@ const PlatformMixin = {
     const pushing = (dir > 0 && body.blocked.right) || (dir < 0 && body.blocked.left), av = pushing ? 0 : Math.abs(vx);
     if (!this.busy) {
       // 80 ms grace: a platform moving down lifts the feet for a frame
-      if (!onGround && now - this.lastGround > 80) { h.anims.stop(); const vy = body.velocity.y; h.setFrame(vy < -200 ? "jump_1" : vy < 150 ? "jump_2" : "jump_3"); }
-      else if (now < this.landUntil) { h.anims.stop(); h.setFrame("jump_0"); }
+      if (!onGround && now - this.lastGround > 80) { h.anims.stop(); const vy = body.velocity.y; h.setTexture("hero", vy < -200 ? "jump_1" : vy < 150 ? "jump_2" : "jump_3"); }
+      else if (now < this.landUntil) { h.anims.stop(); h.setTexture("hero", "jump_0"); }
       else if (av > 170) this.playIf("run");
       else if (av > 15) this.playIf("walk");
       else this.playIf("idle");

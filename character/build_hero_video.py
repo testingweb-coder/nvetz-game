@@ -4,7 +4,9 @@ Each state is a Nexabot omni_flash clip (gen_nexabot.py) started from mochi2/sti
 video-canvas, clip, video-frames). Frames come from nexa-<state>/frames/keyed (RGBA, clip pixels). Every frame keeps only
 the cat (largest blob), which drops the clip's corner watermark and loose effects; the attack also loses its energy flash. Every clip opens on the still's pose, so each clip's
 frame 0 height sets that clip's scale: all states end up the same size, idle as tall as the old atlas (IDLE_H),
-in 256 px cells on the old feet line, so the game's origin, hitbox and HERO_SCALE stay as they were.
+in cells of 256 * RES px on the old feet line (game.html's HERO_RES must match RES). Cells are drawn at RES times
+the game's 256 px so she stays sharp when the view is scaled up; each is trimmed to its pixels and packed (the
+JSON keeps the cell as sourceSize, so Phaser places it as the whole cell).
 A state keeps one placement for all its frames (no per-frame re-centring, which would jitter); only the jump
 poses, which the game picks one at a time by vertical speed, stand each on the feet line.
 
@@ -20,8 +22,10 @@ from scipy import ndimage
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "mochi2"
 FIN = ROOT / "final"
-CELL, FEET, COLS = 256, 232, 8
-IDLE_H, IDLE_CX = 196, 118  # the old atlas's idle_0: height, bbox centre x
+RES = 1.5  # px per game cell px: 256 px cells drawn up to ~1.5x on screen looked blurred
+CELL, FEET = round(256 * RES), round(232 * RES)
+IDLE_H, IDLE_CX = round(196 * RES), round(118 * RES)  # the old atlas's idle_0: height, bbox centre x
+WIDE, PAD = 4096, 2  # atlas width; px between packed frames, so no neighbour bleeds in
 MS = 1000 / 24  # the clips are cut at 24 fps
 
 
@@ -64,6 +68,73 @@ def even(start, length, n):
     return [start + round(i * length / n) for i in range(n)]
 
 
+def still_idle(n=48):
+    """The idle drawn from one picture, mochi2/still.png (the start frame of every clip), so every frame is the same
+    drawing: filmed idles redraw her lines each frame and she shook, and patching their halves together cut her.
+    One 4 s loop of n frames: she breathes (above the belt the body lifts, most at the head), her tail turns whole
+    from its root, and she blinks (mochi2/still-idle/blink.png, ms-flare's redraw with closed eyes: only its eyes are
+    used). Returns RGBA frames placed as in the clips (1280x720), so main() sizes them like the filmed states."""
+    from build_portrait_anim import key_green
+    from PIL import ImageDraw, ImageFilter
+    still = Image.open(SRC / "still.png").convert("RGB")
+    shut = Image.open(SRC / "still-idle" / "blink.png").convert("RGB").resize(still.size, Image.LANCZOS)
+    m = Image.new("L", still.size, 0)
+    ImageDraw.Draw(m).ellipse((370, 168, 568, 268), fill=255)  # both eyes, still.png px
+    shut = Image.composite(shut, still, m.filter(ImageFilter.GaussianBlur(6)))
+    pics = []
+    for im in (still, shut):
+        k = key_green(np.asarray(im).astype(float))
+        pics.append(np.dstack([k[..., :3] * k[..., 3:] / 255, k[..., 3]]))  # premultiplied for resampling
+    TOP, BELT, LIFT = 22, 470, 6           # still px: her top, where the breath stops, how far the top lifts
+    PIVOT, SWAY = (285, 510), 4.0          # tail root (behind her paw), degrees
+    # still px: the whole tail, its own layer. It edges on open background all round (her head fur above, the
+    # bandana and paw to the right, the boot below), only the root runs under her paw
+    TAIL_AREA = [(0, 292), (215, 292), (228, 302), (262, 322), (281, 345), (285, 480), (286, 530), (275, 560),
+                 (268, 590), (0, 590)]
+    BLINK = (30, 31)                       # frames with closed eyes
+    yy, xx = np.mgrid[0:768, 0:768].astype(float)
+    up = np.clip((BELT - yy) / (BELT - TOP), 0, 1)
+    # the tail turns whole around its root, under the body: warping it in place dragged the fur and paw beside it
+    tm = Image.new("L", still.size, 0)
+    ImageDraw.Draw(tm).polygon(TAIL_AREA, fill=255)
+    tail = np.asarray(tm) > 0
+    lab, _ = ndimage.label(tail & (pics[0][..., 3] > 20))
+    tail &= lab == np.bincount(lab[lab > 0]).argmax()  # the tail alone: the bandana's tip and paw edge in it stay put
+    tail = ndimage.binary_dilation(tail, iterations=2)[..., None].astype(float)  # with its soft edge
+    tail_pic = pics[0] * tail
+    pics = [p * (1 - tail) for p in pics]  # the body layers, the tail cut out
+    f, off = 1280 / 2101, (420, 414)      # sprite-gen video-canvas: still at off on a 2101x1182 canvas, filmed at 1280x720
+    size = round(768 * f)
+    out = []
+    for i in range(n):
+        t = i / n
+        sy = yy + LIFT * np.sin(2 * np.pi * t) * up  # output reads lower: the upper body rises
+        th = np.radians(SWAY * np.sin(4 * np.pi * t + 0.6))  # two sways a loop
+        dx, dy = xx - PIVOT[0], yy - PIVOT[1]
+        turn = [PIVOT[1] + dx * np.sin(th) + dy * np.cos(th), PIVOT[0] + dx * np.cos(th) - dy * np.sin(th)]
+        warp = lambda p, src: np.dstack([ndimage.map_coordinates(p[..., c], src, order=3, mode="constant")
+                                         for c in range(4)]).clip(0, 255)
+        body = warp(pics[1] if i in BLINK else pics[0], [sy, xx])
+        q = body + warp(tail_pic, turn) * (1 - body[..., 3:] / 255)  # premultiplied: the tail behind the body
+        a = q[..., 3:]
+        fr = Image.fromarray(np.dstack([q[..., :3] * 255 / np.maximum(a, 1e-3), a]).clip(0, 255).astype(np.uint8))
+        clip = Image.new("RGBA", (1280, 720))
+        clip.alpha_composite(fr.resize((size, size), Image.LANCZOS), (round(off[0] * f), round(off[1] * f)))
+        out.append(np.asarray(clip))
+    return out
+
+
+def idle_loop(least=240, starts=80):
+    """Every 2nd keyed frame (12 fps) of the 15 s idle clip, from the start and end pair (at least `least` keyed
+    frames apart) that look most alike, so the loop joins without a jump (cutting at frame 0 left a visible pop)."""
+    n = len(keyed("idle15"))
+    small = {i: np.asarray(Image.fromarray(load("idle15", i)).resize((160, 90), Image.BILINEAR)).astype(float)
+             for i in range(0, n, 2)}
+    a, b = min(((a, b) for a in range(0, starts, 2) for b in range(a + least, n, 2)),
+               key=lambda p: np.abs(small[p[1]] - small[p[0]]).mean())
+    return list(range(a, b, 2))
+
+
 def jump_frames():
     """crouch, rise, apex, fall from one filmed hop (keyed 14..44): picked by how high the feet are."""
     idx = list(range(14, 45))
@@ -81,7 +152,9 @@ def jump_frames():
 
 def main():
     plan = {}  # anim -> (state clip, keyed indices, ms per frame or list, loop)
-    plan["idle"] = ("idle", even(6, 98, 49), 98 / 49 * MS, True)  # keyed 104 matches 6: a seamless 4 s breath, at 12 fps (6 fps looked jerky)
+    # idle: the filmed 15 s clip at 12 fps, the user's call over still_idle (one drawing, no line boil, less life).
+    # To go back: plan["idle"] = ("idle2", list(range(48)), 1000 / 12, True) and still_idle below
+    plan["idle"] = ("idle15", idle_loop(), 1000 / 12, True)
     plan["walk"] = ("walk", list(range(12, 38, 2)), 2 * MS, True)  # sprite-gen video-loop's cycle: keyed 12..38
     plan["run"] = ("run2", even(100, 35, 12), 70, True)  # one two-step cycle (35 keyed frames) in 0.84 s: 0.5 s looked frantic, slower still slides the feet at RUN 260 px/s
     # the punch: wind-up, strike (the clip's flash frames 110..116 are skipped), hold, pull-back: ~0.7 s
@@ -102,10 +175,14 @@ def main():
             x0, y0, x1, y1 = bbox(load(state, 0))
             scale[state] = IDLE_H / (y1 - y0)
         s = scale[state]
-        imgs = [load(state, i) for i in idx]
+        imgs = still_idle(len(idx)) if state == "idle2" else [load(state, i) for i in idx]
         boxes = [bbox(a) for a in imgs]
         per_frame_feet = anim in ("jump", "wave")
         ground = max(b[3] for b in boxes)
+        if not per_frame_feet:  # one crop for every frame: each frame's own box resampled her a sub-pixel apart (jitter)
+            U = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), ground)
+            if (U[2] - U[0]) * s <= CELL:  # the knocked-out pose lies too wide for one shared box: it keeps its own
+                boxes = [U] * len(boxes)
         # one horizontal anchor per state: the clip's first frame centre (the still pose) lands where idle_0 is
         fx0, _, fx1, _ = bbox(load(state, 0))
         cx = (fx0 + fx1) / 2
@@ -124,20 +201,37 @@ def main():
         anims[anim] = {"frames": [[f"{anim}_{k}", round(each[k])] for k in range(n)], "loop": loop}
 
     anims["attack"]["strike"] = "attack_4"
-    rows = -(-len(cells) // COLS)
-    atlas = Image.new("RGBA", (CELL * COLS, CELL * rows))
+    # the long idle gets its own atlas (game.html "heroIdle"); the main one keeps idle_0, the frame the sprite starts on
+    idle = [i for i, n in enumerate(names) if n.startswith("idle_")]
+    pack([cells[i] for i in idle], [names[i] for i in idle], {"idle": anims.pop("idle")}, "hero-idle")
+    rest = [i for i, n in enumerate(names) if not n.startswith("idle_") or n == "idle_0"]
+    pack([cells[i] for i in rest], [names[i] for i in rest], anims, "hero-teal")
+
+
+def pack(cells, names, anims, stem):
+    """Write final/<stem>.png + <stem>-phaser.json: shelf packing, in order, each frame trimmed to its pixels."""
+    trims = [c.crop(c.getbbox() or (0, 0, 1, 1)) for c in cells]
+    spots, x, y, row = [], 0, 0, 0
+    for t in trims:
+        if x + t.width > WIDE:
+            x, y, row = 0, y + row + PAD, 0
+        spots.append((x, y))
+        x, row = x + t.width + PAD, max(row, t.height)
+    atlas = Image.new("RGBA", (WIDE, y + row))
+    assert atlas.height <= 4096, f"atlas {atlas.size}: past what phones load"
     frames = {}
-    for i, (c, name) in enumerate(zip(cells, names)):
-        x, y = i % COLS * CELL, i // COLS * CELL
-        atlas.alpha_composite(c, (x, y))
-        frames[name] = {"frame": {"x": x, "y": y, "w": CELL, "h": CELL}, "rotated": False, "trimmed": False,
-                        "spriteSourceSize": {"x": 0, "y": 0, "w": CELL, "h": CELL}, "sourceSize": {"w": CELL, "h": CELL}}
-    atlas.save(FIN / "hero-teal.png", optimize=True)
-    (FIN / "hero-teal-phaser.json").write_text(json.dumps(
-        {"frames": frames, "meta": {"app": "build_hero_video.py", "image": "hero-teal.png", "format": "RGBA8888",
+    for c, t, (x, y), name in zip(cells, trims, spots, names):
+        l, tp = (c.getbbox() or (0, 0))[:2]
+        atlas.alpha_composite(t, (x, y))
+        frames[name] = {"frame": {"x": x, "y": y, "w": t.width, "h": t.height}, "rotated": False, "trimmed": True,
+                        "spriteSourceSize": {"x": l, "y": tp, "w": t.width, "h": t.height},
+                        "sourceSize": {"w": CELL, "h": CELL}}
+    atlas.save(FIN / f"{stem}.png", optimize=True)
+    (FIN / f"{stem}-phaser.json").write_text(json.dumps(
+        {"frames": frames, "meta": {"app": "build_hero_video.py", "image": f"{stem}.png", "format": "RGBA8888",
                                     "size": {"w": atlas.width, "h": atlas.height}, "scale": "1",
                                     "animations": anims}}, indent=1), encoding="utf-8")
-    print(f"wrote hero-teal.png {atlas.size}, {len(cells)} frames;",
+    print(f"wrote {stem}.png {atlas.size}, {len(cells)} frames;",
           {a: len(v["frames"]) for a, v in anims.items()})
 
 

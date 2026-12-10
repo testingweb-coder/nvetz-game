@@ -48,7 +48,7 @@
             "kpSky": "kp-sky.jpg", "kpMountains": "kp-mountains.png", "kpFields": "kp-fields.png", "kpFront": "kp-front.png",
             "kpGround": "kp-ground.png", "kpLedgeL": "kp-ledge-l.png", "kpLedgeR": "kp-ledge-r.png", "kpPlatform": "kp-platform.png",
             "kpCoin": "kp-coin.png", "kpMist": "kp-mist.png", "kpFlag": "kp-flag.png", "kpGate": "kp-gate.png", "kpSign": "kp-sign.png", "level1CardSharp": "level1-card-sharp.png"},
-  "atlas": {"hero": ["hero-teal.png", "hero-teal-phaser.json"], "boss": ["boss.png", "boss-phaser.json"],
+  "atlas": {"hero": ["hero-teal.png", "hero-teal-phaser.json"], "heroIdle": ["hero-idle.png", "hero-idle-phaser.json"], "boss": ["boss.png", "boss-phaser.json"],
             "goose": ["goose.png", "goose-phaser.json"], "duckling": ["duckling.png", "duckling-phaser.json"],
             "octopus": ["octopus.png", "octopus-phaser.json"], "crab": ["crab.png", "crab-phaser.json"],
             "gorilla": ["gorilla.png", "gorilla-phaser.json"], "monkey": ["monkey.png", "monkey-phaser.json"],
@@ -71,8 +71,9 @@ const ASSETS = JSON.parse(document.getElementById("assets").textContent);
 const W = 960, H = 440;
 let WORLD = W;          // set from the strip's size in drawWorld()
 const GROUND = 324;     // y of the floor surface: the middle of the background's pavement (y 305-342 once scaled)
-const FEET = 232;       // feet line in the 256 cell
-const HERO_SCALE = 0.6; // 256px cells at full size dwarf the bench and shop in the background
+const HERO_RES = 1.5;  // the cat's atlas is drawn at 1.5x (build_hero_video.py RES): sharp when the view scales up
+const FEET = 232 * HERO_RES; // feet line in the cell (256 * HERO_RES px)
+const HERO_SCALE = 0.6 / HERO_RES; // 256px cells at full size dwarf the bench and shop in the background
 const WALK = 120, RUN = 260, JUMP_V = 560, GRAVITY = 1500;
 const SLEEP_AFTER = 30000; // ms of no input before the cat curls up
 const CROUCH = 90;        // ms on jump_0 before take-off: long enough to see, short enough not to feel laggy
@@ -358,11 +359,12 @@ class Game extends Phaser.Scene {
 
   createAnims() {
     // every atlas lists its animations in its JSON meta (build_final.py, build_boss.py, build_poses.py): the cat's are
-    // named as they are, the others "<atlas>_<name>" so they never clash. Frames are names played at fps, or [name, ms]
+    // (and heroIdle's, her long idle in its own atlas) named as they are, the others "<atlas>_<name>" so they never
+    // clash. Frames are names played at fps, or [name, ms]
     for (const atlas of Object.keys(ASSETS.atlas)) {
       for (const [name, a] of Object.entries(this.textures.get(atlas).customData.meta.animations)) {
         const frames = a.frames.map(f => Array.isArray(f) ? { key: atlas, frame: f[0], duration: f[1] } : { key: atlas, frame: f });
-        this.anims.create({ key: atlas === "hero" ? name : `${atlas}_${name}`, frames, frameRate: a.fps || 1000, repeat: a.loop ? -1 : 0 });
+        this.anims.create({ key: atlas === "hero" || atlas === "heroIdle" ? name : `${atlas}_${name}`, frames, frameRate: a.fps || 1000, repeat: a.loop ? -1 : 0 });
       }
     }
     const anims = this.textures.get("hero").customData.meta.animations;
@@ -375,9 +377,10 @@ class Game extends Phaser.Scene {
     const floor = this.plat ? null : this.add.rectangle(WORLD / 2, GROUND + 20, WORLD, 40); // platform levels: their own terrain
     if (floor) this.physics.add.existing(floor, true);
 
-    this.shadow = this.add.ellipse(0, GROUND + 2, 190 * HERO_SCALE, 22 * HERO_SCALE, 0x000000, 0.13);
-    this.hero = this.physics.add.sprite(300, GROUND, "hero", "idle_0").setOrigin(0.5, FEET / 256).setScale(HERO_SCALE);
-    this.hero.body.setSize(110, 150).setOffset(73, FEET - 150); // body bottom = feet line, so it stands on the floor
+    this.shadow = this.add.ellipse(0, GROUND + 2, 190 * 0.6, 22 * 0.6, 0x000000, 0.13);
+    this.hero = this.physics.add.sprite(300, GROUND, "hero", "idle_0").setOrigin(0.5, FEET / (256 * HERO_RES)).setScale(HERO_SCALE);
+    this.hero.body.setSize(110 * HERO_RES, 150 * HERO_RES).setOffset(73 * HERO_RES, FEET - 150 * HERO_RES); // body bottom = feet line, so it stands on the floor
+    this.blendIdleExit();
     this.hero.setCollideWorldBounds(true);
     if (floor) this.physics.add.collider(this.hero, floor);
     this.physics.world.setBounds(40, 0, WORLD - 80, H); // 40px in from each edge: the lying faint pose is wider than the body and would be cut off by the screen edge
@@ -1129,13 +1132,13 @@ class Game extends Phaser.Scene {
 
       if (this.crouchUntil) {
         h.anims.stop();
-        h.setFrame("jump_0");
+        h.setTexture("hero", "jump_0");
         if (this.time.now >= this.crouchUntil) { this.crouchUntil = 0; body.setVelocityY(-JUMP_V); Sfx.jump(); }
       } else if (!onGround || body.velocity.y < 0) {
         // airborne: pick the jump pose from vertical speed (rise, apex, fall) instead of playing on a timer
         const vy = body.velocity.y;
         h.anims.stop();
-        h.setFrame(vy < -200 ? "jump_1" : vy < 150 ? "jump_2" : "jump_3");
+        h.setTexture("hero", vy < -200 ? "jump_1" : vy < 150 ? "jump_2" : "jump_3");
       } else if (dir) {
         this.playIf(k.SHIFT.isDown ? "run" : "walk");
       } else if (this.time.now - this.lastInput > SLEEP_AFTER && ["wait", "dead"].includes(this.bossMode)
@@ -1512,6 +1515,24 @@ class Game extends Phaser.Scene {
   oneShot(key) {
     this.busy = key;
     this.hero.play(key);
+  }
+
+  // the filmed idle turns her head and squints; leaving it mid-pose snapped straight to the next animation's pose,
+  // so the idle frame she leaves on fades out over the new one (160 ms), following her as she moves
+  blendIdleExit() {
+    const h = this.hero;
+    let was = null;
+    const check = () => {
+      const idle = h.anims.isPlaying && h.anims.currentAnim?.key === "idle";
+      if (was && !idle && h.visible) {
+        const g = this.add.image(h.x, h.y, was.tex, was.frame).setOrigin(h.originX, h.originY).setScale(h.scaleX, h.scaleY)
+          .setFlipX(was.flip).setDepth(h.depth + 0.01);
+        this.tweens.add({ targets: g, alpha: 0, duration: 160, onUpdate: () => g.setPosition(h.x, h.y), onComplete: () => g.destroy() });
+      }
+      was = idle ? { tex: h.texture.key, frame: h.frame.name, flip: h.flipX } : null;
+    };
+    this.events.on("postupdate", check);
+    this.events.once("shutdown", () => this.events.off("postupdate", check));
   }
 
   playIf(key) {

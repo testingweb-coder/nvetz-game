@@ -1,0 +1,1 @@
+Redraw @image1 exactly, pixel-faithful: the same character, same pose, same size and position, same colours, same plain flat pure green background (#00FF00). Only one change: both eyes are closed in a gentle natural blink (curved closed eyelids with lashes); the mouth, whiskers and everything else unchanged.

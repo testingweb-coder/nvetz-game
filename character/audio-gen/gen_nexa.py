@@ -17,6 +17,9 @@ CLIPS = {
     "snap":  ("a big crocodile hissing angrily, then jaws snapping shut with a loud crack", 3),
     "rawr":  ("a tiger roaring loudly, one deep powerful roar", 3),
     "roar":  ("a large angry bulldog barking and growling aggressively", 3),
+    "bee":   ("a cute cartoon bee knocked out in a kids game: a quick angry buzz that sputters out into a dizzy falling buzz, short", 2),
+    "squirrel": ("a cartoon squirrel knocked out in a kids game: an angry chattering squeak that turns into a dizzy little whimper, short", 2),
+    "snake": ("a cartoon snake knocked out in a kids game: a sharp angry hiss that turns into a dizzy deflating hiss, cute and short", 2),
 }
 
 

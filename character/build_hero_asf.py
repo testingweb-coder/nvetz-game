@@ -1,0 +1,128 @@
+"""Build final/hero-teal.png + hero-idle.png (and their -phaser.json) from Mochi's keyed clips in asf/.
+
+Each action is one Nexabot clip filmed from asf/master3q (the approved three-quarter still, both eyes showing) by
+asf/film.sh, then keyed with Agent Sprite Forge's soft matte (github.com/0x0funky/agent-sprite-forge v0.7.0): by
+its sprite_set.py for idle, walk and run (asf/q), by video2dsprite.py process for the rest (asf/qk; ASF keys one
+clip at a time and its motion gates reject Nexabot clips anyway). Loops are cut where two frames match best; the
+other actions' frames are picked by eye (asf/qsheet-*.png). Every clip opens on the master pose, so each action is
+scaled and placed by its frame 0: as tall as the old idle (IDLE_H; ASF draws the master smaller on the tall jump
+canvas), bbox centre on IDLE_CX, feet on FEET_Y. Cells, packing and the JSON layout are build_hero_video.py's, so
+game.html's HERO_RES and hitboxes stay.
+
+    python build_hero_asf.py
+"""
+import json
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from build_hero_video import CELL_H, CELL_W, FEET_Y, IDLE_CX, IDLE_H, PADX, bbox, only_cat, pack, strip_fx
+
+ASF = Path(__file__).resolve().parent / "asf"
+Q, K = ASF / "q" / "actions", ASF / "qk"
+KEYED = {"idle": Q / "idle/takes/t01/keyed", "walk": Q / "walk/takes/t01/keyed", "run": Q / "run/takes/t01/keyed",
+         "jump": K / "jump", "attack": K / "attack", "attack2": K / "kick", "hurt": K / "hurt",
+         "faint": K / "defeat", "wave": K / "victory"}
+# loops: (shortest and longest cycle in clip frames, every nth frame, ms each)
+LOOP = {"idle": (72, 120, 2, 1000 / 12), "walk": (16, 36, 1, 1000 / 24), "run": (10, 24, 1, 1000 / 24)}
+# by eye from the keyed clips: clip frame numbers, ms each
+PICK = {"attack": ([16, 24, 32, 36, 44, 48, 52, 60, 68, 76, 84, 92], [60] * 4 + [80] * 5 + [60] * 3),  # wind-up, punch, back
+        "attack2": ([8, 16, 24, 32, 40, 44, 48, 52, 56, 60, 64, 72, 80, 88], [50] * 4 + [40] * 3 + [80] * 3 + [50] * 4),  # chamber, front kick, back
+        "hurt": ([16, 20, 24, 28, 32, 36, 40], [70] * 7),  # the flinch
+        "faint": (list(range(16, 80, 4)), [125] * 16),  # dizzy wobble, then the fall onto her back
+        "wave": ([12, 16, 20, 24, 28, 32], [150] * 6),  # the fist pump
+        # the game shows one pose at a time by vertical speed: crouch (eyes open), rise, tucked apex, fall
+        "jump": ([15, 30, 45, 66], [125] * 4)}
+
+
+def n_frames(anim):
+    return len(list((KEYED[anim] / "frames-clean").glob("clean_*.png")))
+
+
+def loop_cut(anim):
+    """The cycle (start, end), least..most frames long and starting in the first half, whose ends look most alike."""
+    least, most, step, _ = LOOP[anim]
+    n = n_frames(anim)
+    small = {i: np.asarray(Image.fromarray(load(anim, i)).resize((128, 128), Image.BILINEAR)).astype(float)
+             for i in range(0, n, step)}
+    return min(((a, b) for a in range(0, n // 2, step) for b in range(a + least, min(n, a + most + 1), step)),
+               key=lambda p: np.abs(small[p[1]] - small[p[0]]).mean())
+
+
+def frames(anim):
+    """(clip frame numbers, ms each, loop)."""
+    if anim in PICK:
+        return (*PICK[anim], False)
+    a, b = loop_cut(anim)
+    idx = list(range(a, b, LOOP[anim][2]))
+    print(f"  {anim}: loop {a}..{b}")
+    return idx, [LOOP[anim][3]] * len(idx), True
+
+
+def load(anim, i, fx=False):
+    a = np.asarray(Image.open(KEYED[anim] / "frames-clean" / f"clean_{i:04d}.png").convert("RGBA"))
+    return only_cat(strip_fx(a) if fx else a)  # drops Nexabot's watermark and the punch clip's sparks
+
+
+def head_x(a):
+    """Centre x of the top 30% of the cat (ears and head): the tail swings, the head stays put."""
+    x0, y0, x1, y1 = bbox(a)
+    return np.nonzero(a[y0:y0 + (y1 - y0) * 3 // 10, :, 3] > 128)[1].mean()
+
+
+def place(a, cx, ground, S, own_feet=False):
+    """One frame into a cell: the clip's still pose centre (cx) on IDLE_CX, its ground on FEET_Y (own_feet: this
+    frame's own bottom)."""
+    x0, y0, x1, y1 = bbox(a)
+    p = Image.fromarray(a).crop((x0, y0, x1, y1))
+    p = p.resize((max(1, round(p.width * S)), max(1, round(p.height * S))), Image.LANCZOS)
+    x = round(PADX + IDLE_CX + (x0 - cx) * S)
+    y = FEET_Y - p.height if own_feet else round(FEET_Y - (ground - y1) * S) - p.height
+    if p.width > CELL_W or y < 0 or not 0 <= x <= CELL_W - p.width:
+        print(f"  frame clamped into the cell ({p.size}, x {x}, y {y})")
+        k = min(1, CELL_W / p.width, CELL_H / p.height)
+        if k < 1:
+            p = p.resize((round(p.width * k), round(p.height * k)), Image.LANCZOS)
+        x, y = min(max(x, 0), CELL_W - p.width), min(max(y, 0), CELL_H - p.height)
+    cell = Image.new("RGBA", (CELL_W, CELL_H))
+    cell.alpha_composite(p, (x, y))
+    return cell
+
+
+
+
+def main():
+    cells, names, anims = [], [], {}
+    for anim in KEYED:
+        idx, ms, loop = frames(anim)
+        f0 = bbox(load(anim, 0))
+        cx, ground, S = (f0[0] + f0[2]) / 2, f0[3], IDLE_H / (f0[3] - f0[1])
+        imgs = [load(anim, i, anim == "attack") for i in idx]
+        for k, a in enumerate(imgs):
+            # the clip hops forward: each jump pose keeps its head where frame 0's head is, so she does not slide
+            c = cx + head_x(a) - head_x(load(anim, 0)) if anim == "jump" else cx
+            cells.append(place(a, c, ground, S, own_feet=anim == "jump")); names.append(f"{anim}_{k}")
+        if anim == "jump":  # in the air the head stays level and only the legs move: raise the air poses' tops to jump_1's
+            top = bbox(np.asarray(cells[-3]))[1]
+            for j in (-2, -1):
+                dy = bbox(np.asarray(cells[j]))[1] - top
+                cells[j] = cells[j].transform(cells[j].size, Image.AFFINE, (1, 0, 0, 0, 1, dy))
+        anims[anim] = {"frames": [[f"{anim}_{k}", round(m)] for k, m in enumerate(ms)], "loop": loop}
+        if anim == "attack":  # the fist furthest forward
+            anims[anim]["strike"] = f"attack_{int(np.argmax([bbox(a)[2] for a in imgs]))}"
+        if anim == "attack2":  # the foot furthest forward
+            anims[anim]["strike"] = f"attack2_{int(np.argmax([bbox(a)[2] for a in imgs]))}"
+    # sleep holds the knocked-out pose: the faint's last frame
+    last = len(anims["faint"]["frames"]) - 1
+    cells.append(cells[names.index(f"faint_{last}")]); names.append("sleep_0")
+    anims["sleep"] = {"frames": [["sleep_0", 1000]], "loop": True}
+
+    idle = [i for i, n in enumerate(names) if n.startswith("idle_")]
+    pack([cells[i] for i in idle], [names[i] for i in idle], {"idle": anims.pop("idle")}, "hero-idle")
+    rest = [i for i, n in enumerate(names) if not n.startswith("idle_") or n == "idle_0"]
+    pack([cells[i] for i in rest], [names[i] for i in rest], anims, "hero-teal")
+
+
+if __name__ == "__main__":
+    main()

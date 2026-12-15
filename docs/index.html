@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1796868552">
-<link rel="apple-touch-icon" href="icon-180.png?v=1796868552">
+<link rel="manifest" href="manifest.webmanifest?v=1797302984">
+<link rel="apple-touch-icon" href="icon-180.png?v=1797302984">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -72,7 +72,7 @@ const W = 960, H = 440;
 let WORLD = W;          // set from the strip's size in drawWorld()
 const GROUND = 324;     // y of the floor surface: the middle of the background's pavement (y 305-342 once scaled)
 const HERO_RES = 1.5;  // the cat's atlas is drawn at 1.5x (build_hero_video.py RES): sharp when the view scales up
-const FEET = 232 * HERO_RES; // feet line in the cell (256 * HERO_RES px)
+const FEET_UP = 24 * HERO_RES; // feet line above the cell's bottom (the cell grew up and sideways for the uppercut)
 const HERO_SCALE = 0.6 / HERO_RES; // 256px cells at full size dwarf the bench and shop in the background
 const WALK = 120, RUN = 260, JUMP_V = 560, GRAVITY = 1500;
 const SLEEP_AFTER = 30000; // ms of no input before the cat curls up
@@ -80,7 +80,10 @@ const CROUCH = 90;        // ms on jump_0 before take-off: long enough to see, s
 
 const HERO_HP = 5;
 const BOSS_LEASH = 700;   // hero this far while chased: the boss gives up, goes home and heals (more than half the 960 view, so off screen)
-const HERO_REACH = 165;   // centre distance at which the cat's swipe lands
+const HERO_REACH = 87;    // how far in front of the cat's centre a punch lands: the fist (77 px) and a little more
+const COMBO = ["attack", "attack2"]; // the cat's moves in turn: a punch, then a front kick
+const COMBO_GAP = 600;
+const ATTACK_BUFFER = 350; // ms a tap of X waits for Mochi to be free   // ms after a move ends in which the next press goes on to the next move
 const HERO_INVULN = 900;  // ms after a hit before the cat can be hit again
 const MONSTER_WAKE = 420; // a small monster this close to the cat (px between centres) starts hopping at it
 
@@ -254,10 +257,10 @@ const Sfx = {
     for (let i = 0; i < 2; i++) { this.tone(170, 85, 0.22, "sawtooth", 0.25, i * 0.28); this.noise(0.22, 0.2, 500, "lowpass", i * 0.28); }
     this.tone(95, 60, 0.6, "sawtooth", 0.18, 0.6); this.noise(0.6, 0.15, 350, "lowpass", 0.6);
   },
-  // claw swipe: an air whoosh under three raspy swishes (one per claw), each sweeping high -> low like a claw dragging
-  scratch() {
-    this.noise(0.16, 0.18, 1400, "bandpass", 0, 350);
-    for (let i = 0; i < 3; i++) this.noise(0.09, 0.3, 6500 - i * 600, "bandpass", 0.02 + i * 0.03, 1600);
+  // punch: a short air whoosh into a low thump
+  punch() {
+    this.noise(0.1, 0.2, 1800, "bandpass", 0, 500);
+    this.tone(170, 55, 0.12, "triangle", 0.3, 0.03); this.noise(0.06, 0.25, 700, "lowpass", 0.03);
   },
   // cartoon spring "boing": a sine that springs up and wobbles as it settles
   jump() {
@@ -334,7 +337,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1796868552"; // build stamp (build_web.py): cached until the next build
+    const v = "1797302984"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed
@@ -378,9 +381,9 @@ class Game extends Phaser.Scene {
     if (floor) this.physics.add.existing(floor, true);
 
     this.shadow = this.add.ellipse(0, GROUND + 2, 190 * 0.6, 22 * 0.6, 0x000000, 0.13);
-    this.hero = this.physics.add.sprite(300, GROUND, "hero", "idle_0").setOrigin(0.5, FEET / (256 * HERO_RES)).setScale(HERO_SCALE);
-    this.hero.body.setSize(110 * HERO_RES, 150 * HERO_RES).setOffset(73 * HERO_RES, FEET - 150 * HERO_RES); // body bottom = feet line, so it stands on the floor
-    this.blendIdleExit();
+    this.hero = this.physics.add.sprite(300, GROUND, "hero", "idle_0").setScale(HERO_SCALE);
+    this.hero.setOrigin(0.5, (this.hero.height - FEET_UP) / this.hero.height);
+    this.hero.body.setSize(110 * HERO_RES, 150 * HERO_RES).setOffset(this.hero.width / 2 - 55 * HERO_RES, this.hero.height - FEET_UP - 150 * HERO_RES); // body bottom = feet line, so it stands on the floor
     this.hero.setCollideWorldBounds(true);
     if (floor) this.physics.add.collider(this.hero, floor);
     this.physics.world.setBounds(40, 0, WORLD - 80, H); // 40px in from each edge: the lying faint pose is wider than the body and would be cut off by the screen edge
@@ -400,11 +403,19 @@ class Game extends Phaser.Scene {
     this.down = false;   // fainted: stays lying on the last faint frame until a key is pressed
     this.sleeping = false;
     this.lastInput = this.started ? this.time.now : 0; // 0 = title card still up; on a restart the idle-to-sleep timer starts now
-    this.hero.on("animationcomplete", a => { if (a.key === this.busy) this.busy = null; });
-    // the cat's punch lands on the frame the atlas names as its strike (the arm first at full reach)
-    const strike = this.textures.get("hero").customData.meta.animations.attack.strike;
-    this.hero.on("animationupdate", (a, f) => { if (a.key === "attack" && f.textureFrame === strike) this.heroStrike(); });
+    this.combo = 0; this.comboEnd = -Infinity; // which move of COMBO came last, and when it ended
+    this.hero.on("animationcomplete", a => {
+      if (COMBO.includes(a.key)) this.comboEnd = this.time.now;
+      if (a.key === this.busy || (this.busy === "attack" && COMBO.includes(a.key))) this.busy = null;
+    });
+    // each move lands on the frame the atlas names as its strike (the fist first at full reach)
+    const moves = this.textures.get("hero").customData.meta.animations;
+    this.hero.on("animationupdate", (a, f) => { if (COMBO.includes(a.key) && f.textureFrame === moves[a.key].strike) this.heroStrike(); });
     this.input.keyboard.on("keydown", () => { this.lastInput = this.time.now; });
+    // X/J are kept by the time they went down: JustDown loses a tap released before the next frame reads it,
+    // and a tap made in the last moments of a punch must still throw the next one
+    this.attackAt = -Infinity;
+    for (const c of ["X", "J"]) this.input.keyboard.on("keydown-" + c, e => { if (!e.repeat) this.attackAt = this.time.now; });
     // menus, the select screen and the win card answer taps and clicks; phones also get on-screen buttons in play
     this.input.addPointer(2); // three fingers at once: walk, run and jump/claw together
     this.input.on("pointerdown", p => { this.onTap(p); this.padPress(p); });
@@ -420,7 +431,10 @@ class Game extends Phaser.Scene {
   }
 
   // taps press the same Phaser keys the keyboard does, so every key check in the game works for touch unchanged
-  keyDown(name) { this.keys[name].onDown({ timeStamp: performance.now() }); this.lastInput = this.time.now; }
+  keyDown(name) {
+    this.keys[name].onDown({ timeStamp: performance.now() }); this.lastInput = this.time.now;
+    if (name === "X" || name === "J") this.attackAt = this.time.now; // the on-screen button skips the keyboard events
+  }
   keyUp(name) { this.keys[name].onUp({ timeStamp: performance.now() }); }
   tapKey(name) { this.keyDown(name); setTimeout(() => this.keyUp(name), 100); } // held a moment: a release clears JustDown; not the scene clock, which stops while paused
 
@@ -675,7 +689,7 @@ class Game extends Phaser.Scene {
     const VW = this.viewW(), cx = VW / 2, foot = { font: "bold 11px Georgia", color: "#ffffff" };
     const c = this.titleCard = this.add.container(0, 0).setScrollFactor(0).setDepth(30);
     this.titleTweens = [];
-    const bg = this.add.image(cx, H / 2, "menuBg");
+    const bg = this.add.image(cx, H / 2, "menuBg"); // title art (title2/bg.png)
     bg.setScale(Math.max(VW / bg.width, H / bg.height)); // cover: fill the view, crop the overflow
     bg.setTint(0xb4b4b4); // a little darker so the logo and buttons stand out
     const g = this.add.graphics();
@@ -1108,12 +1122,13 @@ class Game extends Phaser.Scene {
         if (this.heroKO) this.resetFight(); // knocked out by the boss: getting up starts the fight over
         this.down = this.sleeping = false;
         for (const key of Object.values(k)) JD(key); // the wake-up press only wakes: drop it so it doesn't also attack/wave/jump
+        this.attackAt = -Infinity;
       }
       return this.updateShadow();
     }
 
     if (onGround && !this.busy && !this.crouchUntil) {
-      if (JD(k.X) || JD(k.J)) {
+      if (this.attackPressed()) {
         if (this.mana >= MANA_ATTACK) { this.mana -= MANA_ATTACK; this.oneShot("attack"); }
         else { this.manaFlash = this.time.now; Sfx.tone(220, 160, 0.09, "square", 0.08); } // out of mana: no swipe
       }
@@ -1127,13 +1142,17 @@ class Game extends Phaser.Scene {
       body.setVelocityX(this.busy === "hurt" ? body.velocity.x * 0.9 : 0); // a bite's knock-back slides out
     } else {
       const speed = k.SHIFT.isDown ? RUN : WALK;
-      body.setVelocityX(dir * speed);
+      const crouch = (k.DOWN.isDown || k.S.isDown) && onGround && !this.crouchUntil; // down held: crouch in place (a pose only)
+      body.setVelocityX(crouch ? 0 : dir * speed);
       if (dir) h.setFlipX(dir < 0);
 
       if (this.crouchUntil) {
         h.anims.stop();
         h.setTexture("hero", "jump_0");
         if (this.time.now >= this.crouchUntil) { this.crouchUntil = 0; body.setVelocityY(-JUMP_V); Sfx.jump(); }
+      } else if (crouch) {
+        h.anims.stop();
+        h.setTexture("hero", "jump_0");
       } else if (!onGround || body.velocity.y < 0) {
         // airborne: pick the jump pose from vertical speed (rise, apex, fall) instead of playing on a timer
         const vy = body.velocity.y;
@@ -1310,8 +1329,11 @@ class Game extends Phaser.Scene {
   // the swipe lands on the boss and on every small monster in reach in front of the cat
   heroStrike() {
     if (this.plat) return this.platStrike();
-    const b = this.boss, h = this.hero, inReach = o => Math.abs(o.x - h.x) <= HERO_REACH && (o.x > h.x) !== h.flipX;
-    this.clawSwipe();
+    const b = this.boss, h = this.hero, dir = h.flipX ? -1 : 1;
+    // the near edge of the target's body within the fist's reach, in front (a centre distance let the big ones be hit from afar)
+    const inReach = o => o.body && (dir > 0 ? o.body.left - h.x <= HERO_REACH && o.body.right > h.x - 10
+                                             : h.x - o.body.right <= HERO_REACH && o.body.left < h.x + 10);
+    this.strikeFx();
     for (const m of this.monsters) if (m.mode !== "dead" && inReach(m)) this.hitMonster(m);
     if (this.bossMode === "dead" || !inReach(b)) return; // out of reach or facing away
     this.strikeBoss();
@@ -1407,35 +1429,8 @@ class Game extends Phaser.Scene {
     if (this.bossMode === "dead") this.time.delayedCall(700, () => this.checkClear());
   }
 
-  // claw swipe on every attack, hit or miss: three tapered curved slashes drawn in fast in front of the cat, then fade
-  clawSwipe() {
-    const h = this.hero, dir = h.flipX ? -1 : 1;
-    const g = this.add.graphics().setDepth(19).setPosition(h.x + dir * 70, h.y - 60).setScale(dir, 1); // drawn facing right, mirrored when facing left
-    const N = 16, tw = { p: 0 };
-    const slash = (pts, k, color, alpha) => {
-      const L = [], R = [];
-      pts.forEach((pt, j) => {
-        const a = pts[Math.min(j + 1, pts.length - 1)], b = pts[Math.max(j - 1, 0)];
-        const ang = Math.atan2(a.y - b.y, a.x - b.x) + Math.PI / 2, w = (Math.sin(Math.PI * j / N) * 5 + 0.6) * k;
-        L.push({ x: pt.x + Math.cos(ang) * w, y: pt.y + Math.sin(ang) * w });
-        R.unshift({ x: pt.x - Math.cos(ang) * w, y: pt.y - Math.sin(ang) * w });
-      });
-      g.fillStyle(color, alpha).fillPoints(L.concat(R), true);
-    };
-    const draw = () => {
-      g.clear();
-      for (let i = -1; i <= 1; i++) {
-        const ox = i * 18, oy = -i * 6, V = Phaser.Math.Vector2;
-        const pts = new Phaser.Curves.QuadraticBezier(new V(-34 + ox, -48 + oy), new V(30 + ox, -30 + oy), new V(24 + ox, 46 + oy))
-          .getPoints(N).slice(0, Math.max(2, Math.ceil((N + 1) * tw.p)));
-        slash(pts, 2.2, 0x1fb5a6, 0.5); // teal glow
-        slash(pts, 1, 0xc8fff6, 1);     // pale teal core
-      }
-    };
-    draw(); Sfx.scratch();
-    this.tweens.add({ targets: tw, p: 1, duration: 90, onUpdate: draw, onComplete: () =>
-      this.tweens.add({ targets: g, alpha: 0, scaleY: 1.12, duration: 220, ease: "Quad.easeIn", onComplete: () => g.destroy() }) });
-  }
+  // every attack, hit or miss, only sounds: drawn slashes, speed lines and starbursts looked worse than the plain move
+  strikeFx() { Sfx.punch(); }
 
   // hit feedback: white flash then red tint on the target, camera shake, short hit-stop, spark burst at the contact point
   impact(target, x, y, color, shake) {
@@ -1512,27 +1507,19 @@ class Game extends Phaser.Scene {
     this.shadow.setPosition(h.x, GROUND + 2).setScale(s).setAlpha(s);
   }
 
-  oneShot(key) {
-    this.busy = key;
-    this.hero.play(key);
+  attackPressed() { // an X/J tap from the last ATTACK_BUFFER ms, used up when read
+    if (this.time.now - this.attackAt > ATTACK_BUFFER) return false;
+    this.attackAt = -Infinity; return true;
   }
 
-  // the filmed idle turns her head and squints; leaving it mid-pose snapped straight to the next animation's pose,
-  // so the idle frame she leaves on fades out over the new one (160 ms), following her as she moves
-  blendIdleExit() {
-    const h = this.hero;
-    let was = null;
-    const check = () => {
-      const idle = h.anims.isPlaying && h.anims.currentAnim?.key === "idle";
-      if (was && !idle && h.visible) {
-        const g = this.add.image(h.x, h.y, was.tex, was.frame).setOrigin(h.originX, h.originY).setScale(h.scaleX, h.scaleY)
-          .setFlipX(was.flip).setDepth(h.depth + 0.01);
-        this.tweens.add({ targets: g, alpha: 0, duration: 160, onUpdate: () => g.setPosition(h.x, h.y), onComplete: () => g.destroy() });
-      }
-      was = idle ? { tex: h.texture.key, frame: h.frame.name, flip: h.flipX } : null;
-    };
-    this.events.on("postupdate", check);
-    this.events.once("shutdown", () => this.events.off("postupdate", check));
+  oneShot(key) {
+    this.busy = key;
+    if (key === "attack") { // a press soon after the last move ended chains the next one: punch, kick
+      const moves = COMBO.filter(k => this.anims.exists(k));
+      this.combo = this.time.now - this.comboEnd < COMBO_GAP ? (this.combo + 1) % moves.length : 0;
+      key = moves[this.combo];
+    }
+    this.hero.play(key);
   }
 
   playIf(key) {

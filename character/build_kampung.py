@@ -135,6 +135,10 @@ def glow(img, pad, colour=(255, 236, 150), radius=10, strength=1.6):
     c = Image.new("RGBA", (img.width + 2 * pad, img.height + 2 * pad))
     c.alpha_composite(img, (pad, pad))
     a = np.asarray(c.split()[3].filter(ImageFilter.GaussianBlur(radius)), np.float32) * strength
+    # the blur reaches past pad: fade it out before the canvas edge, which otherwise cut it off square
+    yy, xx = np.mgrid[0:c.height, 0:c.width]
+    edge = np.minimum(np.minimum(xx, c.width - 1 - xx), np.minimum(yy, c.height - 1 - yy)) / pad
+    a *= np.clip(edge, 0, 1) ** 2 * (3 - 2 * np.clip(edge, 0, 1))  # smoothstep: 0 at the edge, 1 at the img
     g = Image.fromarray(np.dstack([np.broadcast_to(np.array(colour, np.uint8), a.shape + (3,)),
                                    np.clip(a, 0, 255).astype(np.uint8)]), "RGBA")
     g.alpha_composite(c)

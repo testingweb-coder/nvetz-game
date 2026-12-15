@@ -9,7 +9,7 @@ const PLAT = {
   COYOTE: 100, BUFFER: 130, // ms: a jump still works this long after leaving a ledge / this long before landing
   JUMP_CUT: 0.45,  // jump released while rising: rise speed kept, so a tap gives a short hop
   MAX_FALL: 900,
-  REACH: 120,      // claw box length from Mochi's centre
+  REACH: 97,       // punch box: from 10 px behind Mochi's centre to just past the fist (77 px); 120 hit from afar
   LOOK: 0.2,       // camera leads by this share of the view: Mochi rides ~30% from the trailing edge
   CAM_FEET: 175,   // the camera rises with Mochi once the feet are higher than this on screen (the head stays in view)
   CAM_UP: 200,     // how far above the level's top the camera may rise (a jump off the highest platform)
@@ -170,8 +170,6 @@ const PlatformMixin = {
   createEnemies() {
     this.enemies = this.LV.enemies.map(e => {
       const C = PLAT_ENEMY[e.type], atlas = C.atlas.find(a => this.textures.exists(a));
-      // the snake's atlas has no walk: it slithers between its two lying poses
-      if (atlas === "snake" && !this.anims.exists("snake_walk")) this.anims.create({ key: "snake_walk", frames: [{ key: "snake", frame: "idle_0" }, { key: "snake", frame: "land_0" }], frameRate: 4, repeat: -1 });
       const [bw, bh] = C.body, fly = e.type === "bee";
       const x = fly ? e.from[0] : e.x ?? (e.x0 + e.x1) / 2, y = fly ? e.from[1] : (e.top ?? GROUND);
       const m = this.physics.add.sprite(x, y, atlas, "idle_0").setOrigin(0.5, fly ? 0.6 : 180 / 192).setScale(C.scale).setDepth(2);
@@ -180,6 +178,7 @@ const PlatformMixin = {
       else { this.physics.add.collider(m, this.solids); this.physics.add.collider(m, this.oneWays, null, (o, p) => o.body.velocity.y >= 0 && o.body.prev.y + o.body.height <= p.body.y + 8); }
       Object.assign(m, { E: e, C, atlas, hp: C.hp, mode: e.type === "squirrel" ? "wait" : "go", dir: -1, hurtUntil: 0, nextHop: 0, hopAt: 0, t: Math.random() * 6 });
       m.play(this.anims.exists(`${atlas}_walk`) ? `${atlas}_walk` : this.anims.exists(`${atlas}_fly`) ? `${atlas}_fly` : `${atlas}_idle`);
+      m.anims.setProgress(Math.random()); // out of step with each other: in step they moved like one machine
       return m;
     });
   },
@@ -227,7 +226,7 @@ const PlatformMixin = {
   platStrike() {
     const h = this.hero, dir = h.flipX ? -1 : 1;
     const box = { x: dir > 0 ? h.x - 10 : h.x - PLAT.REACH + 10, y: h.y - 105, width: PLAT.REACH, height: 115 };
-    this.clawSwipe();
+    this.strikeFx();
     for (const m of this.enemies) if (m.mode !== "dead" && this.overlaps(box, m.body)) this.hitEnemy(m, dir);
     if (this.boss && this.bossMode !== "dead" && this.overlaps(box, this.boss.body)) this.strikeBoss();
   },
@@ -277,15 +276,21 @@ const PlatformMixin = {
     // down on a floating platform (not on the ground or a hill): drop through it; the one-way test and the
     // mover carry ignore it for a moment, long enough for the feet to pass its top
     const onSolid = this.solids.some(z => Math.abs(z.body.top - body.bottom) < 3 && body.right > z.body.left && body.x < z.body.right);
-    if ((JD(k.DOWN) || JD(k.S)) && onGround && !onSolid && !this.busy) {
-      this.dropUntil = now + 250; this.rideAt = 0; this.lastGround = 0;
+    // a short crouch first (dropAt: when it ends), so the drop reads as hopping off, not falling out
+    if ((JD(k.DOWN) || JD(k.S)) && onGround && !onSolid && !this.busy && !this.dropAt) this.dropAt = now + 120;
+    if (this.dropAt && this.busy) this.dropAt = 0; // a bite mid-crouch: no drop
+    if (this.dropAt && now >= this.dropAt) {
+      this.dropAt = 0; this.dropUntil = now + 250; this.rideAt = 0; this.lastGround = 0;
       body.y += 4; body.setVelocityY(80);
     }
+    // down held on the ground or a hill: crouch in place (a pose only, the body keeps its size)
+    const crouch = (k.DOWN.isDown || k.S.isDown) && onGround && onSolid && !this.busy && !this.dropAt;
 
     const left = k.LEFT.isDown || k.A.isDown, right = k.RIGHT.isDown || k.D.isDown, dir = (right ? 1 : 0) - (left ? 1 : 0);
     const jumpHeld = k.SPACE.isDown || k.UP.isDown || k.W.isDown;
     if (JD(k.SPACE) || JD(k.UP) || JD(k.W)) this.jumpBuffer = now;
-    const attack = JD(k.X) || JD(k.J);
+    // read only when free: a tap late in a punch waits for it to end, then throws the combo's next punch
+    const attack = !this.busy && this.attackPressed();
     if (dir !== this.holdDir) { this.holdDir = dir; this.holdSince = now; }
     const running = k.SHIFT.isDown || (dir !== 0 && now - this.holdSince > PLAT.RUN_RAMP);
 
@@ -293,7 +298,7 @@ const PlatformMixin = {
     let vx = body.velocity.x;
     if (this.busy === "hurt") vx *= 0.94;
     else {
-      const want = this.busy === "attack" && onGround ? 0 : dir * (running ? RUN : WALK);
+      const want = (this.busy === "attack" || this.dropAt || crouch) && onGround ? 0 : dir * (running ? RUN : WALK);
       const a = (want !== 0 && Math.sign(want) === Math.sign(vx) && Math.abs(want) > Math.abs(vx) ? PLAT.ACC : PLAT.DEC) * (onGround ? 1 : PLAT.AIR);
       vx = vx < want ? Math.min(want, vx + a * dt) : Math.max(want, vx - a * dt);
       if (dir && !this.busy) h.setFlipX(dir < 0);
@@ -302,7 +307,7 @@ const PlatformMixin = {
 
     // jump: buffered press, coyote time after a ledge; let go early for a short hop
     if (this.jumpBuffer && now - this.jumpBuffer < PLAT.BUFFER && now - this.lastGround < PLAT.COYOTE && this.busy !== "hurt") {
-      body.setVelocityY(-PLAT.JUMP_V); this.jumpBuffer = 0; this.lastGround = 0; this.jumping = true;
+      body.setVelocityY(-PLAT.JUMP_V); this.jumpBuffer = 0; this.lastGround = 0; this.jumping = true; this.dropAt = 0;
       if (this.busy === "attack") this.busy = null;
       Sfx.jump(); this.dust(h.x, h.y, 3);
     }
@@ -321,7 +326,8 @@ const PlatformMixin = {
     const pushing = (dir > 0 && body.blocked.right) || (dir < 0 && body.blocked.left), av = pushing ? 0 : Math.abs(vx);
     if (!this.busy) {
       // 80 ms grace: a platform moving down lifts the feet for a frame
-      if (!onGround && now - this.lastGround > 80) { h.anims.stop(); const vy = body.velocity.y; h.setTexture("hero", vy < -200 ? "jump_1" : vy < 150 ? "jump_2" : "jump_3"); }
+      if (this.dropAt || crouch) { h.anims.stop(); h.setTexture("hero", "jump_0"); } // crouching, or about to hop off
+      else if (!onGround && now - this.lastGround > 80) { h.anims.stop(); const vy = body.velocity.y; h.setTexture("hero", vy < -200 ? "jump_1" : vy < 150 ? "jump_2" : "jump_3"); }
       else if (now < this.landUntil) { h.anims.stop(); h.setTexture("hero", "jump_0"); }
       else if (av > 170) this.playIf("run");
       else if (av > 15) this.playIf("walk");
@@ -411,7 +417,7 @@ const PlatformMixin = {
     const h = this.hero;
     h.body.reset(this.respawn.x, this.respawn.y); // reset, not setPosition: a stale previous position would push the body down through the floor
     h.setFlipX(false).setAlpha(1).play("idle");
-    this.busy = null; this.down = false; this.heroKO = false; this.landUntil = 0;
+    this.busy = null; this.down = false; this.heroKO = false; this.landUntil = 0; this.dropAt = 0;
     this.invulnUntil = this.time.now + PLAT.INVULN;
     this.tweens.add({ targets: h, alpha: 0.4, duration: 120, yoyo: true, repeat: 5, onComplete: () => h.setAlpha(1) });
   },

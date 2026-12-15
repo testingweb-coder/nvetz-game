@@ -24,6 +24,10 @@ SRC = ROOT / "mochi2"
 FIN = ROOT / "final"
 RES = 1.5  # px per game cell px: 256 px cells drawn up to ~1.5x on screen looked blurred
 CELL, FEET = round(256 * RES), round(232 * RES)
+PADX = 136  # cell px added each side: the near-arm punch and the knocked-out pose reach past a square cell; narrower, they were shrunk and clamped to fit (game.html sizes her hitbox from it)
+CELL_W = CELL + 2 * PADX
+PADY = 72  # cell px added on top: the uppercut's fist rises past a square cell (game.html keeps the feet line from the bottom)
+CELL_H, FEET_Y = CELL + PADY, FEET + PADY
 IDLE_H, IDLE_CX = round(196 * RES), round(118 * RES)  # the old atlas's idle_0: height, bbox centre x
 WIDE, PAD = 4096, 2  # atlas width; px between packed frames, so no neighbour bleeds in
 MS = 1000 / 24  # the clips are cut at 24 fps
@@ -61,11 +65,6 @@ def load(state, i):
 def bbox(a):
     ys, xs = np.nonzero(a[..., 3] > 16)
     return xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
-
-
-def even(start, length, n):
-    """n keyed frame indices spread over [start, start+length)."""
-    return [start + round(i * length / n) for i in range(n)]
 
 
 def still_idle(n=48):
@@ -155,11 +154,22 @@ def main():
     # idle: the filmed 15 s clip at 12 fps, the user's call over still_idle (one drawing, no line boil, less life).
     # To go back: plan["idle"] = ("idle2", list(range(48)), 1000 / 12, True) and still_idle below
     plan["idle"] = ("idle15", idle_loop(), 1000 / 12, True)
-    plan["walk"] = ("walk", list(range(12, 38, 2)), 2 * MS, True)  # sprite-gen video-loop's cycle: keyed 12..38
-    plan["run"] = ("run2", even(100, 35, 12), 70, True)  # one two-step cycle (35 keyed frames) in 0.84 s: 0.5 s looked frantic, slower still slides the feet at RUN 260 px/s
+    # sprite-gen video-loop's cycle: keyed 12..38, started at keyed 28, whose legs stand apart like idle's: from
+    # keyed 12 (legs crossed) the first step out of the idle looked like her legs swapped
+    # every keyed frame (24 fps): every 2nd stepped visibly
+    plan["walk"] = ("walk", list(range(28, 38)) + list(range(12, 28)), MS, True)
+    # one two-step cycle, all 35 keyed frames in 0.84 s (24 ms each): 12 of them looked choppy; 0.5 s looked
+    # frantic, slower still slides the feet at RUN 260 px/s
+    plan["run"] = ("run2", list(range(100, 135)), 24, True)
     # the punch: wind-up, strike (the clip's flash frames 110..116 are skipped), hold, pull-back: ~0.7 s
     plan["attack"] = ("attack", [98, 101, 104, 107, 119, 122, 125, 128, 131, 134, 137, 140],
                       [60] * 4 + [80] * 5 + [60] * 3, False)
+    # the combo's second move, an uppercut (mochi2/nexa-upper2): crouch, spring up fist first, hold up high, then the
+    # rise played back down to the stance (the clip lands a step forward, off the stance). nexa-upper drew the tail
+    # plain grey in the air; a straight punch with the other arm (nexa-punch2) read as the first punch at game size
+    rise = [4, 14, 24, 52, 54, 56, 58, 60, 64]
+    plan["attack2"] = ("upper2", rise + [70, 78, 86, 92] + rise[::-1][1:-1] + [2],
+                       [50] * 4 + [40] * 5 + [80] * 4 + [45] * 8, False)
     plan["jump"] = ("jump", jump_frames(), 125, False)
     plan["hurt"] = ("hurt", [15, 17, 19, 21, 23, 24], 2 * MS, False)  # flinch after the first hit, back to the guard
     plan["faint"] = ("death", list(range(98, 146, 3)), 3 * MS, False)  # dizzy wobble, then the fall onto its back
@@ -181,26 +191,30 @@ def main():
         ground = max(b[3] for b in boxes)
         if not per_frame_feet:  # one crop for every frame: each frame's own box resampled her a sub-pixel apart (jitter)
             U = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), ground)
-            if (U[2] - U[0]) * s <= CELL:  # the knocked-out pose lies too wide for one shared box: it keeps its own
+            if (U[2] - U[0]) * s <= CELL_W:  # the knocked-out pose lies too wide for one shared box: it keeps its own
                 boxes = [U] * len(boxes)
         # one horizontal anchor per state: the clip's first frame centre (the still pose) lands where idle_0 is
         fx0, _, fx1, _ = bbox(load(state, 0))
         cx = (fx0 + fx1) / 2
         for k, (a, (x0, y0, x1, y1)) in enumerate(zip(imgs, boxes)):
             p = Image.fromarray(a).crop((x0, y0, x1, y1))
-            k_s = min(s, CELL / p.width)  # the knocked-out pose lies wider than a cell: only those frames shrink to fit
+            k_s = min(s, CELL_W / p.width)  # the knocked-out pose lies wider than a cell: only those frames shrink to fit
             p = p.resize((max(1, round(p.width * k_s)), max(1, round(p.height * k_s))), Image.LANCZOS)
-            x = round(IDLE_CX + (x0 - cx) * s)
-            y = FEET - p.height if per_frame_feet else round(FEET - (ground - y0) * s)
-            assert p.width <= CELL and y >= 0, f"{anim}_{k} does not fit its cell ({p.size}, y {y})"
-            x = min(max(x, 0), CELL - p.width)  # shortcut: clamps a frame past the cell edge, check the atlas by eye
-            cell = Image.new("RGBA", (CELL, CELL)); cell.alpha_composite(p, (x, y))
+            x = round(PADX + IDLE_CX + (x0 - cx) * s)
+            # the bottom keeps its gap to the ground at the full scale, so a frame shrunk to fit still lies on the floor
+            y = FEET_Y - p.height if per_frame_feet else round(FEET_Y - (ground - y1) * s) - p.height
+            assert p.width <= CELL_W and y >= 0, f"{anim}_{k} does not fit its cell ({p.size}, y {y})"
+            if not 0 <= x <= CELL_W - p.width:  # a clamped frame jumps sideways against the rest of its animation
+                print(f"  {anim}_{k} clamped {x} into the cell")
+            x = min(max(x, 0), CELL_W - p.width)
+            cell = Image.new("RGBA", (CELL_W, CELL_H)); cell.alpha_composite(p, (x, y))
             cells.append(cell); names.append(f"{anim}_{k}")
         n = len(idx)
         each = ms if isinstance(ms, list) else [ms] * n
         anims[anim] = {"frames": [[f"{anim}_{k}", round(each[k])] for k in range(n)], "loop": loop}
 
     anims["attack"]["strike"] = "attack_4"
+    anims["attack2"]["strike"] = "attack2_6"  # the fist first high above the head
     # the long idle gets its own atlas (game.html "heroIdle"); the main one keeps idle_0, the frame the sprite starts on
     idle = [i for i, n in enumerate(names) if n.startswith("idle_")]
     pack([cells[i] for i in idle], [names[i] for i in idle], {"idle": anims.pop("idle")}, "hero-idle")
@@ -225,7 +239,7 @@ def pack(cells, names, anims, stem):
         atlas.alpha_composite(t, (x, y))
         frames[name] = {"frame": {"x": x, "y": y, "w": t.width, "h": t.height}, "rotated": False, "trimmed": True,
                         "spriteSourceSize": {"x": l, "y": tp, "w": t.width, "h": t.height},
-                        "sourceSize": {"w": CELL, "h": CELL}}
+                        "sourceSize": {"w": CELL_W, "h": CELL_H}}
     atlas.save(FIN / f"{stem}.png", optimize=True)
     (FIN / f"{stem}-phaser.json").write_text(json.dumps(
         {"frames": frames, "meta": {"app": "build_hero_video.py", "image": f"{stem}.png", "format": "RGBA8888",

@@ -16,11 +16,15 @@ const PLAT = {
   INVULN: 1500,    // ms safe after a respawn
 };
 // enemies by level-data type; atlas: the first one loaded wins (the generated art, else a stand-in already in the game)
+// kind: walk (paces x0..x1), fly (eases from..to), hop (waits, then hops at Mochi)
 const PLAT_ENEMY = {
-  acorn: { atlas: ["acorn", "rat"], scale: 0.42, body: [110, 90], hp: 1, speed: 70 },
-  snake: { atlas: ["snake", "rat"], scale: 0.55, body: [130, 80], hp: 1, speed: 70 }, // walks like the acorn
-  bee: { atlas: ["bee", "hornet"], scale: 0.42, body: [100, 90], hp: 1, speed: 0 },
-  squirrel: { atlas: ["squirrel"], scale: 0.6, body: [100, 100], hp: 2, speed: 200, jump: 450, wake: 380 },
+  acorn: { kind: "walk", atlas: ["acorn", "rat"], scale: 0.42, body: [110, 90], hp: 1, speed: 70 },
+  snake: { kind: "walk", atlas: ["snake", "rat"], scale: 0.55, body: [130, 80], hp: 1, speed: 70 },
+  bee: { kind: "fly", atlas: ["bee", "hornet"], scale: 0.42, body: [100, 90], hp: 1, speed: 0 },
+  squirrel: { kind: "hop", atlas: ["squirrel"], scale: 0.6, body: [100, 100], hp: 2, speed: 200, jump: 450, wake: 380 },
+  duckling: { kind: "walk", atlas: ["duckling"], scale: 0.5, body: [100, 100], hp: 1, speed: 85 },
+  turkey: { kind: "walk", atlas: ["turkey"], scale: 0.62, body: [130, 120], hp: 2, speed: 115 },
+  rooster: { kind: "hop", atlas: ["rooster"], scale: 0.6, body: [100, 120], hp: 2, speed: 230, jump: 480, wake: 420 },
 };
 // terrain art (character/build_kampung.py): the grass surface's row in kp-ground / kp-ledge-*, their size, the ledge's
 // lip past the block edge, the tile's width; kp-platform's grass surface row and grass width. The surface rows sit ~10
@@ -28,10 +32,13 @@ const PLAT_ENEMY = {
 // KP is in world px; the kp-* pictures are ART times that (sharp at the 2.5x+ zoom of a full-height window)
 const ART = 3;
 const KP = { TOP: 22, H: 128, LEDGE: 122, LIP: 12, TILE: 540, PLAT_TOP: 28, PLAT_W: 180, PLAT_X: 4 };
+// a level's terrain and scenery art (LEVELS[n].art): key prefix, grass surface row of its ground (KP.TOP for kp).
+// The sky, coin, mist, flags and sign are kp's in every level; ko-platform is drawn on kp-platform's frame.
+const PLAT_ART = { kp: { TOP: 22 }, ko: { TOP: 31 } }; // ko-ground's grass sits 26 art px lower than kp-ground's
 
 const PlatformMixin = {
   drawPlatWorld() {
-    const LV = this.LV = this.L.data;
+    const LV = this.LV = this.L.data, A = this.art = this.L.art || "kp";
     WORLD = LV.width;
     // parallax: each layer repeats sideways and moves at its share of the camera's scroll; the plants pass in front
     // of the terrain faster than it, along the bottom (half size: their leaves stay below the grass line).
@@ -39,7 +46,7 @@ const PlatformMixin = {
     // copies its picture into a power-of-two canvas (4096 wide for these, the limit on many phones), and its
     // up-and-down repeat drew the picture's bottom row as a line along its top.
     // fy: share of the camera's rise the layer follows (the sky stays put on screen, the rest drop away by depth)
-    this.parallax = [["kpSky", 0.04, 0, -12, 1], ["kpMountains", 0.18, 0.18, -11, 1], ["kpFields", 0.42, 0.42, -10, 1], ["kpFront", 1.2, 1.2, 6, 0.5]].map(([key, f, fy, d, s]) => {
+    this.parallax = [["kpSky", 0.04, 0, -12, 1], [A + "Mountains", 0.18, 0.18, -11, 1], [A + "Fields", 0.42, 0.42, -10, 1], [A + "Front", 1.2, 1.2, 6, 0.5]].map(([key, f, fy, d, s]) => {
       const t = this.textures.get(key).getSourceImage(), sc = H * s / t.height;
       return { key, f, fy, d, sc, y0: H - H * s, tw: t.width * sc, imgs: [] };
     });
@@ -60,16 +67,17 @@ const PlatformMixin = {
   // a block's grass top at top, x0..x1: rounded ends with whole ground tiles between, all stretched sideways to fit
   // (the ends run on into the tile, so no seam shows). Plain dark soil behind fills what the art leaves below.
   drawBlock(x0, x1, top) {
-    const ledge = this.textures.get("kpLedgeL").getSourceImage().width / ART; // KP.LEDGE, as exported
+    const A = this.art, tex = k => this.textures.get(A + k).getSourceImage().width / ART;
+    const ledge = tex("LedgeL"), TILE = tex("Ground"); // KP.LEDGE and KP.TILE, as exported
     const w = x1 - x0 + 2 * KP.LIP, ends = 2 * ledge;
-    let n = Math.max(0, Math.round((w - ends) / KP.TILE));
-    if (n > 0 && w / (ends + n * KP.TILE) < 0.75) n--; // squashing more than this crowds the rocks
-    const sx = w / (ends + n * KP.TILE), y = top - KP.TOP;
+    let n = Math.max(0, Math.round((w - ends) / TILE));
+    if (n > 0 && w / (ends + n * TILE) < 0.75) n--; // squashing more than this crowds the rocks
+    const sx = w / (ends + n * TILE), y = top - PLAT_ART[A].TOP;
     let x = x0 - KP.LIP;
     this.add.graphics().setDepth(-1).fillStyle(0x6e3a17, 1).fillRect(x0, top + 80, x1 - x0, H - top);
-    this.add.image(x, y, "kpLedgeL").setOrigin(0).setScale(sx / ART, 1 / ART); x += ledge * sx;
-    for (let i = 0; i < n; i++, x += KP.TILE * sx) this.add.image(x, y, "kpGround").setOrigin(0).setScale(sx / ART, 1 / ART);
-    this.add.image(x, y, "kpLedgeR").setOrigin(0).setScale(sx / ART, 1 / ART);
+    this.add.image(x, y, A + "LedgeL").setOrigin(0).setScale(sx / ART, 1 / ART); x += ledge * sx;
+    for (let i = 0; i < n; i++, x += TILE * sx) this.add.image(x, y, A + "Ground").setOrigin(0).setScale(sx / ART, 1 / ART);
+    this.add.image(x, y, A + "LedgeR").setOrigin(0).setScale(sx / ART, 1 / ART);
   },
 
   createPlat() {
@@ -88,7 +96,7 @@ const PlatformMixin = {
       // the picture's grass reaches 8 px past each end; body offsets are in texture px (ART per KP px), scaled with it.
       // 40 deep (one-way, so only its top counts): a fast fall on a slow frame can't step over it
       const w = p.x1 - p.x0, sc = (w + 16) / KP.PLAT_W;
-      const img = this.physics.add.image(p.x0 - 8 - KP.PLAT_X * sc, p.top - KP.PLAT_TOP * sc, "kpPlatform").setOrigin(0).setScale(sc / ART).setDepth(1);
+      const img = this.physics.add.image(p.x0 - 8 - KP.PLAT_X * sc, p.top - KP.PLAT_TOP * sc, this.art + "Platform").setOrigin(0).setScale(sc / ART).setDepth(1);
       img.body.setAllowGravity(false).setImmovable(true).setSize(w / sc * ART, 40 / sc * ART).setOffset((KP.PLAT_X + 8 / sc) * ART, KP.PLAT_TOP * ART);
       img.body.friction.x = 0; // riders are carried by stepMovers, not by the physics too
       this.oneWays.push(img);
@@ -115,7 +123,7 @@ const PlatformMixin = {
       f.cpX = x; f.on = false;
       return f;
     });
-    this.gate = this.add.image(LV.gate, topAt(LV.gate) + 6, "kpGate").setOrigin(0.5, 1).setScale(0.85 / ART).setDepth(1);
+    this.gate = this.add.image(LV.gate, topAt(LV.gate) + 6, this.art + "Gate").setOrigin(0.5, 1).setScale(0.85 / ART).setDepth(1);
     if (this.BC) this.gate.setTint(0x8a8a8a); // shut (greyed) until the boss is down: openGate
 
     // coins and hibiscus
@@ -170,13 +178,13 @@ const PlatformMixin = {
   createEnemies() {
     this.enemies = this.LV.enemies.map(e => {
       const C = PLAT_ENEMY[e.type], atlas = C.atlas.find(a => this.textures.exists(a));
-      const [bw, bh] = C.body, fly = e.type === "bee";
+      const [bw, bh] = C.body, fly = C.kind === "fly";
       const x = fly ? e.from[0] : e.x ?? (e.x0 + e.x1) / 2, y = fly ? e.from[1] : (e.top ?? GROUND);
       const m = this.physics.add.sprite(x, y, atlas, "idle_0").setOrigin(0.5, fly ? 0.6 : 180 / 192).setScale(C.scale).setDepth(2);
       m.body.setSize(bw, bh).setOffset((192 - bw) / 2, fly ? 192 * 0.6 - bh / 2 : 180 - bh);
       if (fly) { m.body.setAllowGravity(false); m.body.moves = false; }
       else { this.physics.add.collider(m, this.solids); this.physics.add.collider(m, this.oneWays, null, (o, p) => o.body.velocity.y >= 0 && o.body.prev.y + o.body.height <= p.body.y + 8); }
-      Object.assign(m, { E: e, C, atlas, hp: C.hp, mode: e.type === "squirrel" ? "wait" : "go", dir: -1, hurtUntil: 0, nextHop: 0, hopAt: 0, t: Math.random() * 6 });
+      Object.assign(m, { E: e, C, atlas, hp: C.hp, mode: C.kind === "hop" ? "wait" : "go", dir: -1, hurtUntil: 0, nextHop: 0, hopAt: 0, t: Math.random() * 6 });
       m.play(this.anims.exists(`${atlas}_walk`) ? `${atlas}_walk` : this.anims.exists(`${atlas}_fly`) ? `${atlas}_fly` : `${atlas}_idle`);
       m.anims.setProgress(Math.random()); // out of step with each other: in step they moved like one machine
       return m;
@@ -189,11 +197,12 @@ const PlatformMixin = {
       if (m.mode === "dead") continue;
       const E = m.E, C = m.C, dx = h.x - m.x;
       if (now < m.hurtUntil) { m.body.setVelocityX(m.body.velocity.x * 0.9); }
-      else if (E.type === "acorn" || E.type === "snake") {
+      else if (C.kind === "walk") {
         // turns at either end of its walk, or at a wall (a hill) in the way (the snake walks the same way)
         if (m.x <= E.x0 || m.body.blocked.left) m.dir = 1; else if (m.x >= E.x1 || m.body.blocked.right) m.dir = -1;
         m.body.setVelocityX(m.dir * C.speed); m.setFlipX(m.dir < 0);
-      } else if (E.type === "bee") { // eases between its two points and bobs
+        if (m.anims.currentAnim?.key !== `${m.atlas}_walk` && this.anims.exists(`${m.atlas}_walk`)) m.play(`${m.atlas}_walk`); // back from hurt
+      } else if (C.kind === "fly") { // eases between its two points and bobs
         m.t += dt;
         const period = Math.hypot(E.to[0] - E.from[0], E.to[1] - E.from[1]) / 60, k = (1 - Math.cos(m.t * Math.PI * 2 / period)) / 2;
         const tx = E.from[0] + (E.to[0] - E.from[0]) * k, ty = E.from[1] + (E.to[1] - E.from[1]) * k + Math.sin(m.t * 5) * 8;
@@ -203,7 +212,7 @@ const PlatformMixin = {
       if (m.y > H + 100) { m.mode = "dead"; m.body.enable = false; m.setVisible(false); continue; } // hopped into a pit
       if (!this.down && !this.won && this.overlaps(hb, m.body)) {
         this.hitHero(Math.sign(dx) || 1, 1, m.x);
-        if (E.type !== "bee") { m.body.setVelocityX(-Math.sign(dx) * 140); m.hurtUntil = now + 300; m.dir = -Math.sign(dx) || m.dir; }
+        if (C.kind !== "fly") { m.body.setVelocityX(-Math.sign(dx) * 140); m.hurtUntil = now + 300; m.dir = -Math.sign(dx) || m.dir; }
       }
     }
   },
@@ -235,7 +244,7 @@ const PlatformMixin = {
     m.hp--;
     this.impact(m, m.x - dir * 15, m.y - 25, 0xffe066, 0.004);
     Sfx.hit();
-    if (m.hp > 0) { m.hurtUntil = this.time.now + 350; m.hopAt = 0; m.play(`${m.atlas}_hurt`); m.body.setVelocity(dir * 180, m.E.type === "bee" ? 0 : -120); return; }
+    if (m.hp > 0) { m.hurtUntil = this.time.now + 350; m.hopAt = 0; m.play(`${m.atlas}_hurt`); m.body.setVelocity(dir * 180, m.C.kind === "fly" ? 0 : -120); return; }
     m.mode = "dead"; m.body.moves = true; m.body.setAllowGravity(true).setVelocity(dir * 140, -180); m.play(`${m.atlas}_faint`);
     m.body.checkCollision.none = true; // falls through the floor as it fades
     if (!Sfx.sample(m.atlas, 0.7)) Sfx.pop();
@@ -246,6 +255,7 @@ const PlatformMixin = {
     const k = this.keys, h = this.hero, body = h.body, JD = Phaser.Input.Keyboard.JustDown, now = this.time.now;
     const dt = Math.min(0.05, this.game.loop.delta / 1000);
     if (this.over) {
+      if (this.boss) { this.updateBoss(); this.bossShadow.setVisible(this.boss.visible); } // it roars over the fainted cat and walks home
       if (JD(k.ENTER) || JD(k.SPACE)) this.continuePlat();
       else if (JD(k.R)) this.playLevel(this.levelN);
       return;
@@ -429,14 +439,15 @@ const PlatformMixin = {
     this.banner.setText("");
     if (this.pad) for (const id of [...this.padTouch.keys()]) this.padRelease({ id });
     this.padBox?.setVisible(false);
-    this.overCard = this.overlay("GAME OVER", why, this.touch ? "Tap to continue from the checkpoint" : "Enter  continue from checkpoint    |    R  restart level");
+    this.overShown = this.overCard(why);
   },
 
   continuePlat() {
-    this.overCard?.destroy(); this.overCard = null; this.over = false;
+    this.overShown?.destroy(); this.overShown = null; this.overBtns = null; this.over = false;
     this.heroHP = HERO_HP; this.mana = MANA_MAX; this.timeLeft = Math.max(this.timeLeft, 90);
     this.placeAtRespawn();
     if (this.boss && this.bossMode !== "dead") this.resetBoss(); // back to its spot, full health
+    this.setHudVisible(true); // the card hid it
     this.drawHud();
     this.padBox?.setVisible(true);
   },

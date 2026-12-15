@@ -6,7 +6,10 @@ the loop from the sharp still. Those parts are found as pixels that stay within 
 limited to the plank band, the house and the pennant (and not leaf green). The sharp layer's outer edge is the
 still's own anti-aliased alpha: its mask is grown past the outline first, so the 1280 px mask never shows as steps.
 
-    python build_level_card.py      (needs level-card/frames: ffmpeg -i clip.mp4 -vf fps=12 frames/f%03d.png)
+    python build_level_card.py [1|2]   (needs <dir>/frames: ffmpeg -i clip.mp4 -vf fps=12 frames/f%03d.png)
+
+Level 2's card (level2-card/v2: still.png, ms-flare's 2K redraw of the first sign, its clip filmed from that)
+goes the same way with its own loop, crop and still-part boxes (CARDS).
 """
 import glob
 import json
@@ -18,13 +21,22 @@ from scipy.ndimage import grey_erosion
 
 from build_select import key_magenta
 
-D = "level-card"
-LOOP = slice(4, 59)            # keyed frame 4 matches 59: a 4.6 s loop at 12 fps
-CROP = (37, 141, 1260, 579)    # the sign in clip pixels, with every loop frame inside
 W, COLS, SHARP_W = 760, 4, 1300  # loop frame width (soft leaves); sharp layer width (~560 px on screen x zoom)
+# dir, still (the sharp picture the clip was filmed from), loop frames, the sign in clip pixels (every loop frame
+# inside), and the boxes (x0, y0, x1, y1; 1280 x 720) where the still parts are: plank band, house, pennant
+CARDS = {
+    1: dict(D="level-card", still="sign-v2.png", out="level1", loop=slice(4, 59),  # keyed frame 4 matches 59: 4.6 s
+            crop=(37, 141, 1260, 579), parts=[(0, 262, 1280, 452), (505, 140, 760, 300), (540, 440, 740, 510)]),
+    # v2: ms-flare's 2K redraw of Nexabot's sign (that one was 768 px, upscaled it broke up on phones), filmed again
+    2: dict(D="level2-card/v2", still="still.png", canvas="start.png", out="level2", loop=slice(2, 56),  # frame 2 matches 56: 4.5 s
+            w=600, cols=6, crop=(120, 20, 1160, 700), parts=[(0, 460, 1280, 615), (490, 225, 790, 475), (560, 585, 720, 670)]),
+}
 
 
-def main():
+def main(n=1):
+    cfg = CARDS[n]
+    D, LOOP, CROP = cfg["D"], cfg["loop"], cfg["crop"]
+    W, COLS = cfg.get("w", 760), cfg.get("cols", 4)  # a taller sign: smaller frames, so the sheet fits 4096 px
     fs = sorted(glob.glob(f"{D}/frames/*.png"))[LOOP]
     frames = []
     for f in fs:
@@ -40,34 +52,36 @@ def main():
     for i, a in enumerate(frames):
         im = Image.fromarray(a).crop(CROP).resize((W, h), Image.LANCZOS)
         sheet.alpha_composite(im, (i % COLS * W, i // COLS * h))
-    sheet.save("final/level1-card-anim.png", optimize=True)
+    sheet.save(f"final/{cfg['out']}-card-anim.png", optimize=True)
 
     # the parts that hold still, from the sharp still
-    still_rgb = Image.open(f"{D}/sign-v2.png").convert("RGB")
+    still_rgb = Image.open(f"{D}/{cfg['still']}").convert("RGB")
     still = np.asarray(still_rgb.resize((1280, 720), Image.LANCZOS)).astype(np.float32)
     V = np.stack([np.asarray(Image.open(f).convert("RGB")).astype(np.float32) for f in fs])
     moving = (np.abs(V - still).max(-1) > 45).mean(0)
     c = still.astype(int)
     green = (c[..., 1] > c[..., 0] + 20) & (c[..., 1] > c[..., 2] + 40)
     yy, xx = np.mgrid[:720, :1280]
-    parts = ((yy >= 262) & (yy <= 452)) | ((xx >= 505) & (xx <= 760) & (yy >= 140) & (yy <= 300)) \
-        | ((xx >= 540) & (xx <= 740) & (yy >= 440) & (yy <= 510))  # plank band | house | pennant
-    m = (moving < 0.35) & (key_magenta(f"{D}/canvas.png")[..., 3] > 128) & ~green & parts
+    parts = np.zeros((720, 1280), bool)
+    for x0, y0, x1, y1 in cfg["parts"]:  # plank band | house | pennant
+        parts |= (xx >= x0) & (xx <= x1) & (yy >= y0) & (yy <= y1)
+    m = (moving < 0.35) & (key_magenta(f"{D}/{cfg.get('canvas', 'canvas.png')}")[..., 3] > 128) & ~green & parts
     m = ndimage.binary_opening(m, iterations=1)
     lab, n = ndimage.label(m)
     m = ndimage.binary_fill_holes(lab == 1 + int(np.argmax(ndimage.sum(m, lab, range(1, n + 1)))))
     m = ndimage.binary_dilation(m, iterations=3)  # past the outline: the still's own alpha draws the outer edge
 
-    src = key_magenta(f"{D}/sign-v2.png")
+    src = key_magenta(f"{D}/{cfg['still']}")
     k = src.shape[1] / 1280
     mk = Image.fromarray((m * 255).astype(np.uint8)).resize((src.shape[1], src.shape[0]), Image.BILINEAR)
     mk = np.asarray(mk.filter(ImageFilter.GaussianBlur(1.5))).astype(float) / 255
     src[..., 3] = (src[..., 3] * mk).astype(np.uint8)
     im = Image.fromarray(src).crop(tuple(round(v * k) for v in CROP))
-    im.resize((SHARP_W, round(im.height * SHARP_W / im.width)), Image.LANCZOS).save("final/level1-card-sharp.png", optimize=True)
+    im.resize((SHARP_W, round(im.height * SHARP_W / im.width)), Image.LANCZOS).save(f"final/{cfg['out']}-card-sharp.png", optimize=True)
     json.dump({"w": W, "h": h, "frames": len(frames), "fps": 12}, open(f"{D}/anim.json", "w"))
     print(f"loop {len(frames)} frames {W}x{h}, sheet {sheet.size}; sharp layer {SHARP_W} wide")
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else 1)

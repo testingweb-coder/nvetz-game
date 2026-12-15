@@ -30,8 +30,9 @@ def keyed(img):
     return p
 
 
-def main():
-    img = np.asarray(Image.open(SRC).convert("RGB")).astype(float)
+def main(src=SRC, names=("sign", "bar", "best", "next", "again"), out="clear"):
+    """Pieces of the sheet src, in reading order, as final/<out>-<name>-*.png and <out>/pieces.json (build_over.py reuses it)."""
+    img = np.asarray(Image.open(src).convert("RGB")).astype(float)
     p = keyed(img)
     m = p[..., 3] > 128
     lab, n = ndimage.label(m)
@@ -41,8 +42,7 @@ def main():
     glab, gn = ndimage.label(ndimage.binary_dilation(keep, iterations=8))
     boxes = [(sl, i) for i, sl in enumerate(ndimage.find_objects(glab), 1)]
     boxes = sorted(boxes, key=lambda b: (b[0][0].start // 200, b[0][1].start))  # rows top-down, then left-right
-    names = ["sign", "bar", "best", "next", "again"]
-    assert len(boxes) == 5, [(sl[0].start, sl[1].start, sl[0].stop - sl[0].start, sl[1].stop - sl[1].start) for sl, _ in boxes]
+    assert len(boxes) == len(names), [(sl[0].start, sl[1].start, sl[0].stop - sl[0].start, sl[1].stop - sl[1].start) for sl, _ in boxes]
     meta = {}
     for name, (sl, gi) in zip(names, boxes):
         piece = p[sl].copy()
@@ -53,7 +53,7 @@ def main():
         im = Image.fromarray(np.clip(piece, 0, 255).astype(np.uint8))
         w, h = round(im.width * K), round(im.height * K)
         im = im.resize((w, h), Image.LANCZOS)
-        im.save(f"final/clear-{name}-sharp.png", optimize=True)
+        im.save(f"final/{out}-{name}-sharp.png", optimize=True)
         aw, ah = round(w * ANIM_K), round(h * ANIM_K)
         small = np.asarray(im.resize((aw, ah), Image.LANCZOS)).astype(float)
         frames, nstars = light_loop(small, wood=True)
@@ -62,10 +62,10 @@ def main():
         sheet = Image.new("RGBA", (cols * aw, rows * ah))
         for i, f in enumerate(frames):
             sheet.paste(Image.fromarray(f), ((i % cols) * aw, (i // cols) * ah))
-        sheet.save(f"final/clear-{name}-anim.png", optimize=True)
+        sheet.save(f"final/{out}-{name}-anim.png", optimize=True)
         meta[name] = {"w": w, "h": h, "aw": aw, "ah": ah, "stars": nstars}
         print(name, w, h, "anim", aw, ah, "stars", nstars)
-    json.dump(meta, open("clear/pieces.json", "w"), indent=1)
+    json.dump(meta, open(f"{out}/pieces.json", "w"), indent=1)
 
 
 if __name__ == "__main__":

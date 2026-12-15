@@ -25,7 +25,12 @@ KEYED = {"idle": Q / "idle/takes/t01/keyed", "walk": Q / "walk/takes/t01/keyed",
          "jump": K / "jump", "attack": K / "attack", "attack2": K / "kick", "hurt": K / "hurt",
          "faint": K / "defeat", "wave": K / "victory"}
 # loops: (shortest and longest cycle in clip frames, every nth frame, ms each)
-LOOP = {"idle": (72, 120, 2, 1000 / 12), "walk": (16, 36, 1, 1000 / 24), "run": (10, 24, 1, 1000 / 24)}
+# idle: ASF's take 5 (sprite_set.py retake, prompt: breathing only, everything else holds the still's pose; takes 1-4
+# swung the right hand out, turned, blinked or dipped at the knees), played as ASF's own package cuts it: its
+# sourceIndices (a ping-pong over the calm opening) and durationsMs, on the full-size registered frames
+IDLE_TAKE = Q / "idle/takes/t05"
+REGISTERED = {"idle": IDLE_TAKE / "registered/frames"}
+LOOP = {"walk": (16, 36, 1, 1000 / 24), "run": (10, 24, 1, 1000 / 24)}
 # by eye from the keyed clips: clip frame numbers, ms each
 PICK = {"attack": ([16, 24, 32, 36, 44, 48, 52, 60, 68, 76, 84, 92], [60] * 4 + [80] * 5 + [60] * 3),  # wind-up, punch, back
         "attack2": ([8, 16, 24, 32, 40, 44, 48, 52, 56, 60, 64, 72, 80, 88], [50] * 4 + [40] * 3 + [80] * 3 + [50] * 4),  # chamber, front kick, back
@@ -54,6 +59,11 @@ def frames(anim):
     """(clip frame numbers, ms each, loop)."""
     if anim in PICK:
         return (*PICK[anim], False)
+    if anim == "idle":
+        pk = json.loads((IDLE_TAKE / "package/animation.json").read_text(encoding="utf-8"))
+        start = json.loads((IDLE_TAKE / "motion/selection.json").read_text(encoding="utf-8"))["start"]
+        idx = [start + i for i in pk["sourceIndices"]]  # sourceIndices count registered frames from the selection's start
+        return idx, pk["durationsMs"], True
     a, b = loop_cut(anim)
     idx = list(range(a, b, LOOP[anim][2]))
     print(f"  {anim}: loop {a}..{b}")
@@ -61,7 +71,8 @@ def frames(anim):
 
 
 def load(anim, i, fx=False):
-    a = np.asarray(Image.open(KEYED[anim] / "frames-clean" / f"clean_{i:04d}.png").convert("RGBA"))
+    f = REGISTERED[anim] / f"frame_{i:06d}.png" if anim in REGISTERED else KEYED[anim] / "frames-clean" / f"clean_{i:04d}.png"
+    a = np.asarray(Image.open(f).convert("RGBA"))
     return only_cat(strip_fx(a) if fx else a)  # drops Nexabot's watermark and the punch clip's sparks
 
 

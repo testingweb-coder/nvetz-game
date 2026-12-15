@@ -1,5 +1,5 @@
 # film.sh <action dir> [prompt file]: Nexabot clip from the ASF job input, padded to 16:9, cropped back, saved as takes/t01/media/clip.mp4
-d=$1; p=${2:-$d/takes/t01/prompt.txt}; t=$d/takes/t01/media; mkdir -p $t
+d=$1; tk=${3:-t01}; p=${2:-$d/takes/$tk/prompt.txt}; t=$d/takes/$tk/media; mkdir -p $t  # film.sh <dir> [prompt] [take]
 read W H < <(python -c "from PIL import Image;im=Image.open('$d/job/input.png');print(*im.size)" | tr -d "\r")
 CW=$(( (H*16/9 + 1) / 2 * 2 )); [ $CW -lt $W ] && CW=$W
 python -c "

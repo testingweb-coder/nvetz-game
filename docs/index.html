@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1797307005">
-<link rel="apple-touch-icon" href="icon-180.png?v=1797307005">
+<link rel="manifest" href="manifest.webmanifest?v=1797327102">
+<link rel="apple-touch-icon" href="icon-180.png?v=1797327102">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -36,6 +36,7 @@
 <script src="sfx.js"></script>
 <!-- platform levels: level data, then the platformer methods (copied onto the Game scene below) -->
 <script src="level1.js"></script>
+<script src="level2.js"></script>
 <script src="platformer.js"></script>
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
@@ -43,13 +44,16 @@
   "image": {"bg2": "world-2.webp", "bg3": "world-3.webp", "bg4": "world-4.webp", "bg5": "world-5.webp", "bg6": "world-6.webp", "bg7": "world-7.webp", "bg8": "world-8.webp", "bg9": "world-9.webp", "bg10": "world-10.webp", "logo": "logo.webp", "menuBg": "menu-bg.webp", "btnOn": "btn-on.webp", "btnOff": "btn-off.webp",
             "selectPanel": "select-panel.webp", "sel_capybara": "select-capybara.webp", "sel_cat": "select-cat.webp", "sel_bird": "select-bird.webp",
             "levelPanel": "level-panel.webp", "tileOpen": "level-tile-open.webp", "tileLocked": "level-tile-locked.webp", "tileOn": "level-tile-on.webp",
-            "hudPanelSharp": "hud-panel-sharp.webp", "hudTimerSharp": "hud-timer-sharp.webp", "hudPillSharp": "hud-pill-sharp.webp", "hudGearSharp": "hud-gear-sharp.webp", "hudPanelFront": "hud-panel-front.webp",
+            "hudPanelSharp": "hud-panel-sharp.webp", "hudTimerSharp": "hud-timer-sharp.webp", "hudPillSharp": "hud-pill-sharp.webp", "hudGearSharp": "hud-gear-sharp.webp", "hudBossSharp": "hud-boss-sharp.webp", "hudPanelFront": "hud-panel-front.webp",
             "clearSignSharp": "clear-sign-sharp.webp", "clearBarSharp": "clear-bar-sharp.webp", "clearBestSharp": "clear-best-sharp.webp", "clearNextSharp": "clear-next-sharp.webp", "clearAgainSharp": "clear-again-sharp.webp",
+            "overSignSharp": "over-sign-sharp.webp", "overPlankSharp": "over-plank-sharp.webp", "overGoSharp": "over-go-sharp.webp", "overRestartSharp": "over-restart-sharp.webp",
             "kpSky": "kp-sky.webp", "kpMountains": "kp-mountains.webp", "kpFields": "kp-fields.webp", "kpFront": "kp-front.webp",
             "kpGround": "kp-ground.webp", "kpLedgeL": "kp-ledge-l.webp", "kpLedgeR": "kp-ledge-r.webp", "kpPlatform": "kp-platform.webp",
-            "kpCoin": "kp-coin.webp", "kpMist": "kp-mist.webp", "kpFlag": "kp-flag.webp", "kpGate": "kp-gate.webp", "kpSign": "kp-sign.webp", "level1CardSharp": "level1-card-sharp.webp"},
+            "kpCoin": "kp-coin.webp", "kpMist": "kp-mist.webp", "kpFlag": "kp-flag.webp", "kpGate": "kp-gate.webp", "kpSign": "kp-sign.webp", "level1CardSharp": "level1-card-sharp.webp", "level2CardSharp": "level2-card-sharp.webp",
+            "koMountains": "ko-mountains.webp", "koFields": "ko-fields.webp", "koFront": "ko-front.webp", "koGround": "ko-ground.webp", "koLedgeL": "ko-ledge-l.webp", "koLedgeR": "ko-ledge-r.webp", "koPlatform": "ko-platform.webp", "koGate": "ko-gate.webp"},
   "atlas": {"hero": ["hero-teal.webp", "hero-teal-phaser.json"], "heroIdle": ["hero-idle.webp", "hero-idle-phaser.json"], "boss": ["boss.webp", "boss-phaser.json"],
-            "goose": ["goose.webp", "goose-phaser.json"], "duckling": ["duckling.webp", "duckling-phaser.json"],
+            "goose": ["goose.webp", "goose-phaser.json"], "gooseIdle": ["goose-idle.webp", "goose-idle-phaser.json"], "duckling": ["duckling.webp", "duckling-phaser.json"],
+            "rooster": ["rooster.webp", "rooster-phaser.json"], "turkey": ["turkey.webp", "turkey-phaser.json"],
             "octopus": ["octopus.webp", "octopus-phaser.json"], "crab": ["crab.webp", "crab-phaser.json"],
             "gorilla": ["gorilla.webp", "gorilla-phaser.json"], "monkey": ["monkey.webp", "monkey-phaser.json"],
             "croc": ["croc.webp", "croc-phaser.json"], "mudskipper": ["mudskipper.webp", "mudskipper-phaser.json"],
@@ -59,10 +63,11 @@
             "crow": ["crow.webp", "crow-phaser.json"], "rat": ["rat.webp", "rat-phaser.json"],
             "straycat": ["straycat.webp", "straycat-phaser.json"],
             "acorn": ["acorn.webp", "acorn-phaser.json"], "bee": ["bee.webp", "bee-phaser.json"],
-            "buffalo": ["buffalo.webp", "buffalo-phaser.json"], "snake": ["snake.webp", "snake-phaser.json"]},
-  "spritesheet": {"pad": ["pad.webp", 192], "kpCoinSpin": ["kp-coin-spin.webp", 192], "level1Card": ["level1-card-anim.webp", 760, 272],
-                  "hudPanel": ["hud-panel-anim.webp", 668, 296], "hudTimer": ["hud-timer-anim.webp", 487, 194], "hudPill": ["hud-pill-anim.webp", 394, 180], "hudGear": ["hud-gear-anim.webp", 194, 188], "hudPortrait": ["hud-portrait-anim.webp", 256, 306],
-                  "clearSign": ["clear-sign-anim.webp", 580, 167], "clearBar": ["clear-bar-anim.webp", 579, 58], "clearBest": ["clear-best-anim.webp", 142, 48], "clearNext": ["clear-next-anim.webp", 260, 66], "clearAgain": ["clear-again-anim.webp", 245, 66]}
+            "buffalo": ["buffalo.webp", "buffalo-phaser.json"], "buffaloIdle": ["buffalo-idle.webp", "buffalo-idle-phaser.json"], "snake": ["snake.webp", "snake-phaser.json"]},
+  "spritesheet": {"pad": ["pad.webp", 192], "kpCoinSpin": ["kp-coin-spin.webp", 192], "level1Card": ["level1-card-anim.webp", 760, 272], "level2Card": ["level2-card-anim.webp", 600, 392],
+                  "hudPanel": ["hud-panel-anim.webp", 668, 296], "hudTimer": ["hud-timer-anim.webp", 487, 194], "hudPill": ["hud-pill-anim.webp", 394, 180], "hudGear": ["hud-gear-anim.webp", 194, 188], "hudBoss": ["hud-boss-anim.webp", 352, 162], "hudPortrait": ["hud-portrait-anim.webp", 256, 306],
+                  "clearSign": ["clear-sign-anim.webp", 580, 167], "clearBar": ["clear-bar-anim.webp", 579, 58], "clearBest": ["clear-best-anim.webp", 142, 48], "clearNext": ["clear-next-anim.webp", 260, 66], "clearAgain": ["clear-again-anim.webp", 245, 66],
+                  "overSign": ["over-sign-anim.webp", 580, 170], "overPlank": ["over-plank-anim.webp", 568, 56], "overGo": ["over-go-anim.webp", 264, 67], "overRestart": ["over-restart-anim.webp", 264, 67]}
 }
 </script>
 <script>
@@ -96,14 +101,12 @@ const MONSTER_WAKE = 420; // a small monster this close to the cat (px between c
 // type "platform": a side-scrolling platformer level instead (platformer.js, its layout in data); its boss waits in
 // the arena at the end and the gate opens once it is down
 const LEVELS = {
-  1: { place: "Kampung Adventure", type: "platform", data: LEVEL1,
-       boss: { atlas: "buffalo", name: "Buffalo", cell: [440, 320], feet: 304, scale: 0.65, body: [190, 170],
-               hp: 3, dmg: 1, speed: 60, reach: 150, cooldown: 1400, wake: 420, strike: "attack_6", call: "moo" } },
-  2: { place: "Kampung", bg: "bg2",
-       boss: { atlas: "goose", name: "Goose", cell: [320, 320], feet: 304, scale: 0.5, body: [150, 220],
-               hp: 4, dmg: 1, speed: 70, reach: 125, cooldown: 1300, wake: 480, strike: "attack_1", call: "honk" },
-       monster: { atlas: "duckling", name: "duckling", cell: [192, 192], feet: 180, scale: 0.48, body: [110, 120],
-                  count: 4, hp: 1, dmg: 1, speed: 150, jump: 380 } },
+  1: { place: "Kampung Adventure", type: "platform", data: LEVEL1, card: "level1Card",
+       boss: { atlas: "buffalo", name: "Buffalo", face: [315, 160, 0.36], cell: [440, 320], feet: 304, scale: 0.65, body: [190, 170],
+               hp: 3, dmg: 1, speed: 60, reach: 150, cooldown: 1400, wake: 420, strike: "attack_5", call: "moo" } },
+  2: { place: "Kampung Orchard", type: "platform", data: LEVEL2, art: "ko", card: "level2Card",
+       boss: { atlas: "goose", name: "Goose", face: [278, 66, 0.55], cell: [440, 320], feet: 304, scale: 0.65, body: [120, 200],
+               hp: 4, dmg: 1, speed: 75, reach: 140, cooldown: 1250, wake: 440, strike: "attack_6", call: "honk" } },
   3: { place: "Beach", bg: "bg3",
        boss: { atlas: "octopus", name: "Giant Octopus", cell: [320, 320], feet: 304, scale: 0.6, body: [210, 180],
                hp: 5, dmg: 1, speed: 85, reach: 135, cooldown: 1200, wake: 480, strike: "attack_1", call: "gurgle" },
@@ -146,7 +149,7 @@ const LEVELS = {
                    count: 6, hp: 1, dmg: 1, speed: 210, jump: 450 } },
 };
 const LEVEL_COUNT = 10;
-const LEVEL_NAMES = ["Kampung Adventure", "Kampung", "Beach", "Rainforest", "Mangrove River", "Limestone Cave",
+const LEVEL_NAMES = ["Kampung Adventure", "Kampung Orchard", "Beach", "Rainforest", "Mangrove River", "Limestone Cave",
                      "Waterfall Mountain", "Plantation", "Night Market", "Old Town"];
 const builtLevels = Object.keys(LEVELS).map(Number).sort((a, b) => a - b);
 const nextLevel = n => builtLevels.find(m => m > n); // the next built level, or undefined after the last
@@ -173,7 +176,10 @@ const PANEL_X = -8.25 * HUD_K + HUD_DX, PANEL_Y = -14.5 * HUD_K + HUD_DY, PANEL_
 const GEAR_X = 28 * HUD_K, GEAR_Y = 36 * HUD_K + 8, GEAR_R = 19 * HUD_K; // the ⚙ settings button: centre (in from the right edge) and radius
 const GEAR_S = 0.28 * HUD_K, ROW_S = 0.36 * HUD_K; // hudGear piece scale (its centre is 98,98); timer and counter pills along the top
 const PAD_FRAME = { left: 0, right: 1, run: 2, jump: 3, claw: 4, gear: 5 }; // pad.png: one button per 192 px cell
-const BOSS_HUD_X = 64; // the boss name and health bar end this far in from the right edge, left of the ⚙
+// the boss plate (build_boss_hud.py, hud-boss/piece.json), Mochi's panel mirrored: in its sharp image's pixels, the three
+// HP sockets, the portrait ring's centre and inside radius, and the middle of the name half of the plate
+const BOSS_PLATE = { sockets: [[157.2, 194.4], [252, 194.4], [341.6, 194.4]], socketR: 32, ring: [537.6, 151.2], ringR: 82, name: [248.8, 112] };
+const BOSS_S = 31.5 * HUD_K / 88.8; // drawn so its ring is as big as Mochi's
 // mana: each X swipe costs MANA_ATTACK, refills MANA_REGEN per second
 const MANA_MAX = 100, MANA_ATTACK = 25, MANA_REGEN = 18;
 
@@ -328,7 +334,7 @@ class Game extends Phaser.Scene {
 
   // data.level: the level to play (default 1); data.skipTitle: straight into play (a chosen level, play again, next level)
   init(data) {
-    this.started = !!data.skipTitle; this.won = false; this.paused = false; this.clearBtns = null;
+    this.started = !!data.skipTitle; this.won = false; this.paused = false; this.clearBtns = null; this.overBtns = null; this.overShown = null;
     this.levelN = LEVELS[data.level] ? data.level : 1;
     this.L = LEVELS[this.levelN]; this.BC = this.L.boss;
     this.plat = this.L.type === "platform"; this.over = false;
@@ -337,7 +343,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1797307005"; // build stamp (build_web.py): cached until the next build
+    const v = "1797327102"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed
@@ -363,11 +369,13 @@ class Game extends Phaser.Scene {
   createAnims() {
     // every atlas lists its animations in its JSON meta (build_final.py, build_boss.py, build_poses.py): the cat's are
     // (and heroIdle's, her long idle in its own atlas) named as they are, the others "<atlas>_<name>" so they never
-    // clash. Frames are names played at fps, or [name, ms]
+    // clash. Frames are names played at fps, or [name, ms]. A monster's long idle in its own atlas ("buffaloIdle",
+    // build_monsters_asf.py OWN_IDLE) plays as its monster's: "buffalo_idle"
     for (const atlas of Object.keys(ASSETS.atlas)) {
+      const base = atlas !== "heroIdle" && atlas.endsWith("Idle") ? atlas.slice(0, -4) : atlas;
       for (const [name, a] of Object.entries(this.textures.get(atlas).customData.meta.animations)) {
         const frames = a.frames.map(f => Array.isArray(f) ? { key: atlas, frame: f[0], duration: f[1] } : { key: atlas, frame: f });
-        this.anims.create({ key: atlas === "hero" || atlas === "heroIdle" ? name : `${atlas}_${name}`, frames, frameRate: a.fps || 1000, repeat: a.loop ? -1 : 0 });
+        this.anims.create({ key: atlas === "hero" || atlas === "heroIdle" ? name : `${base}_${name}`, frames, frameRate: a.fps || 1000, repeat: a.loop ? -1 : 0 });
       }
     }
     const anims = this.textures.get("hero").customData.meta.animations;
@@ -425,7 +433,7 @@ class Game extends Phaser.Scene {
     if (this.touch) this.buildPad();
     this.hero.play("idle");
     if (!this.started) { this.menuIndex = 0; this.titleView = "menu"; this.buildTitle(); this.setHudVisible(false); }
-    else if (this.levelN === 1) this.levelCard("level1Card");
+    else if (this.L.card) this.levelCard(this.L.card);
     else this.say(`LEVEL ${this.levelN}  ·  ${this.L.place.toUpperCase()}`, 2200);
     window.gameScene = this; // for console inspection while testing
   }
@@ -449,7 +457,10 @@ class Game extends Phaser.Scene {
         return b && this.tapKey(b.key);
       }
       if (this.won) return this.tapKey(nextLevel(this.levelN) ? "ENTER" : "R"); // next level, or play the last one again
-      if (this.over) return this.tapKey("ENTER"); // game over: on from the last checkpoint
+      if (this.over && this.overBtns) { // the GAME OVER card: only its buttons
+        const b = this.overBtns.find(b => near(b, b.rx, b.ry));
+        return b && this.tapKey(b.key);
+      }
       if (this.paused) {
         const i = this.pauseBtns.findIndex(({ b }) => near(b, 115, 22));
         if (i >= 0) { this.pauseIndex = i; this.paintPause(); this.pauseChoose(i); }
@@ -573,6 +584,18 @@ class Game extends Phaser.Scene {
     this.drawPad();
   }
 
+  // the boss plate at the right, under the top row (timer, pills, ⚙), its right end in line with the ⚙'s
+  layoutBossHud() {
+    const P = BOSS_PLATE, x = this.viewW() - 6 - 705 * BOSS_S, y = 54;
+    const at = ([px, py]) => [x + px * BOSS_S, y + py * BOSS_S];
+    this.bossPlate.setPosition(x, y);
+    this.bossXY = at;
+    const [rx, ry] = at(P.ring);
+    this.bossFace.setPosition(rx, ry);
+    this.bossFaceMask.clear().fillStyle(0xffffff).fillCircle(rx, ry, P.ringR * BOSS_S);
+    this.bossLabel.setPosition(...at(P.name));
+  }
+
   // ⚙ in the top-right corner: the animated hudGear piece
   drawGear() { this.gear.setPosition(this.viewW() - GEAR_X - 98 * GEAR_S, GEAR_Y - 98 * GEAR_S); }
 
@@ -665,7 +688,7 @@ class Game extends Phaser.Scene {
       const walk = list => list.forEach(o => { if (o.type === "Text") o.setResolution(res); if (o.list) walk(o.list); });
       walk(this.children.list);
     }
-    if (this.bossLabel) this.bossLabel.setX(this.viewW() - BOSS_HUD_X);
+    if (this.bossHud) this.layoutBossHud();
     if (this.gear) this.drawGear();
     if (this.pauseCard) { this.pauseCard.destroy(); this.buildPause(); } // re-centre the open settings panel
     if (this.banner) this.banner.setX(this.viewW() / 2);
@@ -679,7 +702,7 @@ class Game extends Phaser.Scene {
     for (const o of [this.hudPanel, this.hudFront, this.hud, this.manaBar, this.portraitBg, ...this.portrait, this.nameLabel, this.banner, this.gear]) o.setVisible(on);
     this.padBox?.setVisible(on);
     this.platHud?.setVisible(on);
-    this.bossLabel.setVisible(on && this.bossMode !== "wait"); // the boss name shows only once the boss has woken
+    this.bossHud?.forEach(o => o.setVisible(on && this.bossMode !== "wait")); // the boss plate shows only once the boss has woken
   }
 
   // title screen: key art filling the view, floating logo, a three-item menu (or the controls panel), footer tags
@@ -1083,6 +1106,40 @@ class Game extends Phaser.Scene {
     return c;
   }
 
+  // the GAME OVER card (over/, build_over.py), the LEVEL CLEAR card's set: sign, plank with why, continue / restart
+  // buttons. The buttons are kept in overBtns for onTap.
+  overCard(why) {
+    const VW = this.viewW(), S = Math.min(0.45, (VW - 40) / 1161), cx = VW / 2;
+    this.setHudVisible(false); // the sign would sit over the top HUD
+    const c = this.add.container(0, 0).setScrollFactor(0).setDepth(30);
+    const dim = this.add.rectangle(cx, H / 2, VW, H, 0x10202a, 0);
+    c.add(dim);
+    this.tweens.add({ targets: dim, fillAlpha: 0.55, duration: 500 });
+    const piece = (key, x, y) => { // centred on x,y
+      const p = this.hudPiece(key, x, y, S);
+      p.list.forEach(o => o.setOrigin(0.5));
+      c.add(p);
+      return p;
+    };
+    const sign = piece("overSign", cx, 104);
+    this.tweens.add({ targets: sign, y: { from: -120, to: 104 }, duration: 700, ease: "Bounce.easeOut" }); // drops and settles, heavier than the clear sign's spring
+    const plank = piece("overPlank", cx, 216);
+    const t = this.add.text(0, -1, why, { font: "bold 46px Tahoma", color: "#fff", stroke: "#3a1d08", strokeThickness: 6 }).setOrigin(0.5);
+    if (t.width > 980) t.setScale(980 / t.width);
+    plank.add(t);
+    this.tweens.add({ targets: plank, alpha: { from: 0, to: 1 }, y: { from: 246, to: 216 }, delay: 400, duration: 450, ease: "Cubic.easeOut" });
+    this.overBtns = [];
+    const btn = (key, x, press, delay) => {
+      const b = piece(key, x, 300);
+      this.tweens.add({ targets: b, scale: { from: 0, to: S }, delay, duration: 450, ease: "Back.easeOut",
+        onComplete: () => this.tweens.add({ targets: b, scale: S * 1.04, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }) });
+      this.overBtns.push({ x, y: 300, rx: 528 * S / 2, ry: 134 * S / 2, key: press });
+    };
+    btn("overGo", cx - 12 - 528 * S / 2, "ENTER", 700);
+    btn("overRestart", cx + 12 + 529 * S / 2, "R", 850);
+    return c;
+  }
+
   drawWorld() {
     if (this.plat) return this.drawPlatWorld();
     const bg = this.add.image(0, 0, this.L.bg).setOrigin(0, 0);
@@ -1214,7 +1271,19 @@ class Game extends Phaser.Scene {
     this.nameLabel = this.add.text(115 * HUD_S + HUD_DX, 37 * HUD_S + HUD_DY, "MOCHI", { font: "bold 13px Tahoma", color: "#ffffff", stroke: "#06121a", strokeThickness: 3 }).setOrigin(0, 0.5).setLetterSpacing(2).setScale(HUD_S).setScrollFactor(0).setDepth(11);
     this.gear = this.hudPiece("hudGear", 0, 0, GEAR_S).setDepth(11);
     this.drawGear();
-    this.bossLabel = this.add.text(this.viewW() - BOSS_HUD_X, this.plat ? 58 : 56, this.BC?.name.toUpperCase() ?? "", font("#fff")).setOrigin(1, 0).setScrollFactor(0).setDepth(11);
+    if (this.BC) {
+      // the boss plate: its face in the ring (looking left, into the screen), its name, HP in the sockets (drawHud)
+      this.bossPlate = this.hudPiece("hudBoss", 0, 0, BOSS_S).setDepth(9.9); // under this.hud, which draws the HP gems
+      const [fx, fy, fs] = this.BC.face ?? [this.textures.getFrame(this.BC.atlas, "idle_0").width / 2, this.textures.getFrame(this.BC.atlas, "idle_0").height / 2, 0.2];
+      this.bossFaceMask = this.make.graphics().setScrollFactor(0);
+      this.bossFace = this.add.image(0, 0, this.BC.atlas, "idle_0").setFlipX(true).setScale(fs).setScrollFactor(0).setDepth(10.5)
+        .setMask(this.bossFaceMask.createGeometryMask());
+      this.bossFace.setOrigin(1 - fx / this.bossFace.width, fy / this.bossFace.height);
+      this.bossLabel = this.add.text(0, 0, this.BC.name.toUpperCase(), { font: "bold 13px Tahoma", color: "#ffffff", stroke: "#06121a", strokeThickness: 3 })
+        .setOrigin(0.5).setLetterSpacing(2).setScale(HUD_S).setScrollFactor(0).setDepth(11);
+      this.bossHud = [this.bossPlate, this.bossFace, this.bossLabel];
+      this.layoutBossHud();
+    }
     this.banner = this.add.text(this.viewW() / 2, 110, "", { font: "bold 32px Tahoma", color: "#fff", stroke: "#3a2a10", strokeThickness: 6 })
       .setOrigin(0.5).setScrollFactor(0).setDepth(11);
   }
@@ -1252,12 +1321,11 @@ class Game extends Phaser.Scene {
     const dim = this.add.rectangle(0, 0, w, H, 0x000000).setOrigin(0).setAlpha(0).setScrollFactor(0).setDepth(12);
     card.setDepth(12.5);
     this.tweens.add({ targets: dim, alpha: 0.5, duration: 400 });
-    this.tweens.add({ targets: dim, alpha: 0, duration: 520, delay: 750 + 600 + 560 + 1600, onComplete: () => dim.destroy() });
-    this.tweens.chain({ targets: card, onComplete: () => card.destroy(), tweens: [
-      { y: H / 2, scale: 1, angle: 0, duration: 750, ease: "Back.easeOut" }, // centred on screen
-      { angle: 2, duration: 300, yoyo: true, ease: "Sine.easeInOut" },
-      { angle: -1.5, duration: 280, yoyo: true, ease: "Sine.easeInOut" },
-      { y: -180, scale: 0.9, alpha: 0, duration: 520, delay: 1600, ease: "Back.easeIn" }] });
+    this.tweens.add({ targets: dim, alpha: 0, duration: 420, delay: 600 + 440 + 500, onComplete: () => dim.destroy() });
+    this.tweens.chain({ targets: card, onComplete: () => card.destroy(), tweens: [ // about 2 s in all
+      { y: H / 2, scale: 1, angle: 0, duration: 600, ease: "Back.easeOut" }, // centred on screen
+      { angle: 2, duration: 220, yoyo: true, ease: "Sine.easeInOut" },
+      { y: -180, scale: 0.9, alpha: 0, duration: 420, delay: 500, ease: "Back.easeIn" }] });
   }
 
   // a message in the banner for ms, then cleared unless another message replaced it
@@ -1275,8 +1343,14 @@ class Game extends Phaser.Scene {
       if (dist < this.BC.wake && !this.heroKO) { this.bossMode = "roar"; b.setFlipX(dx < 0).play(this.bk("roar")); Sfx[this.BC.call](); this.drawHud(); this.showGoal(); }
       return;
     }
-    // chase: walk up to the cat, bite when in reach and rested; stand by while the cat is knocked out
-    if (this.heroKO) { b.body.setVelocityX(0); return this.playBoss(this.bk("idle")); }
+    // chase: walk up to the cat, bite when in reach and rested. The cat knocked out: one roar, then it walks home and waits
+    if (this.heroKO) {
+      if (!this.bossGloat) { this.bossGloat = true; b.body.setVelocityX(0); this.bossMode = "roar"; b.play(this.bk("roar")); return void Sfx[this.BC.call](); }
+      const home = this.bossSpawn - b.x;
+      if (Math.abs(home) > 6) { b.setFlipX(home < 0).body.setVelocityX(Math.sign(home) * this.BC.speed); return this.playBoss(this.bk("walk")); }
+      b.setFlipX(true).body.setVelocityX(0); return this.playBoss(this.bk("idle"));
+    }
+    this.bossGloat = false;
     // the cat got away: the boss is off screen by now, so it can go straight home
     if (dist > BOSS_LEASH) return this.resetBoss();
     b.setFlipX(dx < 0);
@@ -1492,11 +1566,18 @@ class Game extends Phaser.Scene {
     }
     g.restore();
     const show = this.bossMode !== "wait";
-    this.bossLabel.setVisible(show);
+    this.bossHud?.forEach(o => o.setVisible(show && this.hudPanel.visible));
     if (!show) return;
-    const w = 220, x = this.viewW() - BOSS_HUD_X - w, y = this.plat ? 78 : 76, hp = Math.max(0, this.boss.hp) / this.BC.hp;
-    g.fillStyle(0x000000, 0.35).fillRoundedRect(x, y, w, 12, 5);
-    if (hp > 0) g.fillStyle(0xd9432f, 1).fillRoundedRect(x + w * (1 - hp), y, w * hp, 12, Math.min(5, w * hp / 2));
+    // HP in the plate's three sockets, emptied from the left: a red-hot gem each, a boss with more HP fills them in parts
+    const hp = 3 * Math.max(0, this.boss.hp) / this.BC.hp, r = BOSS_PLATE.socketR * BOSS_S * 0.78;
+    BOSS_PLATE.sockets.forEach((s, i) => {
+      const [x, y] = this.bossXY(s), part = Phaser.Math.Clamp(hp - (2 - i), 0, 1);
+      if (part <= 0) return;
+      g.fillStyle(0xff6a3d, 0.3).fillCircle(x, y, r + 2);
+      if (part >= 1) g.fillStyle(0xd9432f, 1).fillCircle(x, y, r);
+      else g.fillStyle(0xd9432f, 1).slice(x, y, r, -Math.PI / 2, -Math.PI / 2 + part * Math.PI * 2).fillPath();
+      g.fillStyle(0xffd2a8, 0.85).fillCircle(x - r * 0.35, y - r * 0.35, r * 0.28);
+    });
   }
 
   updateShadow() {

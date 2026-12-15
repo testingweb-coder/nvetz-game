@@ -20,6 +20,8 @@ CLIPS = {
     "bee":   ("a cute cartoon bee knocked out in a kids game: a quick angry buzz that sputters out into a dizzy falling buzz, short", 2),
     "squirrel": ("a cartoon squirrel knocked out in a kids game: an angry chattering squeak that turns into a dizzy little whimper, short", 2),
     "snake": ("a cartoon snake knocked out in a kids game: a sharp angry hiss that turns into a dizzy deflating hiss, cute and short", 2),
+    "rooster": ("a cartoon rooster knocked out in a kids game: a loud startled squawk and cluck that turns into a dizzy little bawk, short", 2),
+    "turkey": ("a cartoon turkey knocked out in a kids game: a quick angry gobble gobble that trails off into a dizzy wobble, short", 2),
 }
 
 

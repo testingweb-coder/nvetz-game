@@ -468,7 +468,7 @@ const PlatformMixin = {
     this.won = true; this.busy = "wave";
     if (this.pad) { for (const id of [...this.padTouch.keys()]) this.padRelease({ id }); this.padBox.setVisible(false); }
     h.setFlipX(false).play("wave"); h.body.setVelocityY(-380);
-    this.time.delayedCall(700, () => { h.play("wave"); h.body.setVelocityY(-300); });
+    this.time.delayedCall(700, () => h.body.setVelocityY(-300)); // a second hop; the fist pump plays on, not from its start
     for (let i = 0; i < 4; i++) this.time.delayedCall(i * 250, () => this.sparkle(h.x + Phaser.Math.Between(-60, 60), h.y - Phaser.Math.Between(40, 130), 0xffe066, 10));
     Sfx.music.stop(); Sfx.win();
     progress.clear(this.levelN);

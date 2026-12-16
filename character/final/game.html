@@ -44,7 +44,7 @@
   "image": {"bg2": "world-2.jpeg", "bg3": "world-3.jpeg", "bg4": "world-4.jpeg", "bg5": "world-5.jpeg", "bg6": "world-6.jpeg", "bg7": "world-7.jpeg", "bg8": "world-8.jpeg", "bg9": "world-9.jpeg", "bg10": "world-10.jpeg", "logo": "logo.png", "menuBg": "menu-bg.jpg", "btnOn": "btn-on.png", "btnOff": "btn-off.png",
             "selectPanel": "select-panel.png", "sel_capybara": "select-capybara.png", "sel_cat": "select-cat.png", "sel_bird": "select-bird.png",
             "levelPanel": "level-panel.png", "tileOpen": "level-tile-open.png", "tileLocked": "level-tile-locked.png", "tileOn": "level-tile-on.png",
-            "hudPanelSharp": "hud-panel-sharp.png", "hudTimerSharp": "hud-timer-sharp.png", "hudPillSharp": "hud-pill-sharp.png", "hudGearSharp": "hud-gear-sharp.png", "hudBossSharp": "hud-boss-sharp.png", "hudPanelFront": "hud-panel-front.png",
+            "hudPanelSharp": "hud-panel-sharp.png", "hudTimerSharp": "hud-timer-sharp.png", "hudPillSharp": "hud-pill-sharp.png", "hudGearSharp": "hud-gear-sharp.png", "hudBossSharp": "hud-boss-sharp.png", "hudBossGooseSharp": "hud-boss-goose-sharp.png", "hudPanelFront": "hud-panel-front.png",
             "clearSignSharp": "clear-sign-sharp.png", "clearBarSharp": "clear-bar-sharp.png", "clearBestSharp": "clear-best-sharp.png", "clearNextSharp": "clear-next-sharp.png", "clearAgainSharp": "clear-again-sharp.png",
             "overSignSharp": "over-sign-sharp.png", "overPlankSharp": "over-plank-sharp.png", "overGoSharp": "over-go-sharp.png", "overRestartSharp": "over-restart-sharp.png",
             "kpSky": "kp-sky.jpg", "kpMountains": "kp-mountains.png", "kpFields": "kp-fields.png", "kpFront": "kp-front.png",
@@ -65,7 +65,7 @@
             "acorn": ["acorn.png", "acorn-phaser.json"], "bee": ["bee.png", "bee-phaser.json"],
             "buffalo": ["buffalo.png", "buffalo-phaser.json"], "buffaloIdle": ["buffalo-idle.png", "buffalo-idle-phaser.json"], "snake": ["snake.png", "snake-phaser.json"]},
   "spritesheet": {"pad": ["pad.png", 192], "kpCoinSpin": ["kp-coin-spin.png", 192], "level1Card": ["level1-card-anim.png", 760, 272], "level2Card": ["level2-card-anim.png", 600, 392],
-                  "hudPanel": ["hud-panel-anim.png", 668, 296], "hudTimer": ["hud-timer-anim.png", 487, 194], "hudPill": ["hud-pill-anim.png", 394, 180], "hudGear": ["hud-gear-anim.png", 194, 188], "hudBoss": ["hud-boss-anim.png", 352, 162], "hudPortrait": ["hud-portrait-anim.png", 256, 306],
+                  "hudPanel": ["hud-panel-anim.png", 668, 296], "hudTimer": ["hud-timer-anim.png", 487, 194], "hudPill": ["hud-pill-anim.png", 394, 180], "hudGear": ["hud-gear-anim.png", 194, 188], "hudBoss": ["hud-boss-anim.png", 352, 162], "hudBossGoose": ["hud-boss-goose-anim.png", 352, 162], "hudPortrait": ["hud-portrait-anim.png", 256, 306],
                   "clearSign": ["clear-sign-anim.png", 580, 167], "clearBar": ["clear-bar-anim.png", 579, 58], "clearBest": ["clear-best-anim.png", 142, 48], "clearNext": ["clear-next-anim.png", 260, 66], "clearAgain": ["clear-again-anim.png", 245, 66],
                   "overSign": ["over-sign-anim.png", 580, 170], "overPlank": ["over-plank-anim.png", 568, 56], "overGo": ["over-go-anim.png", 264, 67], "overRestart": ["over-restart-anim.png", 264, 67]}
 }
@@ -106,7 +106,7 @@ const LEVELS = {
                hp: 3, dmg: 1, speed: 60, reach: 150, cooldown: 1400, wake: 420, strike: "attack_5", call: "moo" } },
   2: { place: "Kampung Orchard", type: "platform", data: LEVEL2, art: "ko", card: "level2Card",
        boss: { atlas: "goose", name: "Goose", face: [278, 66, 0.55], cell: [440, 320], feet: 304, scale: 0.65, body: [120, 200],
-               hp: 4, dmg: 1, speed: 75, reach: 140, cooldown: 1250, wake: 440, strike: "attack_6", call: "honk" } },
+               hp: 4, dmg: 1, speed: 75, reach: 140, cooldown: 1250, wake: 440, strike: "attack_6", call: "honk", plate: "hudBossGoose" } },
   3: { place: "Beach", bg: "bg3",
        boss: { atlas: "octopus", name: "Giant Octopus", cell: [320, 320], feet: 304, scale: 0.6, body: [210, 180],
                hp: 5, dmg: 1, speed: 85, reach: 135, cooldown: 1200, wake: 480, strike: "attack_1", call: "gurgle" },
@@ -1273,7 +1273,7 @@ class Game extends Phaser.Scene {
     this.drawGear();
     if (this.BC) {
       // the boss plate: its face in the ring (looking left, into the screen), its name, HP in the sockets (drawHud)
-      this.bossPlate = this.hudPiece("hudBoss", 0, 0, BOSS_S).setDepth(9.9); // under this.hud, which draws the HP gems
+      this.bossPlate = this.hudPiece(this.BC.plate ?? "hudBoss", 0, 0, BOSS_S).setDepth(9.9); // under this.hud, which draws the HP gems
       const [fx, fy, fs] = this.BC.face ?? [this.textures.getFrame(this.BC.atlas, "idle_0").width / 2, this.textures.getFrame(this.BC.atlas, "idle_0").height / 2, 0.2];
       this.bossFaceMask = this.make.graphics().setScrollFactor(0);
       this.bossFace = this.add.image(0, 0, this.BC.atlas, "idle_0").setFlipX(true).setScale(fs).setScrollFactor(0).setDepth(10.5)

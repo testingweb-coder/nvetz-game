@@ -5,8 +5,13 @@ a portrait ring on the right with buffalo horns and a bull-skull badge (prompt i
 panel and mon/buffalo-master.png). It came back on black (kit-black.png) and was redrawn on magenta like clear/kit-m.png.
 piece.json holds where the game draws the boss's face, name and HP: in sharp-image pixels.
 
-    python build_boss_hud.py
+    python build_boss_hud.py [goose]
+
+goose: level 2's plate, hud-boss/kit-goose.png (ms-flare redrew kit.png with goose wings and a footprint badge in
+place of the horns and skull; its sockets and ring measured within 5 sheet px of kit.png's, so piece.json holds for
+it too) into final/hud-boss-goose-*.png.
 """
+import sys
 import json
 
 import numpy as np
@@ -21,8 +26,9 @@ SOCKETS = [(1181, 563), (1418, 563), (1642, 563)]
 SOCKET_R, RING, RING_R, NAME = 80, (2132, 455), 222, (1410, 357)
 
 
-def main():
-    img = np.asarray(Image.open("hud-boss/kit.png").convert("RGB")).astype(np.float32)
+def main(name=""):
+    sfx = f"-{name}" if name else ""
+    img = np.asarray(Image.open(f"hud-boss/kit{sfx}.png").convert("RGB")).astype(np.float32)
     x0, y0, x1, y1 = BOX
     p = key(img)[y0:y1, x0:x1].copy()
     lab, n = ndimage.label(p[..., 3] > 40)  # keep the piece and its stars, drop specks
@@ -31,14 +37,14 @@ def main():
     im = Image.fromarray(np.clip(p, 0, 255).astype(np.uint8))
     w, h = round(im.width * K), round(im.height * K)
     im = im.resize((w, h), Image.LANCZOS)
-    im.save("final/hud-boss-sharp.png", optimize=True)
+    im.save(f"final/hud-boss{sfx}-sharp.png", optimize=True)
     aw, ah = round(w * ANIM_K), round(h * ANIM_K)
     frames, ns = light_loop(np.asarray(im.resize((aw, ah), Image.LANCZOS)).astype(float))
     cols = max(1, 2048 // aw)
     sheet = Image.new("RGBA", (cols * aw, ah * -(-N // cols)))
     for i, f in enumerate(frames):
         sheet.paste(Image.fromarray(f), (i % cols * aw, i // cols * ah))
-    sheet.save("final/hud-boss-anim.png", optimize=True)
+    sheet.save(f"final/hud-boss{sfx}-anim.png", optimize=True)
     at = lambda x, y: [round((x - x0) * K, 1), round((y - y0) * K, 1)]
     meta = {"w": w, "h": h, "aw": aw, "ah": ah, "fps": FPS, "sockets": [at(*s) for s in SOCKETS], "socketR": SOCKET_R * K,
             "ring": at(*RING), "ringR": RING_R * K, "name": at(*NAME)}
@@ -47,4 +53,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:])

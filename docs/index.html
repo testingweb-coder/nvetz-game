@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1797327102">
-<link rel="apple-touch-icon" href="icon-180.png?v=1797327102">
+<link rel="manifest" href="manifest.webmanifest?v=1797388963">
+<link rel="apple-touch-icon" href="icon-180.png?v=1797388963">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -44,7 +44,7 @@
   "image": {"bg2": "world-2.webp", "bg3": "world-3.webp", "bg4": "world-4.webp", "bg5": "world-5.webp", "bg6": "world-6.webp", "bg7": "world-7.webp", "bg8": "world-8.webp", "bg9": "world-9.webp", "bg10": "world-10.webp", "logo": "logo.webp", "menuBg": "menu-bg.webp", "btnOn": "btn-on.webp", "btnOff": "btn-off.webp",
             "selectPanel": "select-panel.webp", "sel_capybara": "select-capybara.webp", "sel_cat": "select-cat.webp", "sel_bird": "select-bird.webp",
             "levelPanel": "level-panel.webp", "tileOpen": "level-tile-open.webp", "tileLocked": "level-tile-locked.webp", "tileOn": "level-tile-on.webp",
-            "hudPanelSharp": "hud-panel-sharp.webp", "hudTimerSharp": "hud-timer-sharp.webp", "hudPillSharp": "hud-pill-sharp.webp", "hudGearSharp": "hud-gear-sharp.webp", "hudBossSharp": "hud-boss-sharp.webp", "hudPanelFront": "hud-panel-front.webp",
+            "hudPanelSharp": "hud-panel-sharp.webp", "hudTimerSharp": "hud-timer-sharp.webp", "hudPillSharp": "hud-pill-sharp.webp", "hudGearSharp": "hud-gear-sharp.webp", "hudBossSharp": "hud-boss-sharp.webp", "hudBossGooseSharp": "hud-boss-goose-sharp.webp", "hudPanelFront": "hud-panel-front.webp",
             "clearSignSharp": "clear-sign-sharp.webp", "clearBarSharp": "clear-bar-sharp.webp", "clearBestSharp": "clear-best-sharp.webp", "clearNextSharp": "clear-next-sharp.webp", "clearAgainSharp": "clear-again-sharp.webp",
             "overSignSharp": "over-sign-sharp.webp", "overPlankSharp": "over-plank-sharp.webp", "overGoSharp": "over-go-sharp.webp", "overRestartSharp": "over-restart-sharp.webp",
             "kpSky": "kp-sky.webp", "kpMountains": "kp-mountains.webp", "kpFields": "kp-fields.webp", "kpFront": "kp-front.webp",
@@ -65,7 +65,7 @@
             "acorn": ["acorn.webp", "acorn-phaser.json"], "bee": ["bee.webp", "bee-phaser.json"],
             "buffalo": ["buffalo.webp", "buffalo-phaser.json"], "buffaloIdle": ["buffalo-idle.webp", "buffalo-idle-phaser.json"], "snake": ["snake.webp", "snake-phaser.json"]},
   "spritesheet": {"pad": ["pad.webp", 192], "kpCoinSpin": ["kp-coin-spin.webp", 192], "level1Card": ["level1-card-anim.webp", 760, 272], "level2Card": ["level2-card-anim.webp", 600, 392],
-                  "hudPanel": ["hud-panel-anim.webp", 668, 296], "hudTimer": ["hud-timer-anim.webp", 487, 194], "hudPill": ["hud-pill-anim.webp", 394, 180], "hudGear": ["hud-gear-anim.webp", 194, 188], "hudBoss": ["hud-boss-anim.webp", 352, 162], "hudPortrait": ["hud-portrait-anim.webp", 256, 306],
+                  "hudPanel": ["hud-panel-anim.webp", 668, 296], "hudTimer": ["hud-timer-anim.webp", 487, 194], "hudPill": ["hud-pill-anim.webp", 394, 180], "hudGear": ["hud-gear-anim.webp", 194, 188], "hudBoss": ["hud-boss-anim.webp", 352, 162], "hudBossGoose": ["hud-boss-goose-anim.webp", 352, 162], "hudPortrait": ["hud-portrait-anim.webp", 256, 306],
                   "clearSign": ["clear-sign-anim.webp", 580, 167], "clearBar": ["clear-bar-anim.webp", 579, 58], "clearBest": ["clear-best-anim.webp", 142, 48], "clearNext": ["clear-next-anim.webp", 260, 66], "clearAgain": ["clear-again-anim.webp", 245, 66],
                   "overSign": ["over-sign-anim.webp", 580, 170], "overPlank": ["over-plank-anim.webp", 568, 56], "overGo": ["over-go-anim.webp", 264, 67], "overRestart": ["over-restart-anim.webp", 264, 67]}
 }
@@ -106,7 +106,7 @@ const LEVELS = {
                hp: 3, dmg: 1, speed: 60, reach: 150, cooldown: 1400, wake: 420, strike: "attack_5", call: "moo" } },
   2: { place: "Kampung Orchard", type: "platform", data: LEVEL2, art: "ko", card: "level2Card",
        boss: { atlas: "goose", name: "Goose", face: [278, 66, 0.55], cell: [440, 320], feet: 304, scale: 0.65, body: [120, 200],
-               hp: 4, dmg: 1, speed: 75, reach: 140, cooldown: 1250, wake: 440, strike: "attack_6", call: "honk" } },
+               hp: 4, dmg: 1, speed: 75, reach: 140, cooldown: 1250, wake: 440, strike: "attack_6", call: "honk", plate: "hudBossGoose" } },
   3: { place: "Beach", bg: "bg3",
        boss: { atlas: "octopus", name: "Giant Octopus", cell: [320, 320], feet: 304, scale: 0.6, body: [210, 180],
                hp: 5, dmg: 1, speed: 85, reach: 135, cooldown: 1200, wake: 480, strike: "attack_1", call: "gurgle" },
@@ -343,7 +343,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1797327102"; // build stamp (build_web.py): cached until the next build
+    const v = "1797388963"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed
@@ -1273,7 +1273,7 @@ class Game extends Phaser.Scene {
     this.drawGear();
     if (this.BC) {
       // the boss plate: its face in the ring (looking left, into the screen), its name, HP in the sockets (drawHud)
-      this.bossPlate = this.hudPiece("hudBoss", 0, 0, BOSS_S).setDepth(9.9); // under this.hud, which draws the HP gems
+      this.bossPlate = this.hudPiece(this.BC.plate ?? "hudBoss", 0, 0, BOSS_S).setDepth(9.9); // under this.hud, which draws the HP gems
       const [fx, fy, fs] = this.BC.face ?? [this.textures.getFrame(this.BC.atlas, "idle_0").width / 2, this.textures.getFrame(this.BC.atlas, "idle_0").height / 2, 0.2];
       this.bossFaceMask = this.make.graphics().setScrollFactor(0);
       this.bossFace = this.add.image(0, 0, this.BC.atlas, "idle_0").setFlipX(true).setScale(fs).setScrollFactor(0).setDepth(10.5)

@@ -36,7 +36,8 @@ PICK = {"attack": ([16, 24, 32, 36, 44, 48, 52, 60, 68, 76, 84, 92], [60] * 4 + 
         "attack2": ([8, 16, 24, 32, 40, 44, 48, 52, 56, 60, 64, 72, 80, 88], [50] * 4 + [40] * 3 + [80] * 3 + [50] * 4),  # chamber, front kick, back
         "hurt": ([16, 20, 24, 28, 32, 36, 40], [70] * 7),  # the flinch
         "faint": (list(range(16, 80, 4)), [125] * 16),  # dizzy wobble, then the fall onto her back
-        "wave": ([12, 16, 20, 24, 28, 32], [150] * 6),  # the fist pump
+        # the fist pump: from 24, the fist on its way up (12-22 crouch and turn her side-on, and 6 frames at 150 ms jerked)
+        "wave": (list(range(24, 62, 2)), [55] * 19),
         # the game shows one pose at a time by vertical speed: crouch (eyes open), rise, tucked apex, fall
         "jump": ([15, 30, 45, 66], [125] * 4)}
 

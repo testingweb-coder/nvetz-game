@@ -37,6 +37,7 @@
 <!-- platform levels: level data, then the platformer methods (copied onto the Game scene below) -->
 <script src="level1.js"></script>
 <script src="level2.js"></script>
+<script src="level3.js"></script>
 <script src="platformer.js"></script>
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
@@ -44,16 +45,17 @@
   "image": {"bg2": "world-2.jpeg", "bg3": "world-3.jpeg", "bg4": "world-4.jpeg", "bg5": "world-5.jpeg", "bg6": "world-6.jpeg", "bg7": "world-7.jpeg", "bg8": "world-8.jpeg", "bg9": "world-9.jpeg", "bg10": "world-10.jpeg", "logo": "logo.png", "menuBg": "menu-bg.jpg", "btnOn": "btn-on.png", "btnOff": "btn-off.png",
             "selectPanel": "select-panel.png", "sel_capybara": "select-capybara.png", "sel_cat": "select-cat.png", "sel_bird": "select-bird.png",
             "levelPanel": "level-panel.png", "tileOpen": "level-tile-open.png", "tileLocked": "level-tile-locked.png", "tileOn": "level-tile-on.png",
-            "hudPanelSharp": "hud-panel-sharp.png", "hudTimerSharp": "hud-timer-sharp.png", "hudPillSharp": "hud-pill-sharp.png", "hudGearSharp": "hud-gear-sharp.png", "hudBossSharp": "hud-boss-sharp.png", "hudBossGooseSharp": "hud-boss-goose-sharp.png", "hudPanelFront": "hud-panel-front.png",
+            "hudPanelSharp": "hud-panel-sharp.png", "hudTimerSharp": "hud-timer-sharp.png", "hudPillSharp": "hud-pill-sharp.png", "hudGearSharp": "hud-gear-sharp.png", "hudBossSharp": "hud-boss-sharp.png", "hudBossGooseSharp": "hud-boss-goose-sharp.png", "hudBossOctopusSharp": "hud-boss-octopus-sharp.png", "hudPanelFront": "hud-panel-front.png",
             "clearSignSharp": "clear-sign-sharp.png", "clearBarSharp": "clear-bar-sharp.png", "clearBestSharp": "clear-best-sharp.png", "clearNextSharp": "clear-next-sharp.png", "clearAgainSharp": "clear-again-sharp.png",
             "overSignSharp": "over-sign-sharp.png", "overPlankSharp": "over-plank-sharp.png", "overGoSharp": "over-go-sharp.png", "overRestartSharp": "over-restart-sharp.png",
             "kpSky": "kp-sky.jpg", "kpMountains": "kp-mountains.png", "kpFields": "kp-fields.png", "kpFront": "kp-front.png",
             "kpGround": "kp-ground.png", "kpLedgeL": "kp-ledge-l.png", "kpLedgeR": "kp-ledge-r.png", "kpPlatform": "kp-platform.png",
-            "kpCoin": "kp-coin.png", "kpMist": "kp-mist.png", "kpFlag": "kp-flag.png", "kpGate": "kp-gate.png", "kpSign": "kp-sign.png", "level1CardSharp": "level1-card-sharp.png", "level2CardSharp": "level2-card-sharp.png",
-            "koMountains": "ko-mountains.png", "koFields": "ko-fields.png", "koFront": "ko-front.png", "koGround": "ko-ground.png", "koLedgeL": "ko-ledge-l.png", "koLedgeR": "ko-ledge-r.png", "koPlatform": "ko-platform.png", "koGate": "ko-gate.png"},
+            "kpCoin": "kp-coin.png", "kpMist": "kp-mist.png", "kpFlag": "kp-flag.png", "kpGate": "kp-gate.png", "kpSign": "kp-sign.png", "level1CardSharp": "level1-card-sharp.png", "level2CardSharp": "level2-card-sharp.png", "level3CardSharp": "level3-card-sharp.png",
+            "koMountains": "ko-mountains.png", "koFields": "ko-fields.png", "koFront": "ko-front.png", "koGround": "ko-ground.png", "koLedgeL": "ko-ledge-l.png", "koLedgeR": "ko-ledge-r.png", "koPlatform": "ko-platform.png", "koGate": "ko-gate.png",
+            "kbMountains": "kb-mountains.png", "kbFields": "kb-fields.png", "kbFront": "kb-front.png", "kbGround": "kb-ground.png", "kbLedgeL": "kb-ledge-l.png", "kbLedgeR": "kb-ledge-r.png", "kbPlatform": "kb-platform.png", "kbGate": "kb-gate.png"},
   "atlas": {"hero": ["hero-teal.png", "hero-teal-phaser.json"], "heroIdle": ["hero-idle.png", "hero-idle-phaser.json"], "boss": ["boss.png", "boss-phaser.json"],
             "goose": ["goose.png", "goose-phaser.json"], "gooseIdle": ["goose-idle.png", "goose-idle-phaser.json"], "duckling": ["duckling.png", "duckling-phaser.json"],
-            "rooster": ["rooster.png", "rooster-phaser.json"], "turkey": ["turkey.png", "turkey-phaser.json"],
+            "rooster": ["rooster.png", "rooster-phaser.json"], "seagull": ["seagull.png", "seagull-phaser.json"], "turtle": ["turtle.png", "turtle-phaser.json"], "octopusIdle": ["octopus-idle.png", "octopus-idle-phaser.json"], "turkey": ["turkey.png", "turkey-phaser.json"],
             "octopus": ["octopus.png", "octopus-phaser.json"], "crab": ["crab.png", "crab-phaser.json"],
             "gorilla": ["gorilla.png", "gorilla-phaser.json"], "monkey": ["monkey.png", "monkey-phaser.json"],
             "croc": ["croc.png", "croc-phaser.json"], "mudskipper": ["mudskipper.png", "mudskipper-phaser.json"],
@@ -64,8 +66,8 @@
             "straycat": ["straycat.png", "straycat-phaser.json"],
             "acorn": ["acorn.png", "acorn-phaser.json"], "bee": ["bee.png", "bee-phaser.json"],
             "buffalo": ["buffalo.png", "buffalo-phaser.json"], "buffaloIdle": ["buffalo-idle.png", "buffalo-idle-phaser.json"], "snake": ["snake.png", "snake-phaser.json"]},
-  "spritesheet": {"pad": ["pad.png", 192], "kpCoinSpin": ["kp-coin-spin.png", 192], "level1Card": ["level1-card-anim.png", 760, 272], "level2Card": ["level2-card-anim.png", 600, 392],
-                  "hudPanel": ["hud-panel-anim.png", 668, 296], "hudTimer": ["hud-timer-anim.png", 487, 194], "hudPill": ["hud-pill-anim.png", 394, 180], "hudGear": ["hud-gear-anim.png", 194, 188], "hudBoss": ["hud-boss-anim.png", 352, 162], "hudBossGoose": ["hud-boss-goose-anim.png", 352, 162], "hudPortrait": ["hud-portrait-anim.png", 256, 306],
+  "spritesheet": {"pad": ["pad.png", 192], "kpCoinSpin": ["kp-coin-spin.png", 192], "level1Card": ["level1-card-anim.png", 760, 272], "level2Card": ["level2-card-anim.png", 600, 392], "level3Card": ["level3-card-anim.png", 600, 389],
+                  "hudPanel": ["hud-panel-anim.png", 668, 296], "hudTimer": ["hud-timer-anim.png", 487, 194], "hudPill": ["hud-pill-anim.png", 394, 180], "hudGear": ["hud-gear-anim.png", 194, 188], "hudBoss": ["hud-boss-anim.png", 352, 162], "hudBossGoose": ["hud-boss-goose-anim.png", 352, 162], "hudBossOctopus": ["hud-boss-octopus-anim.png", 352, 162], "hudPortrait": ["hud-portrait-anim.png", 256, 306],
                   "clearSign": ["clear-sign-anim.png", 580, 167], "clearBar": ["clear-bar-anim.png", 579, 58], "clearBest": ["clear-best-anim.png", 142, 48], "clearNext": ["clear-next-anim.png", 260, 66], "clearAgain": ["clear-again-anim.png", 245, 66],
                   "overSign": ["over-sign-anim.png", 580, 170], "overPlank": ["over-plank-anim.png", 568, 56], "overGo": ["over-go-anim.png", 264, 67], "overRestart": ["over-restart-anim.png", 264, 67]}
 }
@@ -105,13 +107,11 @@ const LEVELS = {
        boss: { atlas: "buffalo", name: "Buffalo", face: [315, 160, 0.36], cell: [440, 320], feet: 304, scale: 0.65, body: [190, 170],
                hp: 3, dmg: 1, speed: 60, reach: 150, cooldown: 1400, wake: 420, strike: "attack_5", call: "moo" } },
   2: { place: "Kampung Orchard", type: "platform", data: LEVEL2, art: "ko", card: "level2Card",
-       boss: { atlas: "goose", name: "Goose", face: [278, 66, 0.55], cell: [440, 320], feet: 304, scale: 0.65, body: [120, 200],
+       boss: { atlas: "goose", name: "Goose", face: [290, 70, 0.45], cell: [440, 320], feet: 304, scale: 0.65, body: [120, 200],
                hp: 4, dmg: 1, speed: 75, reach: 140, cooldown: 1250, wake: 440, strike: "attack_6", call: "honk", plate: "hudBossGoose" } },
-  3: { place: "Beach", bg: "bg3",
-       boss: { atlas: "octopus", name: "Giant Octopus", cell: [320, 320], feet: 304, scale: 0.6, body: [210, 180],
-               hp: 5, dmg: 1, speed: 85, reach: 135, cooldown: 1200, wake: 480, strike: "attack_1", call: "gurgle" },
-       monster: { atlas: "crab", name: "crab", cell: [192, 192], feet: 180, scale: 0.5, body: [120, 90],
-                  count: 4, hp: 1, dmg: 1, speed: 160, jump: 340 } },
+  3: { place: "Kampung Beach", type: "platform", data: LEVEL3, art: "kb", card: "level3Card",
+       boss: { atlas: "octopus", name: "Giant Octopus", face: [200, 138, 0.31], cell: [440, 320], feet: 304, scale: 0.65, body: [180, 180],
+               hp: 5, dmg: 1, speed: 80, reach: 150, cooldown: 1200, wake: 460, strike: "attack_6", call: "gurgle", plate: "hudBossOctopus", lie: 32 } },
   4: { place: "Rainforest", bg: "bg4",
        boss: { atlas: "gorilla", name: "Gorilla", cell: [320, 320], feet: 304, scale: 0.6, body: [200, 190],
                hp: 6, dmg: 1, speed: 75, reach: 145, cooldown: 1200, wake: 480, strike: "attack_1", call: "beat" },
@@ -149,7 +149,7 @@ const LEVELS = {
                    count: 6, hp: 1, dmg: 1, speed: 210, jump: 450 } },
 };
 const LEVEL_COUNT = 10;
-const LEVEL_NAMES = ["Kampung Adventure", "Kampung Orchard", "Beach", "Rainforest", "Mangrove River", "Limestone Cave",
+const LEVEL_NAMES = ["Kampung Adventure", "Kampung Orchard", "Kampung Beach", "Rainforest", "Mangrove River", "Limestone Cave",
                      "Waterfall Mountain", "Plantation", "Night Market", "Old Town"];
 const builtLevels = Object.keys(LEVELS).map(Number).sort((a, b) => a - b);
 const nextLevel = n => builtLevels.find(m => m > n); // the next built level, or undefined after the last
@@ -1421,6 +1421,9 @@ class Game extends Phaser.Scene {
     Sfx.hit();
     if (b.hp <= 0) {
       this.bossMode = "dead"; b.body.setVelocityX(0); b.setFlipX(dx > 0).play(this.bk("faint"));
+      // lie: cell px the fallen pose drops (the octopus lies on a curled tip, its spread arms high over the sand): the
+      // body moves up in the frame, so the picture settles lower, over the first third of a second as it falls
+      if (this.BC.lie) this.tweens.addCounter({ to: this.BC.lie, duration: 300, onUpdate: tw => b.body.setOffset(b.body.offset.x, this.BC.feet - this.BC.body[1] - tw.getValue()) });
       this.banner.setText(`${this.BC.name} defeated!`);
       this.time.delayedCall(600, () => Sfx.thud()); // the body hits the ground as it faints
       this.time.delayedCall(1800, () => this.plat ? this.openGate() : this.checkClear());

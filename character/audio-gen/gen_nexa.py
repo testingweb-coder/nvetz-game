@@ -22,6 +22,8 @@ CLIPS = {
     "snake": ("a cartoon snake knocked out in a kids game: a sharp angry hiss that turns into a dizzy deflating hiss, cute and short", 2),
     "rooster": ("a cartoon rooster knocked out in a kids game: a loud startled squawk and cluck that turns into a dizzy little bawk, short", 2),
     "turkey": ("a cartoon turkey knocked out in a kids game: a quick angry gobble gobble that trails off into a dizzy wobble, short", 2),
+    "seagull": ("a cartoon seagull knocked out in a kids game: a sharp startled squawk that turns into a dizzy little cry, short", 2),
+    "turtle": ("a cartoon turtle bonked in a kids game: a quick hollow wooden shell bonk and a short cute squeaky oof, bright and playful, no growl, short", 2),
 }
 
 

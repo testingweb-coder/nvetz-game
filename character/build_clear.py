@@ -14,7 +14,7 @@ from scipy import ndimage
 
 from build_hud2 import key, light_loop, N
 
-SRC = "clear/kit-m.png"
+SRC = "clear/kit-m-nvetz.png"  # kit-m.png with the Nvetz bottle in place of the potion (build_clear_nvetz.py)
 K = 0.5          # sharp pieces at half the 2688 sheet: about 2x their size in the 440-high view
 ANIM_K = 0.5     # the light loop at half the sharp size
 

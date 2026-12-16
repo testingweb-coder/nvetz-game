@@ -1,5 +1,5 @@
 """Build the platform levels' monster and boss atlases from Agent Sprite Forge sets: level 1 (final/snake, bee,
-squirrel, buffalo .png + -phaser.json), level 2 (duckling, rooster, turkey, goose).
+squirrel, buffalo .png + -phaser.json), level 2 (duckling, rooster, turkey, goose), level 3 (crab, seagull, turtle, octopus).
 
 Every monster went through ASF's full flow, as Mochi did: master_still.py approve (mon/asf/<name>-m, from the Nano
 Banana 2.1 still mon/<name>-master.png), sprite_set.py plan, one Nexabot clip per action filmed from ASF's own job input
@@ -28,7 +28,7 @@ MON, FIN, ASF = ROOT / "mon", ROOT / "final", ROOT / "mon" / "asf"
 CELL, CH, FEET, COLS = 192, 192, 180, 8  # cell width, height, feet line; build() switches them to SIZE[name]
 # level 1's boss: game.html LEVELS[1].boss cell and feet. Wider than its old 320 px square: the lunge and the fallen
 # pose are longer than the standing buffalo
-SIZE = {"buffalo": (440, 320, 304), "goose": (440, 320, 304)}  # level 2's boss the same
+SIZE = {"buffalo": (440, 320, 304), "goose": (440, 320, 304), "octopus": (440, 320, 304)}  # levels 2 and 3's bosses the same
 
 # game action: (ASF set/action, how to cut, ms each). Cuts: ("loop", shortest, longest cycle) or
 # ("shot", frames) for a move that returns to the master pose, ("fall", frames) for a defeat
@@ -64,19 +64,35 @@ SRC = {
               "attack": ("goose-w/attack", ("shot", 12), 60),
               "hurt": ("goose-w/hurt", ("shot", 8), 70),
               "faint": ("goose-w/defeat", ("fall", 14), 90)},
+    # level 3 (the octopus keyed on green: it is pink-purple)
+    "crab": {"walk": ("crab-w/walk", ("loop", 12, 40), 1000 / 24),
+             "hurt": ("crab-w/hurt", ("shot", 7), 70),
+             "faint": ("crab-w/defeat", ("fall", 12), 80)},
+    "turtle": {"walk": ("turtle-w2/walk", ("loop", 16, 48), 1000 / 24),  # turtle-w2: refilmed, the legs melted into flippers
+               "hurt": ("turtle-w/hurt", ("shot", 7), 70),
+               "faint": ("turtle-w/defeat", ("fall", 12), 80)},
+    "seagull": {"fly": ("seagull-w/walk", ("loop", 8, 40), 1000 / 24),
+                "hurt": ("seagull-w/hurt", ("shot", 7), 70),
+                "faint": ("seagull-w/defeat", ("fall", 12), 80)},
+    "octopus": {"idle": ("octopus-w/idle", ("loop", 48, 107), 1000 / 24),
+                "walk": ("octopus-w/walk", ("loop", 20, 40), 1000 / 24),  # up to 60 frames would not fit the 4096 px atlas
+                "roar": ("octopus-w/cast", ("shot", 15), 80),
+                "attack": ("octopus-w/attack", ("shot", 12), 60),
+                "hurt": ("octopus-w/hurt", ("shot", 8), 70),
+                "faint": ("octopus-w/defeat", ("fall", 14), 90)},
 }
-OWN_IDLE = {"buffalo": ("idle",), "goose": ("idle",)}  # these in final/<name>-idle.png (atlas "<name>Idle" in game.html): no room in the main one
+OWN_IDLE = {"buffalo": ("idle",), "goose": ("idle",), "octopus": ("idle",)}  # these in final/<name>-idle.png (atlas "<name>Idle" in game.html): no room in the main one
 # the squirrel's hop poses (platformer.js sets them by name) from its jump: crouch, leap (highest), land
 HOP = {"squirrel": "squirrel-w/jump", "rooster": "rooster-w/jump"}
 # level 2 has no old atlas to match: the master pose's width in cell px (heights ~120, 150, 140, 270)
-WANT = {"duckling": 75, "rooster": 116, "turkey": 123, "goose": 193}
+WANT = {"duckling": 75, "rooster": 116, "turkey": 123, "goose": 193, "crab": 110, "turtle": 130, "seagull": 110, "octopus": 210}
 STEADY = {("buffalo", "walk")}  # the clip walks in place but sways back and forth: each frame shifted so its torso stays put
 # area grows for real here (wings spread), not a generator zoom: frames are not scaled back. (The defeats are zooms:
 # the goose's grew 2x, like the buffalo's, and drew it lying twice its size.)
 NOZOOM = {("goose", "roar")}
 # a shot cut by hand: (first, last) frame. rooster hurt: a second rooster runs in at 23-32; the squawk after is the hurt
-RANGE = {("rooster", "hurt"): (33, 50)}
-MID = {"bee": 0.6}  # flyers: the body's middle on this fraction of the cell, not the feet on FEET
+RANGE = {("rooster", "hurt"): (33, 50), ("crab", "hurt"): (27, 49)}  # crab hurt: frame 26 has an orange flame swoosh
+MID = {"bee": 0.6, "seagull": 0.6}  # flyers: the body's middle on this fraction of the cell, not the feet on FEET
 BAD_GATES = ("edge", "turn", "extra")  # not "background": a few off-key backdrop pixels, the keyed body is fine
 
 
@@ -106,7 +122,8 @@ class Take:
         # feet drift: the generator's camera moved, so each frame's feet go on the ground line, not frame 0's offset
         self.drift = qc["gates"].get("feet", {}).get("status") == "fail"
         self.n, self.cache, self.small, self.fxs = len(self.files), {}, {}, {}
-        self.white = s.startswith("goose")  # a white body: fx() would take the creature itself for a flash
+        self.white = s.startswith(("goose", "seagull", "octopus"))  # white or pink bodies: fx() would take the creature itself for a flash
+        self.green = s.startswith("octopus")  # keyed on green: its shadow on the ground came out a darker green the key left
 
     def bad_other(self, qc, f):
         return {f for g in BAD_GATES if g != "extra" and f in qc["gates"].get(g, {}).get("frames", []) and qc["gates"][g].get("status") == "fail"}
@@ -129,6 +146,9 @@ class Take:
         """Frame i with only the creature (largest blob, and what touches it) kept: specks and watermarks fall away."""
         if i not in self.cache:
             a = np.asarray(Image.open(self.files[i]).convert("RGBA")).copy()
+            if self.green:
+                c = a[..., :3].astype(int)
+                a[(c[..., 1] > c[..., 0] + 30) & (c[..., 1] > c[..., 2] + 30), 3] = 0
             lab, n = ndimage.label(a[..., 3] > 40)
             if n:
                 big = 1 + int(np.argmax(ndimage.sum(np.ones(lab.shape), lab, range(1, n + 1))))

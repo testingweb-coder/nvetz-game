@@ -78,7 +78,7 @@ def main():
     inline = f"<script>{phaser}</script>\n<script>window.HERO_SRC = {data};</script>"
     out = FIN / "game-standalone.html"
     html = html.replace(PHASER_TAG, inline).replace(SFX_TAG, f"<script>{sfx}</script>")
-    for js in ("level1.js", "level2.js", "platformer.js"):  # the platform level's data and code
+    for js in ("level1.js", "level2.js", "level3.js", "platformer.js"):  # the platform level's data and code
         tag, code = f'<script src="{js}"></script>', (FIN / js).read_text(encoding="utf-8")
         assert html.count(tag) == 1 and "</script" not in code.lower(), f"game.html no longer loads {js} the expected way"
         html = html.replace(tag, f"<script>{code}</script>")

@@ -25,6 +25,9 @@ const PLAT_ENEMY = {
   duckling: { kind: "walk", atlas: ["duckling"], scale: 0.5, body: [100, 100], hp: 1, speed: 85 },
   turkey: { kind: "walk", atlas: ["turkey"], scale: 0.62, body: [130, 120], hp: 2, speed: 115 },
   rooster: { kind: "hop", atlas: ["rooster"], scale: 0.6, body: [100, 120], hp: 2, speed: 230, jump: 480, wake: 420 },
+  crab: { kind: "walk", atlas: ["crab"], scale: 0.5, body: [120, 90], hp: 1, speed: 95 },
+  turtle: { kind: "walk", atlas: ["turtle"], scale: 0.62, body: [150, 100], hp: 3, speed: 55 },
+  seagull: { kind: "fly", atlas: ["seagull"], scale: 0.65, body: [110, 80], hp: 1, speed: 0 },
 };
 // terrain art (character/build_kampung.py): the grass surface's row in kp-ground / kp-ledge-*, their size, the ledge's
 // lip past the block edge, the tile's width; kp-platform's grass surface row and grass width. The surface rows sit ~10
@@ -34,7 +37,7 @@ const ART = 3;
 const KP = { TOP: 22, H: 128, LEDGE: 122, LIP: 12, TILE: 540, PLAT_TOP: 28, PLAT_W: 180, PLAT_X: 4 };
 // a level's terrain and scenery art (LEVELS[n].art): key prefix, grass surface row of its ground (KP.TOP for kp).
 // The sky, coin, mist, flags and sign are kp's in every level; ko-platform is drawn on kp-platform's frame.
-const PLAT_ART = { kp: { TOP: 22 }, ko: { TOP: 31 } }; // ko-ground's grass sits 26 art px lower than kp-ground's
+const PLAT_ART = { kp: { TOP: 22 }, ko: { TOP: 31 }, kb: { TOP: 41 } }; // ko-ground's grass sits 26 art px lower than kp-ground's, kb-ground's sand 57
 
 const PlatformMixin = {
   drawPlatWorld() {

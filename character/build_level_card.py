@@ -6,7 +6,7 @@ the loop from the sharp still. Those parts are found as pixels that stay within 
 limited to the plank band, the house and the pennant (and not leaf green). The sharp layer's outer edge is the
 still's own anti-aliased alpha: its mask is grown past the outline first, so the 1280 px mask never shows as steps.
 
-    python build_level_card.py [1|2]   (needs <dir>/frames: ffmpeg -i clip.mp4 -vf fps=12 frames/f%03d.png)
+    python build_level_card.py [1|2|3]   (needs <dir>/frames: ffmpeg -i clip.mp4 -vf fps=12 frames/f%03d.png)
 
 Level 2's card (level2-card/v2: still.png, ms-flare's 2K redraw of the first sign, its clip filmed from that)
 goes the same way with its own loop, crop and still-part boxes (CARDS).
@@ -30,6 +30,9 @@ CARDS = {
     # v2: ms-flare's 2K redraw of Nexabot's sign (that one was 768 px, upscaled it broke up on phones), filmed again
     2: dict(D="level2-card/v2", still="still.png", canvas="start.png", out="level2", loop=slice(2, 56),  # frame 2 matches 56: 4.5 s
             w=600, cols=6, crop=(120, 20, 1160, 700), parts=[(0, 460, 1280, 615), (490, 225, 790, 475), (560, 585, 720, 670)]),
+    # Higgsfield's Nano Banana 2 redrew level 2's sign for the beach (2K); start.png and still.png are it resized
+    3: dict(D="level3-card", still="still.png", canvas="start.png", out="level3", loop=slice(0, 57),  # frame 0 matches 57: 4.75 s
+            w=600, cols=6, crop=(110, 20, 1190, 720), parts=[(0, 455, 1280, 605), (490, 215, 795, 475), (560, 580, 720, 660)]),
 }
 
 

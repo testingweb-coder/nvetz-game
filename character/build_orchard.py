@@ -1,9 +1,10 @@
-"""Build level 2 "Kampung Orchard" art (final/ko-*.png) from orchard-gen/ (prompts in orchard-gen/gen.sh).
+"""Build the art of the levels after level 1: level 2 "Kampung Orchard" (final/ko-*.png from orchard-gen/) and level 3
+"Kampung Beach" (final/kb-*.png from beach-gen/); prompts in each folder's gen.sh.
 
 Same sizes and seamless joins as level 1 (build_kampung.py, whose helpers this reuses); the sky, coin, mist, flags
 and sign stay level 1's kp-* files.
 
-    python build_orchard.py            # layers terrain props
+    python build_orchard.py [ko|kb] [layers terrain props]   (default ko, every part)
 """
 import sys
 
@@ -13,7 +14,29 @@ from PIL import Image
 import build_kampung as bk
 from build_select import key_magenta_trim
 
-bk.GEN = bk.ROOT / "orchard-gen"
+# per level: its gen folder; each layer's (scale on top of level 1's height, the row its scenery stands on); the
+# generations that came back as two stacked copies: the fraction of the height where the bottom copy starts, clear of
+# the blurred seam between them (props: its top copy is used)
+ART = {"ko": dict(gen="orchard-gen", layers=(("mountains", 1.4, 1320), ("fields", 0.56, 1000), ("front", 1.0, 1320)),
+                  stacked={"props": 0.5}),
+       "kb": dict(gen="beach-gen", layers=(("mountains", 1.4, 1320), ("fields", 0.45, 1000), ("front", 1.0, 1320)),
+                  stacked={"mountains": 0.54, "front": 0.63})}
+P = "ko"
+
+
+def keyed(name):
+    """bk.keyed, the bottom copy when the generation came back as two copies stacked."""
+    a = bk.keyed(name)
+    if name not in ART[P]["stacked"]:
+        return a
+    a = a[round(a.shape[0] * ART[P]["stacked"][name]):].copy()
+    # the seam left magenta-tinted haze and a flat cut through the far hills: drop the haze, fade the cut in
+    rgb = a[..., :3].astype(int)
+    a[(rgb[..., 0] - rgb[..., 1] > 25) & (rgb[..., 2] - rgb[..., 1] > 25), 3] = 0
+    top = np.nonzero((a[..., 3] > 0).any(1))[0][0]
+    fade = np.clip((np.arange(a.shape[0]) - top) / 90, 0, 1)[:, None]
+    a[..., 3] = (a[..., 3] * fade).astype(np.uint8)
+    return a
 
 
 def mass_top(img):
@@ -25,11 +48,11 @@ def layers():
     """Each layer's scenery scaled (from the bottom up) to rise as high as level 1's same layer: the generations
     filled more of the picture, and their orchard hid the hills and their plants the ground."""
     H = bk.LAYER_H
-    # name, scale on top of level 1's height, the row its scenery stands on. The orchard's hut, baskets and tree feet
-    # are at the very bottom of its picture: it stands on the terrain's grass line (row 1000, world y ~333), not on
-    # the picture's bottom where the terrain hid them; its bottom grass row is drawn on down to the bottom.
-    for name, k, base in (("mountains", 1.4, H), ("fields", 0.56, 1000), ("front", 1.0, H)):
-        img = bk.to_height(bk.seamless(bk.keyed(name)), H)
+    # name, scale on top of level 1's height, the row its scenery stands on (ART). The orchard's hut, baskets and tree
+    # feet are at the very bottom of its picture: it stands on the terrain's grass line (row 1000, world y ~333), not
+    # on the picture's bottom where the terrain hid them; its bottom grass row is drawn on down to the bottom.
+    for name, k, base in ART[P]["layers"]:
+        img = bk.to_height(bk.seamless(keyed(name)), H)
         s = (H - mass_top(Image.open(bk.FIN / f"kp-{name}.png"))) / (H - mass_top(img)) * k
         small = img.resize((round(img.width * s), round(H * s)), Image.LANCZOS)
         out = Image.new("RGBA", (small.width, H))
@@ -44,12 +67,12 @@ def layers():
             a[base:, :, :3] = grass * shade
             a[base:, :, 3] = 255
             out = Image.fromarray(a.astype(np.uint8), "RGBA")
-        bk.save(out, f"ko-{name}.png")
+        bk.save(out, f"{P}-{name}.png")
 
 
 def terrain():
-    """build_kampung.terrain with ko- names."""
-    block = bk.trim(bk.keyed("terrain-wide"))
+    """build_kampung.terrain with this level's names."""
+    block = bk.trim(keyed("terrain-wide"))
     h, w = block.shape[:2]
     end = round(h * 0.95)
     to = lambda a: bk.to_height(a, bk.GROUND_H)  # noqa: E731
@@ -58,18 +81,18 @@ def terrain():
     left, right = block[:, :end].copy(), block[:, w - end:].copy()
     left[:, end - k:] = bk.join(left[:, end - k:], tile[:, -k:]).astype(np.uint8)
     right[:, :k] = bk.join(tile[:, :k], right[:, :k]).astype(np.uint8)
-    bk.save(to(left), "ko-ledge-l.png")
-    bk.save(to(right), "ko-ledge-r.png")
-    bk.save(to(tile), "ko-ground.png")
+    bk.save(to(left), f"{P}-ledge-l.png")
+    bk.save(to(right), f"{P}-ledge-r.png")
+    bk.save(to(tile), f"{P}-ground.png")
 
 
 def props():
-    """props.png came back as two copies of the pair stacked: the top one (gate left, platform right)."""
+    """The gate (left) and the platform (right); orchard's props.png came back as two copies of the pair stacked: the top one."""
     rgba = key_magenta_trim(bk.GEN / "props.png")
-    top = rgba[:rgba.shape[0] // 2]
+    top = rgba[:rgba.shape[0] // 2] if "props" in ART[P]["stacked"] else rgba
     gate, platform = [img for _, img in sorted(bk.pieces(top, 2), key=lambda q: q[0][0])]
-    bk.save(bk.fit(gate, 320 * bk.RES, 256 * bk.RES), "ko-gate.png")
-    bk.save(like_kp(platform), "ko-platform.png")
+    bk.save(bk.fit(gate, 320 * bk.RES, 256 * bk.RES), f"{P}-gate.png")
+    bk.save(like_kp(platform), f"{P}-platform.png")
 
 
 def full_row(a):
@@ -92,5 +115,9 @@ def like_kp(img):
 PARTS = {"layers": layers, "terrain": terrain, "props": props}
 
 if __name__ == "__main__":
-    for part in sys.argv[1:] or PARTS:
+    args = sys.argv[1:]
+    if args and args[0] in ART:
+        P = args.pop(0)
+    bk.GEN = bk.ROOT / ART[P]["gen"]
+    for part in args or PARTS:
         PARTS[part]()

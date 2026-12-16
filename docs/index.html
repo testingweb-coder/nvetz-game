@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1797388963">
-<link rel="apple-touch-icon" href="icon-180.png?v=1797388963">
+<link rel="manifest" href="manifest.webmanifest?v=1797404399">
+<link rel="apple-touch-icon" href="icon-180.png?v=1797404399">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -37,6 +37,7 @@
 <!-- platform levels: level data, then the platformer methods (copied onto the Game scene below) -->
 <script src="level1.js"></script>
 <script src="level2.js"></script>
+<script src="level3.js"></script>
 <script src="platformer.js"></script>
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
@@ -44,16 +45,17 @@
   "image": {"bg2": "world-2.webp", "bg3": "world-3.webp", "bg4": "world-4.webp", "bg5": "world-5.webp", "bg6": "world-6.webp", "bg7": "world-7.webp", "bg8": "world-8.webp", "bg9": "world-9.webp", "bg10": "world-10.webp", "logo": "logo.webp", "menuBg": "menu-bg.webp", "btnOn": "btn-on.webp", "btnOff": "btn-off.webp",
             "selectPanel": "select-panel.webp", "sel_capybara": "select-capybara.webp", "sel_cat": "select-cat.webp", "sel_bird": "select-bird.webp",
             "levelPanel": "level-panel.webp", "tileOpen": "level-tile-open.webp", "tileLocked": "level-tile-locked.webp", "tileOn": "level-tile-on.webp",
-            "hudPanelSharp": "hud-panel-sharp.webp", "hudTimerSharp": "hud-timer-sharp.webp", "hudPillSharp": "hud-pill-sharp.webp", "hudGearSharp": "hud-gear-sharp.webp", "hudBossSharp": "hud-boss-sharp.webp", "hudBossGooseSharp": "hud-boss-goose-sharp.webp", "hudPanelFront": "hud-panel-front.webp",
+            "hudPanelSharp": "hud-panel-sharp.webp", "hudTimerSharp": "hud-timer-sharp.webp", "hudPillSharp": "hud-pill-sharp.webp", "hudGearSharp": "hud-gear-sharp.webp", "hudBossSharp": "hud-boss-sharp.webp", "hudBossGooseSharp": "hud-boss-goose-sharp.webp", "hudBossOctopusSharp": "hud-boss-octopus-sharp.webp", "hudPanelFront": "hud-panel-front.webp",
             "clearSignSharp": "clear-sign-sharp.webp", "clearBarSharp": "clear-bar-sharp.webp", "clearBestSharp": "clear-best-sharp.webp", "clearNextSharp": "clear-next-sharp.webp", "clearAgainSharp": "clear-again-sharp.webp",
             "overSignSharp": "over-sign-sharp.webp", "overPlankSharp": "over-plank-sharp.webp", "overGoSharp": "over-go-sharp.webp", "overRestartSharp": "over-restart-sharp.webp",
             "kpSky": "kp-sky.webp", "kpMountains": "kp-mountains.webp", "kpFields": "kp-fields.webp", "kpFront": "kp-front.webp",
             "kpGround": "kp-ground.webp", "kpLedgeL": "kp-ledge-l.webp", "kpLedgeR": "kp-ledge-r.webp", "kpPlatform": "kp-platform.webp",
-            "kpCoin": "kp-coin.webp", "kpMist": "kp-mist.webp", "kpFlag": "kp-flag.webp", "kpGate": "kp-gate.webp", "kpSign": "kp-sign.webp", "level1CardSharp": "level1-card-sharp.webp", "level2CardSharp": "level2-card-sharp.webp",
-            "koMountains": "ko-mountains.webp", "koFields": "ko-fields.webp", "koFront": "ko-front.webp", "koGround": "ko-ground.webp", "koLedgeL": "ko-ledge-l.webp", "koLedgeR": "ko-ledge-r.webp", "koPlatform": "ko-platform.webp", "koGate": "ko-gate.webp"},
+            "kpCoin": "kp-coin.webp", "kpMist": "kp-mist.webp", "kpFlag": "kp-flag.webp", "kpGate": "kp-gate.webp", "kpSign": "kp-sign.webp", "level1CardSharp": "level1-card-sharp.webp", "level2CardSharp": "level2-card-sharp.webp", "level3CardSharp": "level3-card-sharp.webp",
+            "koMountains": "ko-mountains.webp", "koFields": "ko-fields.webp", "koFront": "ko-front.webp", "koGround": "ko-ground.webp", "koLedgeL": "ko-ledge-l.webp", "koLedgeR": "ko-ledge-r.webp", "koPlatform": "ko-platform.webp", "koGate": "ko-gate.webp",
+            "kbMountains": "kb-mountains.webp", "kbFields": "kb-fields.webp", "kbFront": "kb-front.webp", "kbGround": "kb-ground.webp", "kbLedgeL": "kb-ledge-l.webp", "kbLedgeR": "kb-ledge-r.webp", "kbPlatform": "kb-platform.webp", "kbGate": "kb-gate.webp"},
   "atlas": {"hero": ["hero-teal.webp", "hero-teal-phaser.json"], "heroIdle": ["hero-idle.webp", "hero-idle-phaser.json"], "boss": ["boss.webp", "boss-phaser.json"],
             "goose": ["goose.webp", "goose-phaser.json"], "gooseIdle": ["goose-idle.webp", "goose-idle-phaser.json"], "duckling": ["duckling.webp", "duckling-phaser.json"],
-            "rooster": ["rooster.webp", "rooster-phaser.json"], "turkey": ["turkey.webp", "turkey-phaser.json"],
+            "rooster": ["rooster.webp", "rooster-phaser.json"], "seagull": ["seagull.webp", "seagull-phaser.json"], "turtle": ["turtle.webp", "turtle-phaser.json"], "octopusIdle": ["octopus-idle.webp", "octopus-idle-phaser.json"], "turkey": ["turkey.webp", "turkey-phaser.json"],
             "octopus": ["octopus.webp", "octopus-phaser.json"], "crab": ["crab.webp", "crab-phaser.json"],
             "gorilla": ["gorilla.webp", "gorilla-phaser.json"], "monkey": ["monkey.webp", "monkey-phaser.json"],
             "croc": ["croc.webp", "croc-phaser.json"], "mudskipper": ["mudskipper.webp", "mudskipper-phaser.json"],
@@ -64,8 +66,8 @@
             "straycat": ["straycat.webp", "straycat-phaser.json"],
             "acorn": ["acorn.webp", "acorn-phaser.json"], "bee": ["bee.webp", "bee-phaser.json"],
             "buffalo": ["buffalo.webp", "buffalo-phaser.json"], "buffaloIdle": ["buffalo-idle.webp", "buffalo-idle-phaser.json"], "snake": ["snake.webp", "snake-phaser.json"]},
-  "spritesheet": {"pad": ["pad.webp", 192], "kpCoinSpin": ["kp-coin-spin.webp", 192], "level1Card": ["level1-card-anim.webp", 760, 272], "level2Card": ["level2-card-anim.webp", 600, 392],
-                  "hudPanel": ["hud-panel-anim.webp", 668, 296], "hudTimer": ["hud-timer-anim.webp", 487, 194], "hudPill": ["hud-pill-anim.webp", 394, 180], "hudGear": ["hud-gear-anim.webp", 194, 188], "hudBoss": ["hud-boss-anim.webp", 352, 162], "hudBossGoose": ["hud-boss-goose-anim.webp", 352, 162], "hudPortrait": ["hud-portrait-anim.webp", 256, 306],
+  "spritesheet": {"pad": ["pad.webp", 192], "kpCoinSpin": ["kp-coin-spin.webp", 192], "level1Card": ["level1-card-anim.webp", 760, 272], "level2Card": ["level2-card-anim.webp", 600, 392], "level3Card": ["level3-card-anim.webp", 600, 389],
+                  "hudPanel": ["hud-panel-anim.webp", 668, 296], "hudTimer": ["hud-timer-anim.webp", 487, 194], "hudPill": ["hud-pill-anim.webp", 394, 180], "hudGear": ["hud-gear-anim.webp", 194, 188], "hudBoss": ["hud-boss-anim.webp", 352, 162], "hudBossGoose": ["hud-boss-goose-anim.webp", 352, 162], "hudBossOctopus": ["hud-boss-octopus-anim.webp", 352, 162], "hudPortrait": ["hud-portrait-anim.webp", 256, 306],
                   "clearSign": ["clear-sign-anim.webp", 580, 167], "clearBar": ["clear-bar-anim.webp", 579, 58], "clearBest": ["clear-best-anim.webp", 142, 48], "clearNext": ["clear-next-anim.webp", 260, 66], "clearAgain": ["clear-again-anim.webp", 245, 66],
                   "overSign": ["over-sign-anim.webp", 580, 170], "overPlank": ["over-plank-anim.webp", 568, 56], "overGo": ["over-go-anim.webp", 264, 67], "overRestart": ["over-restart-anim.webp", 264, 67]}
 }
@@ -105,13 +107,11 @@ const LEVELS = {
        boss: { atlas: "buffalo", name: "Buffalo", face: [315, 160, 0.36], cell: [440, 320], feet: 304, scale: 0.65, body: [190, 170],
                hp: 3, dmg: 1, speed: 60, reach: 150, cooldown: 1400, wake: 420, strike: "attack_5", call: "moo" } },
   2: { place: "Kampung Orchard", type: "platform", data: LEVEL2, art: "ko", card: "level2Card",
-       boss: { atlas: "goose", name: "Goose", face: [278, 66, 0.55], cell: [440, 320], feet: 304, scale: 0.65, body: [120, 200],
+       boss: { atlas: "goose", name: "Goose", face: [290, 70, 0.45], cell: [440, 320], feet: 304, scale: 0.65, body: [120, 200],
                hp: 4, dmg: 1, speed: 75, reach: 140, cooldown: 1250, wake: 440, strike: "attack_6", call: "honk", plate: "hudBossGoose" } },
-  3: { place: "Beach", bg: "bg3",
-       boss: { atlas: "octopus", name: "Giant Octopus", cell: [320, 320], feet: 304, scale: 0.6, body: [210, 180],
-               hp: 5, dmg: 1, speed: 85, reach: 135, cooldown: 1200, wake: 480, strike: "attack_1", call: "gurgle" },
-       monster: { atlas: "crab", name: "crab", cell: [192, 192], feet: 180, scale: 0.5, body: [120, 90],
-                  count: 4, hp: 1, dmg: 1, speed: 160, jump: 340 } },
+  3: { place: "Kampung Beach", type: "platform", data: LEVEL3, art: "kb", card: "level3Card",
+       boss: { atlas: "octopus", name: "Giant Octopus", face: [200, 138, 0.31], cell: [440, 320], feet: 304, scale: 0.65, body: [180, 180],
+               hp: 5, dmg: 1, speed: 80, reach: 150, cooldown: 1200, wake: 460, strike: "attack_6", call: "gurgle", plate: "hudBossOctopus", lie: 32 } },
   4: { place: "Rainforest", bg: "bg4",
        boss: { atlas: "gorilla", name: "Gorilla", cell: [320, 320], feet: 304, scale: 0.6, body: [200, 190],
                hp: 6, dmg: 1, speed: 75, reach: 145, cooldown: 1200, wake: 480, strike: "attack_1", call: "beat" },
@@ -149,7 +149,7 @@ const LEVELS = {
                    count: 6, hp: 1, dmg: 1, speed: 210, jump: 450 } },
 };
 const LEVEL_COUNT = 10;
-const LEVEL_NAMES = ["Kampung Adventure", "Kampung Orchard", "Beach", "Rainforest", "Mangrove River", "Limestone Cave",
+const LEVEL_NAMES = ["Kampung Adventure", "Kampung Orchard", "Kampung Beach", "Rainforest", "Mangrove River", "Limestone Cave",
                      "Waterfall Mountain", "Plantation", "Night Market", "Old Town"];
 const builtLevels = Object.keys(LEVELS).map(Number).sort((a, b) => a - b);
 const nextLevel = n => builtLevels.find(m => m > n); // the next built level, or undefined after the last
@@ -343,7 +343,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1797388963"; // build stamp (build_web.py): cached until the next build
+    const v = "1797404399"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed
@@ -1421,6 +1421,9 @@ class Game extends Phaser.Scene {
     Sfx.hit();
     if (b.hp <= 0) {
       this.bossMode = "dead"; b.body.setVelocityX(0); b.setFlipX(dx > 0).play(this.bk("faint"));
+      // lie: cell px the fallen pose drops (the octopus lies on a curled tip, its spread arms high over the sand): the
+      // body moves up in the frame, so the picture settles lower, over the first third of a second as it falls
+      if (this.BC.lie) this.tweens.addCounter({ to: this.BC.lie, duration: 300, onUpdate: tw => b.body.setOffset(b.body.offset.x, this.BC.feet - this.BC.body[1] - tw.getValue()) });
       this.banner.setText(`${this.BC.name} defeated!`);
       this.time.delayedCall(600, () => Sfx.thud()); // the body hits the ground as it faints
       this.time.delayedCall(1800, () => this.plat ? this.openGate() : this.checkClear());

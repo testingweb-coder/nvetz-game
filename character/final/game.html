@@ -759,6 +759,7 @@ class Game extends Phaser.Scene {
     if (this.gear) this.drawGear();
     if (this.pauseCard) { this.pauseCard.destroy(); this.buildPause(); } // re-centre the open settings panel
     if (this.banner) this.banner.setX(this.viewW() / 2);
+    if (this.inRoom) this.fitRoom(); // the bonus room stays as wide as the window
     if (this.boss) this.drawHud();
     if (this.platHud) this.layoutPlatHud();
     if (this.pad) this.layoutPad();

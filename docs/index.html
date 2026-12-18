@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1797556349">
-<link rel="apple-touch-icon" href="icon-180.png?v=1797556349">
+<link rel="manifest" href="manifest.webmanifest?v=1797558251">
+<link rel="apple-touch-icon" href="icon-180.png?v=1797558251">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -390,7 +390,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1797556349"; // build stamp (build_web.py): cached until the next build
+    const v = "1797558251"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed
@@ -759,6 +759,7 @@ class Game extends Phaser.Scene {
     if (this.gear) this.drawGear();
     if (this.pauseCard) { this.pauseCard.destroy(); this.buildPause(); } // re-centre the open settings panel
     if (this.banner) this.banner.setX(this.viewW() / 2);
+    if (this.inRoom) this.fitRoom(); // the bonus room stays as wide as the window
     if (this.boss) this.drawHud();
     if (this.platHud) this.layoutPlatHud();
     if (this.pad) this.layoutPad();

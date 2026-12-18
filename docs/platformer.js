@@ -34,7 +34,7 @@ const PLAT = {
   SHELL_V: 470, SHELL_WAKE: 7000, SHELL_SAFE: 260,
   LEAF_V: 730, LEAF_TAP_V: 700, // a bouncy leaf's fling: jump held (G_HOLD, apex ~200 px), not held (G_FALL, ~110 px)
   FRUIT_WARN: 300, FRUIT_G: 1500, FRUIT_GAP: 2200, // a durian: shadow before it drops (ms), its fall, ms till the next
-  ROOM_W: 782,      // a bonus room: one 16:9 view wide (its picture's width at the view's height)
+  ROOM_MID: 2, ROOM_CUT: 0.7, // the bonus room: copies of its picture's left 70% (no ladder) before the whole picture
   STAR_COINS: 0.8, // the clear card's stars: one for the clear, one for every Nvetz Mist, one for this share of the coins
 };
 // enemies by level-data type; atlas: the first one loaded wins (the generated art, else a stand-in already in the game)
@@ -871,18 +871,39 @@ const PlatformMixin = {
     this.secretCoins = []; this.secretBlocks = []; this.inRoom = false; this.warping = false; this.stillSince = 0; this.hintAt = 0;
     const S = this.LV.secret;
     if (!S) return;
-    const rx = this.roomX = WORLD + 2000, W = PLAT.ROOM_W, f = x => rx + x * W / 782; // laid out on a 782-wide room
+    const rx = this.roomX = WORLD + 2000, f = x => rx + x;
     // a prop stands on the floor or a hill (the highest surface top under 160), never on a block row or a platform
     const prop = x => this.add.image(x, (this.surfaceTopAt(x, 160, true) ?? GROUND) + 6, S.prop).setOrigin(0.5, 1).setScale(1 / ART).setDepth(1);
     this.secretIn = prop(S.x); prop(S.exit);
-    const bg = this.add.image(rx, H, S.room).setOrigin(0, 1).setDepth(-9);
-    bg.setScale(Math.max(W / bg.width, H / bg.height));
-    solid(rx - 200, rx + W + 200, GROUND);
-    solid(f(250), f(350), 264); solid(f(430), f(530), 224);
-    this.secretCoins = [{ line: [f(60), f(200), 290, 4] }, { line: [f(265), f(335), 230, 3] }, { line: [f(445), f(515), 190, 3] },
-      { arc: [f(352), f(428), 226, 170, 3] }, { line: [f(560), f(640), 290, 3] }];
-    this.secretBlocks = [{ x: f(106), top: 138, item: "coins" }];
-    this.ladderX = rx + W * S.ladder; // the ladder in the room's picture, as a share of its width
+    // the room is ROOM_MID copies of its picture's left part (no ladder), every other one mirrored so the seams match,
+    // then the whole picture with the ladder at the far end
+    const tex = this.textures.get(S.room), src = tex.source[0], scale = H / src.height, cut = Math.round(src.width * PLAT.ROOM_CUT);
+    if (!tex.has("mid")) tex.add("mid", 0, 0, 0, cut, src.height);
+    const midW = cut * scale, fullW = src.width * scale, L = this.roomL = PLAT.ROOM_MID * midW + fullW;
+    this.roomBg = [];
+    for (let i = 0; i < PLAT.ROOM_MID; i++)
+      this.roomBg.push(this.add.image(rx + i * midW, H, S.room, "mid").setOrigin(0, 1).setScale(scale).setFlipX(i % 2 === 1).setDepth(-9));
+    this.roomBg.push(this.add.image(rx + L - fullW, H, S.room, "__BASE").setOrigin(0, 1).setScale(scale).setDepth(-9));
+    this.ladderX = rx + L - fullW + fullW * S.ladder; // the ladder in the picture, as a share of its width
+    solid(rx - 200, rx + L + 2000, GROUND); // past L too: a window wider than the room (fitRoom)
+    // laid out on Mochi's 48 px block grid: two floor rows, a step, a block row, a staircase, a pyramid by the ladder
+    solid(f(470), f(650), 264);
+    solid(f(1040), f(1140), 264); solid(f(1140), f(1240), 224); solid(f(1240), f(1340), 184);
+    this.secretCoins = [{ line: [f(160), f(400), 290, 6] }, { line: [f(160), f(400), 246, 6] },
+      { line: [f(488), f(632), 226, 4] },
+      { line: [f(744), f(936), 290, 5] },
+      { line: [f(1066), f(1114), 226, 2] }, { line: [f(1166), f(1214), 186, 2] }, { line: [f(1266), f(1314), 146, 2] },
+      { line: [f(1420), f(1660), 290, 6] }, { line: [f(1468), f(1612), 250, 4] }, { line: [f(1516), f(1564), 210, 2] }];
+    this.secretBlocks = [0, 1, 2, 3, 4].map(i => ({ x: f(720 + i * 48), top: 138, ...(i === 2 ? { item: "coins" } : { crate: true, ...(i % 2 ? { item: "coin" } : {}) }) }));
+  },
+
+  // the room is as long as its pictures, or the window if wider; called on entering and on a resize while inside
+  // (game.html fitCams)
+  fitRoom() {
+    const W = this.roomW = Math.max(this.roomL, Math.ceil(this.viewW()));
+    if (!this.inRoom) return;
+    this.cameras.main.setBounds(this.roomX, -PLAT.CAM_UP, W, H + PLAT.CAM_UP);
+    this.physics.world.setBounds(this.roomX, 0, W, H);
   },
 
   // true while it has taken over the frame (going in or out)
@@ -942,10 +963,10 @@ const PlatformMixin = {
   // the room: the camera and the world's side walls close round it, the level's scenery layers hide
   setRoom(on) {
     this.inRoom = on;
-    const c = this.cameras.main, rx = this.roomX, W = PLAT.ROOM_W;
-    c.setBounds(on ? rx : 0, -PLAT.CAM_UP, on ? W : WORLD, H + PLAT.CAM_UP);
+    const c = this.cameras.main;
     c.setBackgroundColor(on ? 0x140d08 : 0x3494e1);
-    this.physics.world.setBounds(on ? rx : 40, 0, on ? W : WORLD - 80, H);
+    if (on) this.fitRoom();
+    else { c.setBounds(0, -PLAT.CAM_UP, WORLD, H + PLAT.CAM_UP); this.physics.world.setBounds(40, 0, WORLD - 80, H); }
     if (this.boss) { // it would be pushed inside the room's walls: it waits, still
       if (on) { this.bossBody = this.boss.body.enable; this.boss.body.enable = false; } else this.boss.body.enable = this.bossBody ?? true;
     }

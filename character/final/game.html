@@ -38,13 +38,17 @@
 <script src="level1.js"></script>
 <script src="level2.js"></script>
 <script src="level3.js"></script>
+<script src="level4.js"></script>
 <script src="platformer.js"></script>
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
 {
-  "image": {"bg2": "world-2.jpeg", "bg3": "world-3.jpeg", "bg4": "world-4.jpeg", "bg5": "world-5.jpeg", "bg6": "world-6.jpeg", "bg7": "world-7.jpeg", "bg8": "world-8.jpeg", "bg9": "world-9.jpeg", "bg10": "world-10.jpeg", "logo": "logo.png", "menuBg": "menu-bg.jpg", "btnOn": "btn-on.png", "btnOff": "btn-off.png",
+  "image": {"bg2": "world-2.jpeg", "bg3": "world-3.jpeg", "bg4": "world-4.jpeg", "bg5": "world-5.jpeg", "bg6": "world-6.jpeg", "bg7": "world-7.jpeg", "bg8": "world-8.jpeg", "bg9": "world-9.jpeg", "bg10": "world-10.jpeg", "logo": "logo.png", "menuBg": "menu-plate.jpg", "titleFront": "title-front.png", "btnOn": "btn-on.png", "btnOff": "btn-off.png",
             "selectPanel": "select-panel.png", "sel_capybara": "select-capybara.png", "sel_cat": "select-cat.png", "sel_bird": "select-bird.png",
-            "levelPanel": "level-panel.png", "tileOpen": "level-tile-open.png", "tileLocked": "level-tile-locked.png", "tileOn": "level-tile-on.png",
+            "mapWorld": "map-world.jpg", "mapLabel": "map-label.png", "mapTitle": "map-title.png", "mapCheck": "map-check.png", "mapLock": "map-lock.png", "mapGlow": "map-glow.png",
+            "mapBack": "map-back.png", "mapClose": "map-close.png", "mapPlay": "map-play.png", "mapPanel": "map-panel.png",
+            "mapMochi1": "map-mochi-1.png", "mapMochi2": "map-mochi-2.png", "mapMochi3": "map-mochi-3.png", "mapMochi4": "map-mochi-4.png", "mapMochi5": "map-mochi-5.png",
+            "mapMochi6": "map-mochi-6.png", "mapMochi7": "map-mochi-7.png", "mapMochi8": "map-mochi-8.png", "mapMochi9": "map-mochi-9.png", "mapMochi10": "map-mochi-10.png",
             "hudPanelSharp": "hud-panel-sharp.png", "hudTimerSharp": "hud-timer-sharp.png", "hudPillSharp": "hud-pill-sharp.png", "hudGearSharp": "hud-gear-sharp.png", "hudBossSharp": "hud-boss-sharp.png", "hudBossGooseSharp": "hud-boss-goose-sharp.png", "hudBossOctopusSharp": "hud-boss-octopus-sharp.png", "hudPanelFront": "hud-panel-front.png",
             "clearSignSharp": "clear-sign-sharp.png", "clearBarSharp": "clear-bar-sharp.png", "clearBestSharp": "clear-best-sharp.png", "clearNextSharp": "clear-next-sharp.png", "clearAgainSharp": "clear-again-sharp.png",
             "overSignSharp": "over-sign-sharp.png", "overPlankSharp": "over-plank-sharp.png", "overGoSharp": "over-go-sharp.png", "overRestartSharp": "over-restart-sharp.png",
@@ -52,7 +56,10 @@
             "kpGround": "kp-ground.png", "kpLedgeL": "kp-ledge-l.png", "kpLedgeR": "kp-ledge-r.png", "kpPlatform": "kp-platform.png",
             "kpCoin": "kp-coin.png", "kpMist": "kp-mist.png", "kpFlag": "kp-flag.png", "kpGate": "kp-gate.png", "kpSign": "kp-sign.png", "level1CardSharp": "level1-card-sharp.png", "level2CardSharp": "level2-card-sharp.png", "level3CardSharp": "level3-card-sharp.png",
             "koMountains": "ko-mountains.png", "koFields": "ko-fields.png", "koFront": "ko-front.png", "koGround": "ko-ground.png", "koLedgeL": "ko-ledge-l.png", "koLedgeR": "ko-ledge-r.png", "koPlatform": "ko-platform.png", "koGate": "ko-gate.png",
-            "kbMountains": "kb-mountains.png", "kbFields": "kb-fields.png", "kbFront": "kb-front.png", "kbGround": "kb-ground.png", "kbLedgeL": "kb-ledge-l.png", "kbLedgeR": "kb-ledge-r.png", "kbPlatform": "kb-platform.png", "kbGate": "kb-gate.png"},
+            "kbMountains": "kb-mountains.png", "kbFields": "kb-fields.png", "kbFront": "kb-front.png", "kbGround": "kb-ground.png", "kbLedgeL": "kb-ledge-l.png", "kbLedgeR": "kb-ledge-r.png", "kbPlatform": "kb-platform.png", "kbGate": "kb-gate.png",
+            "krMountains": "kr-mountains.png", "krFields": "kr-fields.png", "krFront": "kr-front.png", "krGround": "kr-ground.png", "krLedgeL": "kr-ledge-l.png", "krLedgeR": "kr-ledge-r.png", "krPlatform": "kr-platform.png", "krGate": "kr-gate.png", "krLeaf": "kr-leaf.png",
+            "puBlock": "pu-block.png", "puBlockUsed": "pu-block-used.png", "puCrate": "pu-crate.png", "puKetupat": "pu-ketupat.png", "puFire": "pu-fire.png", "puWau": "pu-wau.png", "puFireball": "pu-fireball.png", "puShell": "pu-shell.png", "puShellPeek": "pu-shell-peek.png",
+            "puWell": "pu-well.png", "puJar": "pu-jar.png", "puRock": "pu-rock.png", "puStump": "pu-stump.png", "puOneUp": "pu-oneup.png", "puRoom1": "pu-room1.jpg", "puRoom2": "pu-room2.jpg", "puRoom3": "pu-room3.jpg", "puRoom4": "pu-room4.jpg", "puDurian": "pu-durian.png"},
   "atlas": {"hero": ["hero-teal.png", "hero-teal-phaser.json"], "heroIdle": ["hero-idle.png", "hero-idle-phaser.json"], "boss": ["boss.png", "boss-phaser.json"],
             "goose": ["goose.png", "goose-phaser.json"], "gooseIdle": ["goose-idle.png", "goose-idle-phaser.json"], "duckling": ["duckling.png", "duckling-phaser.json"],
             "rooster": ["rooster.png", "rooster-phaser.json"], "seagull": ["seagull.png", "seagull-phaser.json"], "turtle": ["turtle.png", "turtle-phaser.json"], "octopusIdle": ["octopus-idle.png", "octopus-idle-phaser.json"], "turkey": ["turkey.png", "turkey-phaser.json"],
@@ -67,7 +74,7 @@
             "acorn": ["acorn.png", "acorn-phaser.json"], "bee": ["bee.png", "bee-phaser.json"],
             "buffalo": ["buffalo.png", "buffalo-phaser.json"], "buffaloIdle": ["buffalo-idle.png", "buffalo-idle-phaser.json"], "snake": ["snake.png", "snake-phaser.json"]},
   "spritesheet": {"pad": ["pad.png", 192], "kpCoinSpin": ["kp-coin-spin.png", 192], "level1Card": ["level1-card-anim.png", 760, 272], "level2Card": ["level2-card-anim.png", 600, 392], "level3Card": ["level3-card-anim.png", 600, 389],
-                  "hudPanel": ["hud-panel-anim.png", 668, 296], "hudTimer": ["hud-timer-anim.png", 487, 194], "hudPill": ["hud-pill-anim.png", 394, 180], "hudGear": ["hud-gear-anim.png", 194, 188], "hudBoss": ["hud-boss-anim.png", 352, 162], "hudBossGoose": ["hud-boss-goose-anim.png", 352, 162], "hudBossOctopus": ["hud-boss-octopus-anim.png", 352, 162], "hudPortrait": ["hud-portrait-anim.png", 256, 306],
+                  "hudPanel": ["hud-panel-anim.png", 668, 296], "hudTimer": ["hud-timer-anim.png", 487, 194], "hudPill": ["hud-pill-anim.png", 394, 180], "hudGear": ["hud-gear-anim.png", 194, 188], "hudBoss": ["hud-boss-anim.png", 352, 162], "hudBossGoose": ["hud-boss-goose-anim.png", 352, 162], "hudBossOctopus": ["hud-boss-octopus-anim.png", 352, 162], "hudPortrait": ["hud-portrait-anim.png", 256, 306], "titleBird": ["title-bird.png", 318, 265], "titleCapybara": ["title-capybara.png", 295, 367], "titleMochi": ["title-mochi.png", 378, 434], "titleMochi2": ["title-mochi-2.png", 378, 434], "titleBulldog": ["title-bulldog.png", 339, 338],
                   "clearSign": ["clear-sign-anim.png", 580, 167], "clearBar": ["clear-bar-anim.png", 579, 58], "clearBest": ["clear-best-anim.png", 142, 48], "clearNext": ["clear-next-anim.png", 260, 66], "clearAgain": ["clear-again-anim.png", 245, 66],
                   "overSign": ["over-sign-anim.png", 580, 170], "overPlank": ["over-plank-anim.png", 568, 56], "overGo": ["over-go-anim.png", 264, 67], "overRestart": ["over-restart-anim.png", 264, 67]}
 }
@@ -83,7 +90,9 @@ const FEET_UP = 24 * HERO_RES; // feet line above the cell's bottom (the cell gr
 const HERO_SCALE = 0.6 / HERO_RES; // 256px cells at full size dwarf the bench and shop in the background
 const WALK = 120, RUN = 260, JUMP_V = 560, GRAVITY = 1500;
 const SLEEP_AFTER = 30000; // ms of no input before the cat curls up
-const CROUCH = 90;        // ms on jump_0 before take-off: long enough to see, short enough not to feel laggy
+// the boss levels' jump: full height as before (JUMP_V at plain GRAVITY: apex ~105 px, so jumping a bite takes the
+// same timing), now held for height like the platform levels' (PLAT, platformer.js, loaded first)
+const ARENA_JUMP_V = JUMP_V * Math.sqrt(PLAT.G_HOLD / GRAVITY);
 
 const HERO_HP = 5;
 const BOSS_LEASH = 700;   // hero this far while chased: the boss gives up, goes home and heals (more than half the 960 view, so off screen)
@@ -91,6 +100,11 @@ const HERO_REACH = 87;    // how far in front of the cat's centre a punch lands:
 const COMBO = ["attack", "attack2"]; // the cat's moves in turn: a punch, then a front kick
 const COMBO_GAP = 600;
 const ATTACK_BUFFER = 350; // ms a tap of X waits for Mochi to be free   // ms after a move ends in which the next press goes on to the next move
+// a move answers the press at once: its swish sounds on the press, its wind-up (to the strike frame) plays ATTACK_WINDUP
+// times faster (the punch lands ~110 ms after the press, the kick ~145, not 240 and 320), its follow-through
+// ATTACK_RECOVER times faster, and from ATTACK_CANCEL ms after the strike moving, a jump or the next press cuts it short
+const ATTACK_WINDUP = 2.2, ATTACK_RECOVER = 1.25, ATTACK_CANCEL = 90;
+const LIVES = 3, LIFE_COINS = 100; // platform levels: lives a run starts with; every LIFE_COINS coins gives one more
 const HERO_INVULN = 900;  // ms after a hit before the cat can be hit again
 const MONSTER_WAKE = 420; // a small monster this close to the cat (px between centres) starts hopping at it
 
@@ -112,11 +126,10 @@ const LEVELS = {
   3: { place: "Kampung Beach", type: "platform", data: LEVEL3, art: "kb", card: "level3Card",
        boss: { atlas: "octopus", name: "Giant Octopus", face: [200, 138, 0.31], cell: [440, 320], feet: 304, scale: 0.65, body: [180, 180],
                hp: 5, dmg: 1, speed: 80, reach: 150, cooldown: 1200, wake: 460, strike: "attack_6", call: "gurgle", plate: "hudBossOctopus", lie: 32 } },
-  4: { place: "Rainforest", bg: "bg4",
+  // shortcut: the Gorilla is a stand-in (its old arena art) until the Orangutan boss is made
+  4: { place: "Rainforest", type: "platform", data: LEVEL4, art: "kr",
        boss: { atlas: "gorilla", name: "Gorilla", cell: [320, 320], feet: 304, scale: 0.6, body: [200, 190],
-               hp: 6, dmg: 1, speed: 75, reach: 145, cooldown: 1200, wake: 480, strike: "attack_1", call: "beat" },
-       monster: { atlas: "monkey", name: "monkey", cell: [192, 192], feet: 180, scale: 0.7, body: [90, 110],
-                  count: 4, hp: 1, dmg: 1, speed: 180, jump: 420 } },
+               hp: 6, dmg: 1, speed: 75, reach: 145, cooldown: 1200, wake: 480, strike: "attack_1", call: "beat" } },
   5: { place: "Mangrove River", bg: "bg5",
        boss: { atlas: "croc", name: "Crocodile", cell: [320, 320], feet: 304, scale: 0.62, body: [220, 130],
                hp: 7, dmg: 1, speed: 70, reach: 160, cooldown: 1250, wake: 480, strike: "attack_1", call: "snap" },
@@ -149,8 +162,19 @@ const LEVELS = {
                    count: 6, hp: 1, dmg: 1, speed: 210, jump: 450 } },
 };
 const LEVEL_COUNT = 10;
+const TITLE_ANIM = {"titleBird": {x: 137.2, y: 109.0, n: [70]}, "titleCapybara": {x: -7.8, y: 566.6, n: [48]}, "titleMochi": {x: 350.9, y: 475.0, n: [90, 16]}, "titleBulldog": {x: 2012.4, y: 367.4, n: [96]}}; // title-screen idles (build_title_anim.py prints these)
 const LEVEL_NAMES = ["Kampung Adventure", "Kampung Orchard", "Kampung Beach", "Rainforest", "Mangrove River", "Limestone Cave",
                      "Waterfall Mountain", "Plantation", "Night Market", "Old Town"];
+// the world map (map-world.jpg): where Mochi stands at each level's stop, as fractions of the picture (her feet), and
+// her height there as a fraction of the map's. Each stands on the road beside its place: paddy fields, orchard village,
+// beach, giant tree, mangrove, cave, waterfall valley, oil palms, night market, heritage town. MAP_TOP: view px kept
+// clear above the markers for the title, back and close buttons
+const MAP_STOPS = [[0.161, 0.266], [0.391, 0.282], [0.771, 0.305], [0.81, 0.565], [0.498, 0.553], [0.166, 0.56],
+                   [0.161, 0.8], [0.3125, 0.792], [0.527, 0.8], [0.83, 0.86]];
+const MAP_MARK_H = 0.15;
+const MAP_TOP = 40;
+const MAP_MARK_MIN = 0.6; // the smallest the markers get (against their 16:9 size) on far-off window shapes
+const MAP_HALO = 60; // px of soft gold round the chosen marker (in its picture)
 const builtLevels = Object.keys(LEVELS).map(Number).sort((a, b) => a - b);
 const nextLevel = n => builtLevels.find(m => m > n); // the next built level, or undefined after the last
 // progress: the highest level cleared, kept in the browser (private windows may refuse storage: then nothing is kept)
@@ -160,9 +184,10 @@ const progress = {
   open(n) { return !!LEVELS[n] && (builtLevels.filter(m => m < n).pop() || 0) <= this.best; },
   // platform levels: most coins and hibiscus in one run
   stats(n) { try { return JSON.parse(localStorage.getItem("nvetz.l" + n)) || null; } catch { return null; } },
-  record(n, s) { // true when this run beat the kept one
+  record(n, s) { // true when this run beat the kept one (Nvetz Mist, then coins); stars and score keep their best apart
     const old = this.stats(n), better = !old || s.flowers > old.flowers || (s.flowers === old.flowers && s.coins > old.coins);
-    if (better) try { localStorage.setItem("nvetz.l" + n, JSON.stringify(s)); } catch {}
+    const kept = { ...(better ? s : old), stars: Math.max(s.stars || 0, old?.stars || 0), score: Math.max(s.score || 0, old?.score || 0) };
+    try { localStorage.setItem("nvetz.l" + n, JSON.stringify(kept)); } catch {}
     return better && !!old;
   },
 };
@@ -172,6 +197,8 @@ const HUD_K = 0.8; // the whole top HUD at this size
 const HUD_S = 0.8 * HUD_K; // the Mochi panel is laid out at full size below, then drawn at this scale from the top-left corner
 const HUD_DX = 8.4, HUD_DY = 7.7; // screen px the panel is nudged in by, so the stars on its top-left stay on screen
 const PORTRAIT_X = 57.3 + HUD_DX / HUD_S, PORTRAIT_Y = 50 + HUD_DY / HUD_S, PAW_X = 134.6 + HUD_DX / HUD_S, PAW_Y = 65.8 + HUD_DY / HUD_S, PAW_GAP = 27.9;
+const POWER_X = 250, POWER_Y = 122; // the power-up's icon (platform levels), under the mana bar's end, in the panel's px
+const LIVES_X = 262, LIVES_Y = 43; // the lives count (platform levels): right edge on the name plate, in the panel's px
 const PANEL_X = -8.25 * HUD_K + HUD_DX, PANEL_Y = -14.5 * HUD_K + HUD_DY, PANEL_S = 0.373 * HUD_K;
 const GEAR_X = 28 * HUD_K, GEAR_Y = 36 * HUD_K + 8, GEAR_R = 19 * HUD_K; // the ⚙ settings button: centre (in from the right edge) and radius
 const GEAR_S = 0.28 * HUD_K, ROW_S = 0.36 * HUD_K; // hudGear piece scale (its centre is 98,98); timer and counter pills along the top
@@ -255,6 +282,25 @@ const Sfx = {
   coin() { this.tone(988, 988, 0.06, "square", 0.08); this.tone(1319, 1319, 0.14, "square", 0.08, 0.06); },
   flower() { [72, 76, 79, 84, 88].forEach((n, i) => this.tone(mtof(n), mtof(n), 0.12, "triangle", 0.2, i * 0.06)); },
   checkpoint() { [67, 72, 79].forEach((n, i) => this.tone(mtof(n), mtof(n), 0.18, "square", 0.08, i * 0.09)); },
+  life() { [76, 79, 88, 84, 86, 91].forEach((n, i) => this.tone(mtof(n), mtof(n), 0.1, "square", 0.09, i * 0.08)); }, // an extra life
+  star(i) { const n = 79 + 5 * i; this.tone(mtof(n), mtof(n + 12), 0.22, "triangle", 0.18); }, // the clear card's stars, each higher
+  tick() { this.tone(1760, 1760, 0.025, "square", 0.03); }, // the time bonus counting into the score
+  // hit-blocks and power-ups (platformer.js)
+  bump() { this.tone(220, 330, 0.07, "square", 0.1); this.noise(0.05, 0.2, 1200); },
+  knock() { this.tone(150, 100, 0.07, "square", 0.08); }, // a used block
+  crack() { this.noise(0.18, 0.4, 1800, "bandpass", 0, 500); this.tone(300, 120, 0.1, "triangle", 0.15); },
+  sprout() { [60, 64, 67, 72].forEach((n, i) => this.tone(mtof(n), mtof(n + 2), 0.08, "triangle", 0.12, i * 0.05)); },
+  power() { [72, 79, 84, 88, 91].forEach((n, i) => this.tone(mtof(n), mtof(n), 0.1, "square", 0.09, i * 0.05)); },
+  powerDown() { [79, 74, 67, 62].forEach((n, i) => this.tone(mtof(n), mtof(n), 0.09, "square", 0.08, i * 0.07)); },
+  fire() { this.noise(0.15, 0.25, 900, "bandpass", 0, 2800); this.tone(500, 900, 0.08, "sawtooth", 0.05); },
+  fizzle() { this.noise(0.08, 0.15, 3000, "highpass"); },
+  wind() { this.noise(0.35, 0.12, 600, "bandpass", 0, 1400); },
+  kick() { this.tone(180, 90, 0.09, "square", 0.14); this.noise(0.07, 0.3, 700); }, // a shell kicked away
+  clack() { this.tone(420, 300, 0.05, "square", 0.07); }, // a rolling shell off a wall
+  warpDown() { [72, 67, 64, 60, 55].forEach((n, i) => this.tone(mtof(n), mtof(n - 1), 0.08, "square", 0.08, i * 0.06)); }, // into a secret
+  smash() { this.noise(0.2, 0.35, 500); this.tone(140, 60, 0.15, "triangle", 0.2); }, // a durian hits the ground
+  boing() { this.tone(200, 700, 0.18, "sine", 0.18); this.tone(300, 900, 0.12, "triangle", 0.08, 0.03); }, // a bouncy leaf
+  warpUp() { [55, 60, 64, 67, 72].forEach((n, i) => this.tone(mtof(n), mtof(n + 1), 0.08, "square", 0.08, i * 0.06)); },
   pop() { this.tone(600, 200, 0.12, "square", 0.12); this.noise(0.08, 0.2, 2000); },
   hit()  { this.noise(0.09, 0.5, 2200); this.tone(200, 55, 0.14, "triangle", 0.5); },
   bite() { this.noise(0.05, 0.4, 3000, "highpass"); this.tone(320, 110, 0.09, "square", 0.18, 0.02); this.noise(0.06, 0.35, 900, "lowpass", 0.05); },
@@ -336,6 +382,7 @@ class Game extends Phaser.Scene {
   init(data) {
     this.started = !!data.skipTitle; this.won = false; this.paused = false; this.clearBtns = null; this.overBtns = null; this.overShown = null;
     this.levelN = LEVELS[data.level] ? data.level : 1;
+    this.lives = data.lives ?? LIVES;
     this.L = LEVELS[this.levelN]; this.BC = this.L.boss;
     this.plat = this.L.type === "platform"; this.over = false;
     this.platHud = null; // the scene object is reused on restart: a boss level must not lay out level 1's destroyed HUD
@@ -398,6 +445,9 @@ class Game extends Phaser.Scene {
 
     this.cameras.main.setBounds(0, 0, WORLD, H).startFollow(this.hero, true, 0.12, 0.12).setRoundPixels(true);
     this.uiCam = this.cameras.add(0, 0, 1, 1).setOrigin(0, 0); // HUD and overlays: scroll-fixed, drawn by this camera only
+    // moveHero / landHero / stomp's state (platformer.js), for both kinds of level
+    Object.assign(this, { lastGround: 0, jumpBuffer: 0, jumping: false, jumpCut: false, holdDir: 0, holdSince: 0, wasGround: true,
+      airVy: 0, landUntil: 0, dropAt: 0, skidding: false, wasSkidding: false, skidDust: 0, stompChain: 0, stompSafe: 0 });
     this.createHud();
     if (this.plat) this.createPlat();
     else { this.createBoss(floor); this.createMonsters(floor); }
@@ -418,7 +468,17 @@ class Game extends Phaser.Scene {
     });
     // each move lands on the frame the atlas names as its strike (the fist first at full reach)
     const moves = this.textures.get("hero").customData.meta.animations;
-    this.hero.on("animationupdate", (a, f) => { if (COMBO.includes(a.key) && f.textureFrame === moves[a.key].strike) this.heroStrike(); });
+    this.hero.on("animationupdate", (a, f) => {
+      if (!COMBO.includes(a.key) || f.textureFrame !== moves[a.key].strike) return;
+      this.heroStrike();
+      this.hero.anims.timeScale = ATTACK_RECOVER; this.attackCancelAt = this.time.now + ATTACK_CANCEL;
+    });
+    // every animation but the walk and run (paced by the ground speed) starts at its own speed; a move then sets its own
+    this.hero.on("animationstart", a => { if (a.key !== "walk" && a.key !== "run") this.hero.anims.timeScale = 1; });
+    // footsteps sound on the frames a foot meets the ground (widest stride in the walk; touchdown after the run's
+    // flight), so they keep time with the legs at any speed. Walk and run only play on the ground (updatePlat)
+    const FOOTFALL = ["walk_4", "walk_19", "run_8", "run_19"];
+    if (this.plat) this.hero.on("animationupdate", (a, f) => { if (FOOTFALL.includes(f.textureFrame)) Sfx.step(); });
     this.input.keyboard.on("keydown", () => { this.lastInput = this.time.now; });
     // X/J are kept by the time they went down: JustDown loses a tap released before the next frame reads it,
     // and a tap made in the last moments of a punch must still throw the next one
@@ -427,7 +487,10 @@ class Game extends Phaser.Scene {
     // menus, the select screen and the win card answer taps and clicks; phones also get on-screen buttons in play
     this.input.addPointer(2); // three fingers at once: walk, run and jump/claw together
     this.input.on("pointerdown", p => { this.onTap(p); this.padPress(p); });
-    this.input.on("pointermove", p => { if (p.isDown) this.padPress(p); }); // a thumb sliding from ◀ to ▶
+    this.input.on("pointermove", p => {
+      if (p.isDown) this.padPress(p); // a thumb sliding from ◀ to ▶
+      if (!this.started && this.titleView === "levels" && this.mapStops) this.mapPointer(p);
+    });
     this.input.on("pointerup", p => this.padRelease(p));
     this.input.on("pointerupoutside", p => this.padRelease(p));
     if (this.touch) this.buildPad();
@@ -470,12 +533,16 @@ class Game extends Phaser.Scene {
       return;
     }
     if (this.titleView === "controls") return this.tapKey("ESC");
-    if (this.titleView === "levels") {
-      if (near(this.levelsBack, 60, 16)) return this.tapKey("ESC");
-      const t = this.levelTiles.find(t => near(t, 38, 38));
-      if (!t) return;
-      if (t.n !== this.levelPick) { this.levelPick = t.n; this.paintLevels(); }
-      return this.tapKey("ENTER");
+    if (this.titleView === "levels") { // the map: a stop chooses it (again: plays it), PLAY, back, close
+      if (near(this.mapBack, 20)) return this.tapKey("ESC");
+      if (near(this.mapClose, 20)) return this.leaveSelect();
+      if (near(this.mapPlay, this.mapPlay.rx, this.mapPlay.ry)) return this.tapKey("ENTER");
+      const m = this.mapStopAt(x, y);
+      if (!m) return;
+      this.mapBounce(m);
+      if (m.n === this.levelPick) return this.tapKey("ENTER");
+      this.levelPick = m.n; this.paintLevels(); Sfx.tone(660, 660, 0.05, "square", 0.05);
+      return;
     }
     if (this.titleView === "menu") {
       const i = this.menuBtns.findIndex(b => near(b, 125, 22));
@@ -491,7 +558,7 @@ class Game extends Phaser.Scene {
   }
 
   // phones: round buttons over the road, fixed to the screen, shown only in play.
-  // hold: pressed while the finger stays on it (walk, run); otherwise one tap per touch (jump, claw)
+  // hold: pressed while the finger stays on it (walk, run, jump: held for height); otherwise one tap per touch (claw)
   buildPad() {
     // platform levels: a joystick (push far to run) and a held jump, so a short tap gives a short hop
     this.pad = this.plat ? [
@@ -502,7 +569,7 @@ class Game extends Phaser.Scene {
       { key: "LEFT", dx: 62, dy: 58, r: 36, icon: "left", hold: true },
       { key: "RIGHT", dx: 150, dy: 58, r: 36, icon: "right", hold: true },
       { key: "SHIFT", dx: -250, dy: 48, r: 28, icon: "run", label: "RUN", hold: true },
-      { key: "SPACE", dx: -158, dy: 58, r: 36, icon: "jump", label: "JUMP" },
+      { key: "SPACE", dx: -158, dy: 58, r: 36, icon: "jump", label: "JUMP", hold: true }, // held: a higher jump
       { key: "X", dx: -64, dy: 74, r: 44, icon: "claw", label: "CLAW" },
     ];
     this.padTouch = new Map(); // pointer id -> the button under that finger
@@ -715,9 +782,19 @@ class Game extends Phaser.Scene {
     const bg = this.add.image(cx, H / 2, "menuBg"); // title art (title2/bg.png)
     bg.setScale(Math.max(VW / bg.width, H / bg.height)); // cover: fill the view, crop the overflow
     bg.setTint(0xb4b4b4); // a little darker so the logo and buttons stand out
+    c.add(bg);
+    // the four characters breathe, flap and growl: one looping idle sheet each, laid where it stood in the art
+    // (build_title_anim.py: x, y = a cell's top-left in art pixels, n = frames per sheet; a sheet pixel is 2 art pixels)
+    const art = (x, y) => [bg.x + (x - bg.width / 2) * bg.scaleX, bg.y + (y - bg.height / 2) * bg.scaleY];
+    for (const [key, p] of Object.entries(TITLE_ANIM)) {
+      // p.n: frames per sheet; a long loop runs on from <key> into <key>2, ... (one sheet stays within 4096 px)
+      if (!this.anims.exists(key)) this.anims.create({ key, frames: p.n.flatMap((n, j) => this.anims.generateFrameNumbers(j ? key + (j + 1) : key, { end: n - 1 })), frameRate: 24, repeat: -1 });
+      c.add(this.add.sprite(...art(p.x, p.y), key).setOrigin(0).setScale(bg.scaleX * 2).setTint(0xb4b4b4).play(key));
+    }
+    c.add(this.add.image(...art(0, 1140), "titleFront").setOrigin(0).setScale(bg.scaleX).setTint(0xb4b4b4)); // the hibiscus in front of the capybara
     const g = this.add.graphics();
     g.fillGradientStyle(0x061018, 0x061018, 0x061018, 0x061018, 0, 0, 0.55, 0.55).fillRect(0, H - 60, VW, 60); // footer tags stay readable
-    c.add([bg, g]);
+    c.add(g);
     // soft white glow behind the unaltered logo: a blurred white silhouette made once. A preFX glow snaps to whole
     // pixels while it moves, which made the floating logo stutter.
     if (!this.textures.exists("logoGlow")) {
@@ -788,67 +865,152 @@ class Game extends Phaser.Scene {
     this.paintSelect(false);
   }
 
-  // level select: ten tiles over the dimmed world, two rows of five. Built and opened levels can be played; the
-  // others show a padlock ("Coming soon" for levels not made yet)
+  // level select: the world map (map-world.jpg, build_map.py), one winding road from level 1 to 10 across the ten
+  // places, with Mochi standing at each stop (map-mochi-N.png, a different pose per level) above a white "Lv.N" label.
+  // The map always covers the whole view (no bars, no fill). It slides so every stop sits clear of the title, buttons
+  // and panel; on window shapes far from 16:9 the markers shrink a little instead. Built levels that are open can be
+  // played. Cleared ones get a green check; locked ones are grey with a padlock.
   buildLevels() {
-    const VW = this.viewW(), cx = VW / 2;
+    const VW = this.viewW();
     const c = this.titleCard = this.add.container(0, 0).setScrollFactor(0).setDepth(30);
     this.titleTweens = [];
-    const g = this.add.graphics().fillStyle(0x061018, 0.55).fillRect(0, 0, VW, H);
-    // the gold-framed panel (build_levels.py), at its own shape: its top crystal reaches 10% down, the title sits below
-    const panel = this.add.image(cx, 0, "levelPanel"), pw = 520, ph = pw * panel.height / panel.width, py = H / 2 - ph / 2 - 6;
-    panel.setScale(pw / panel.width).setY(py + ph / 2);
-    const title = this.add.text(cx, py + ph * 0.155, "SELECT LEVEL", { font: "bold 26px Georgia", stroke: "#3b2208", strokeThickness: 4 }).setOrigin(0.5);
-    const gold = title.context.createLinearGradient(0, 0, 0, title.height);
-    gold.addColorStop(0, "#fff3c4"); gold.addColorStop(0.5, "#f4c25a"); gold.addColorStop(1, "#c07a22");
-    title.setFill(gold);
-    this.levelG = this.add.graphics();
-    this.levelTiles = [];
-    const tiles = [], nums = [];
-    for (let n = 1; n <= LEVEL_COUNT; n++) {
-      const x = cx + ((n - 1) % 5 - 2) * 92, y = py + ph * 0.36 + Math.floor((n - 1) / 5) * 92;
-      const tile = this.add.image(x, y, "tileLocked").setScale(68 / 204); // the stone is 204 px wide in the pictures
-      const num = this.add.text(x, y - 9, String(n), { font: "bold 26px Georgia", color: "#ffffff", stroke: "#06242a", strokeThickness: 3 }).setOrigin(0.5);
-      tiles.push(tile); nums.push(num);
-      this.levelTiles.push({ n, x, y, num, tile });
-    }
-    c.add([g, panel, title, ...tiles, this.levelG, ...nums]);
-    this.levelInfo = this.add.text(cx, py + ph * 0.86, "", { font: "bold 15px Georgia", color: "#ffe066", stroke: "#06242a", strokeThickness: 3 }).setOrigin(0.5);
-    const foot = { font: "bold 11px Georgia", color: "#ffffff" }, f = this.add.graphics();
-    const back = this.add.text(70, H - 22, this.touch ? "◀ BACK" : "Esc  back", foot).setOrigin(0.5);
-    this.levelsBack = { x: back.x, y: back.y };
-    const hint = this.add.text(VW - 28, H - 22, this.touch ? "Tap a level to play" : "Arrows  choose    |    Enter  play", foot).setOrigin(1, 0.5);
-    this.plate(f, back.x, back.y, back.width + 30, 22, 0x0b3338, 0.9, 1.5);
-    this.plate(f, hint.x - hint.width / 2, hint.y, hint.width + 30, 22, 0x0b3338, 0.9, 1.5);
-    c.add([this.levelInfo, f, back, hint]);
+    const src = this.textures.get("mapWorld").getSourceImage(), iw = src.width, ih = src.height;
+    // the bottom panel (laid out below): no label may sit under it
+    const ui = Math.min(1, VW / 640); // narrow windows: the corner pieces shrink a little
+    const pw = Math.min(VW - 24, 420), ph = pw * 162 / 1500, py = H - 8 - ph / 2, panelL = VW / 2 - pw / 2, panelR = VW / 2 + pw / 2;
+    const s = Math.max(VW / iw, H / ih), mw = iw * s, mh = ih * s;
+    // every stop in view at marker size mk: its head below the title bar, its label clear of the panel and the edges
+    const fits = (mx, my, mk) => MAP_STOPS.every(([nx, ny]) => {
+      const x = mx + nx * mw, y = my + ny * mh, k = mh / H * mk, lw = 34 * k, bottom = y + 22 * k;
+      const underPanel = x + lw > panelL && x - lw < panelR, head = 0.3 * MAP_MARK_H * mh * mk; // half her head and ears
+      const underTop = Math.abs(x - VW / 2) < 75 * ui + head || x - head < 46 || x + head > VW - 46; // the title pill, back, close
+      return y - MAP_MARK_H * mh * mk >= (underTop ? MAP_TOP : 2) && x - lw >= 4 && x + lw <= VW - 4 && bottom <= (underPanel ? py - ph / 2 - 2 : H - 3);
+    });
+    // the picture's possible offsets (it may only slide as far as it still covers), centred ones first
+    const offsets = (view, size) => {
+      const lo = view - size, out = [];
+      for (let o = lo / 2, d = 0; d <= -lo / 2 + 1; d += 2) out.push(Math.min(0, o + d), Math.max(lo, o - d));
+      return out;
+    };
+    const ox = offsets(VW, mw), oy = offsets(H, mh);
+    let mx = ox[0], my = oy[0], mk = MAP_MARK_MIN;
+    find: for (let t = 1; t >= MAP_MARK_MIN; t -= 0.05)
+      for (const y of oy) for (const x of ox) if (fits(x, y, t)) { mx = x; my = y; mk = t; break find; }
+    c.add(this.add.image(mx, my, "mapWorld").setOrigin(0).setScale(s));
+    const k = mh / H * mk; // markers and labels grow and shrink with the map, times their fitting factor
+    this.mapK = k;
+    this.mapStops = MAP_STOPS.map(([nx, ny], i) => {
+      const n = i + 1, x = mx + nx * mw, y = my + ny * mh, open = progress.open(n);
+      const key = open ? "mapMochi" + n : this.mapTexture("mapMochi" + n, "grey");
+      const halo = this.add.image(x, y, this.mapTexture("mapMochi" + n, "glow")).setAlpha(0);
+      halo.setOrigin(0.5, 1 - MAP_HALO / halo.height); // its feet on hers
+      const shadow = this.add.image(x, y, "mapGlow").setScale(70 * k / 320).setTint(0x223322).setAlpha(0.35);
+      const img = this.add.image(x, y, key).setOrigin(0.5, 1);
+      const base = MAP_MARK_H * mh * mk / img.height;
+      img.setScale(base); halo.setScale(base);
+      if (!open) img.setAlpha(0.92);
+      const done = n <= progress.best && !!LEVELS[n], icon = done ? "mapCheck" : open ? null : "mapLock";
+      const ly = y + 9 * k, lw = (icon ? 64 : 50) * k;
+      const label = this.add.image(x, ly, "mapLabel").setScale(lw / 240 * 1.06, 25 * k / 84);
+      const text = this.add.text(x + (icon ? 8 * k : 0), ly - 1 * k, "Lv." + n,
+        { fontFamily: "Trebuchet MS, Tahoma, sans-serif", fontStyle: "bold", fontSize: Math.round(13 * k) + "px", color: open ? "#24343a" : "#7b8588" }).setOrigin(0.5);
+      const parts = [shadow, halo, img, label, text];
+      if (icon) parts.push(this.add.image(x - lw / 2 + 11 * k, ly - 1 * k, icon).setScale(19 * k / 72));
+      c.add(parts);
+      return { n, x, y, ly, img, halo, base, open, w: img.displayWidth, h: img.displayHeight, lw: lw / 2 + 4 * k };
+    });
+    // the pool of warm light under the chosen stop, below the markers
+    this.mapGlow = this.add.image(0, 0, "mapGlow").setScale(150 * k / 320).setBlendMode(Phaser.BlendModes.ADD);
+    c.addAt(this.mapGlow, c.list.indexOf(this.mapStops[0].img) - 2);
+    this.titleTweens.push(this.tweens.add({ targets: this.mapGlow, alpha: { from: 0.55, to: 1 }, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
+    // the UI over the map, kept to the corners and the bottom edge: title, back, close, the chosen level and PLAY
+    // (ui: narrow windows shrink the corner pieces a little, set above)
+    const tt = this.add.image(VW / 2, 22, "mapTitle").setScale(0.25 * ui);
+    const tx = this.add.text(VW / 2, 21, "SELECT LEVEL", { font: `bold ${Math.round(14 * ui)}px Georgia`, color: "#24343a" }).setOrigin(0.5);
+    this.mapBack = { x: 26, y: 24, r: 18 }; this.mapClose = { x: VW - 26, y: 24, r: 18 };
+    const back = this.add.image(this.mapBack.x, this.mapBack.y, "mapBack").setScale(40 / 120);
+    const close = this.add.image(this.mapClose.x, this.mapClose.y, "mapClose").setScale(40 / 120);
+    const panel = this.add.image(VW / 2, py, "mapPanel").setScale(pw / 1500);
+    const pk = pw / 420, left = panelL + 16 * pk;
+    this.mapTitleText = this.add.text(left, py - 9 * pk, "", { font: `bold ${Math.round(15 * pk)}px Georgia`, color: "#24343a" }).setOrigin(0, 0.5);
+    this.levelInfo = this.add.text(left, py + 10 * pk, "", { fontFamily: "Trebuchet MS, Tahoma, sans-serif", fontSize: Math.round(12 * pk) + "px", color: "#4b5a5e" }).setOrigin(0, 0.5);
+    this.mapPlay = { x: panelR - 58 * pk, y: py - 1, rx: 48 * pk, ry: 17 * pk };
+    this.mapPlayImg = this.add.image(this.mapPlay.x, this.mapPlay.y, "mapPlay").setScale(108 * pk / 330);
+    this.mapPlayText = this.add.text(this.mapPlay.x, this.mapPlay.y - 2 * pk, "Play",
+      { fontFamily: "Trebuchet MS, Tahoma, sans-serif", fontStyle: "bold", fontSize: Math.round(16 * pk) + "px", color: "#fff8e8" }).setOrigin(0.5);
+    c.add([tt, tx, back, close, panel, this.mapTitleText, this.levelInfo, this.mapPlayImg, this.mapPlayText]);
+    this.mapHover = null;
     this.paintLevels();
   }
 
-  paintLevels() {
-    const g = this.levelG.clear(), best = progress.best;
-    for (const t of this.levelTiles) {
-      const open = progress.open(t.n), on = t.n === this.levelPick, done = t.n <= best && !!LEVELS[t.n];
-      t.tile.setTexture(on ? "tileOn" : open ? "tileOpen" : "tileLocked"); // the chosen one glows, gold-rimmed
-      t.num.setAlpha(open ? 1 : 0.35);
-      if (!open) { // padlock under the number
-        g.fillStyle(0x9aa6b0, 1).fillRoundedRect(t.x - 7, t.y + 17, 14, 10, 2);
-        g.lineStyle(2.5, 0x9aa6b0, 1).beginPath().arc(t.x, t.y + 17, 4.5, Math.PI, 0).strokePath();
-      } else if (done) this.drawStar(g, t.x, t.y + 20, 7); // cleared
+  // a marker texture made once from a Mochi pose: "grey" (locked: faded, no colour) or "glow" (a soft gold silhouette
+  // drawn behind the chosen marker)
+  mapTexture(key, kind) {
+    const out = key + "_" + kind;
+    if (this.textures.exists(out)) return out;
+    const src = this.textures.get(key).getSourceImage(), pad = kind === "glow" ? MAP_HALO : 0;
+    const t = this.textures.createCanvas(out, src.width + pad * 2, src.height + pad * 2), ctx = t.getContext();
+    if (kind === "grey") { ctx.filter = "grayscale(1) brightness(1.08) contrast(0.85)"; ctx.drawImage(src, 0, 0); }
+    else {
+      const sh = document.createElement("canvas"); sh.width = t.width; sh.height = t.height;
+      const sc = sh.getContext("2d");
+      // her shape grown by ~a third of the pad (stamped round in a ring), turned gold, then blurred into a soft halo
+      for (let a = 0; a < 16; a++) sc.drawImage(src, pad + Math.cos(a * Math.PI / 8) * pad * 0.35, pad + Math.sin(a * Math.PI / 8) * pad * 0.35);
+      sc.globalCompositeOperation = "source-in"; sc.fillStyle = "#ffd35a"; sc.fillRect(0, 0, sh.width, sh.height);
+      ctx.filter = `blur(${pad * 0.4}px)`; ctx.drawImage(sh, 0, 0);
     }
-    const n = this.levelPick, place = LEVEL_NAMES[n - 1], st = progress.stats(n);
-    const L = LEVELS[n], goal = !L ? "" : L.type !== "platform" ? `Boss: ${L.boss.name}`
-      : st ? `Best: ${st.coins} coins · ${st.flowers}/5 Nvetz Mist` : `Find 5 Nvetz Mist, beat the ${L.boss.name}`;
-    this.levelInfo.setText(!LEVELS[n] ? `Level ${n} · ${place} — coming soon`
-      : progress.open(n) ? `Level ${n} · ${place} — ${goal}` : `Level ${n} · ${place} — clear the level before it first`);
+    t.refresh();
+    return out;
   }
 
-  drawStar(g, x, y, r) {
-    const pts = [];
-    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, d = i % 2 ? r * 0.45 : r; pts.push({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d }); }
-    g.fillStyle(0xffe066, 1).fillPoints(pts, true);
+  // the chosen stop floats and glows; the panel says where it is and how far it was got (coins, Nvetz Mist)
+  paintLevels() {
+    const n = this.levelPick, place = LEVEL_NAMES[n - 1], st = progress.stats(n), k = this.mapK;
+    this.mapBob?.remove();
+    for (const m of this.mapStops) {
+      const on = m.n === n;
+      m.img.y = m.y; m.halo.y = m.y;
+      m.halo.setAlpha(on ? 0.75 : 0);
+      if (on) {
+        this.mapGlow.setPosition(m.x, m.y - 2 * k);
+        this.mapBob = this.tweens.add({ targets: [m.img, m.halo], y: `-=${6 * k}`, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      }
+    }
+    this.titleTweens.push(this.mapBob);
+    const L = LEVELS[n], open = progress.open(n);
+    const goal = !L ? "Coming soon" : L.type !== "platform" ? `Boss: ${L.boss.name}`
+      : st ? `${st.stars ? "★".repeat(st.stars) + "☆".repeat(3 - st.stars) + " · " : ""}Best: ${st.coins} coins · ${st.flowers}/5 Nvetz Mist${st.score ? ` · ${st.score}` : ""}`
+      : `Find 5 Nvetz Mist, beat the ${L.boss.name}`;
+    this.mapTitleText.setText(`Level ${n} · ${place}`);
+    this.levelInfo.setText(!L ? "Coming soon" : open ? goal : "Clear the level before it first");
+    this.mapPlayImg.setTexture(open ? "mapPlay" : this.mapTexture("mapPlay", "grey"));
+    this.mapPlayText.setText(open ? "Play" : "Locked");
   }
 
-  leaveSelect() { this.titleView = "menu"; this.rebuildTitle(); Sfx.tone(660, 440, 0.06, "square", 0.06); }
+  // the stop under a view point: the marker's body or its label
+  mapStopAt(x, y) {
+    return this.mapStops.find(m => (Math.abs(x - m.x) < m.w * 0.42 && y > m.y - m.h * 0.95 && y < m.y)
+      || (Math.abs(x - m.x) < m.lw && Math.abs(y - m.ly) < 13 * this.mapK));
+  }
+
+  // mouse over the map: the stop under it grows a little, and the pointer becomes a hand over anything tappable
+  mapPointer(p) {
+    const z = this.scale.gameSize.height / H, x = p.x / z, y = p.y / z;
+    const m = this.mapStopAt(x, y), near = (c, rx, ry) => Math.abs(x - c.x) < rx && Math.abs(y - c.y) < ry;
+    const btn = near(this.mapBack, 18, 18) || near(this.mapClose, 18, 18) || near(this.mapPlay, this.mapPlay.rx, this.mapPlay.ry);
+    this.game.canvas.style.cursor = m || btn ? "pointer" : "default";
+    if (m === this.mapHover) return;
+    for (const o of [this.mapHover, m]) if (o) this.tweens.add({ targets: [o.img, o.halo], scale: o.base * (o === m ? 1.08 : 1), duration: 140, ease: "Quad.easeOut" });
+    this.mapHover = m;
+  }
+
+  // a tap: a quick squash and spring on the marker
+  mapBounce(m) {
+    this.tweens.add({ targets: [m.img, m.halo], scaleX: m.base * 1.12, scaleY: m.base * 0.9, duration: 90, yoyo: true, ease: "Quad.easeOut",
+      onComplete: () => { m.img.setScale(m.base * (m === this.mapHover ? 1.08 : 1)); m.halo.setScale(m.img.scaleX); } });
+  }
+
+  leaveSelect() { this.titleView = "menu"; this.game.canvas.style.cursor = "default"; this.rebuildTitle(); Sfx.tone(660, 440, 0.06, "square", 0.06); }
 
   // place the carousel: the chosen character on the middle pedestal, the others either side; animate: turn to it
   paintSelect(animate) {
@@ -984,14 +1146,14 @@ class Game extends Phaser.Scene {
     const soundLabel = () => { if (this.titleView === "menu") { this.menuTexts[2].setText("SOUND: " + (Sfx.muted ? "OFF" : "ON")); this.paintMenu(); } };
     if (mute) { Sfx.toggleMute(); soundLabel(); }
     if (this.titleView === "levels") {
-      const step = (JD(k.RIGHT) || JD(k.D) ? 1 : 0) - (JD(k.LEFT) || JD(k.A) ? 1 : 0) + (down ? 5 : 0) - (up ? 5 : 0);
+      const step = (JD(k.RIGHT) || JD(k.D) || down ? 1 : 0) - (JD(k.LEFT) || JD(k.A) || up ? 1 : 0); // along the road
       const n = this.levelPick + step;
       if (step && n >= 1 && n <= LEVEL_COUNT) { this.levelPick = n; this.paintLevels(); Sfx.tone(660, 660, 0.05, "square", 0.05); }
-      if (back) { this.titleView = "select"; this.rebuildTitle(); Sfx.tone(660, 440, 0.06, "square", 0.06); }
+      if (back) { this.titleView = "select"; this.game.canvas.style.cursor = "default"; this.rebuildTitle(); Sfx.tone(660, 440, 0.06, "square", 0.06); }
       else if (ok && progress.open(this.levelPick)) { Sfx.tone(880, 1320, 0.1, "square", 0.08); this.playLevel(this.levelPick); }
       else if (ok) { // locked: buzz and shake the line that says why
         Sfx.tone(220, 160, 0.12, "square", 0.08);
-        this.tweens.add({ targets: this.levelInfo, x: this.levelInfo.x + 4, duration: 40, yoyo: true, repeat: 3 });
+        this.tweens.add({ targets: [this.levelInfo, this.mapTitleText], x: "+=4", duration: 40, yoyo: true, repeat: 3 });
       }
       return;
     }
@@ -1001,7 +1163,7 @@ class Game extends Phaser.Scene {
       if (back) this.leaveSelect();
       else if (ok && this.selectIndex === 1) { // Mochi: on to the levels, level 1 chosen
         Sfx.tone(880, 1320, 0.1, "square", 0.08);
-        this.titleView = "levels"; this.levelPick = builtLevels[0]; this.rebuildTitle();
+        this.titleView = "levels"; this.levelPick = builtLevels.filter(n => progress.open(n)).pop() || builtLevels[0]; this.rebuildTitle(); // the furthest open level
       }
       else if (ok) { // locked: buzz and shake the label
         Sfx.tone(220, 160, 0.12, "square", 0.08);
@@ -1022,7 +1184,8 @@ class Game extends Phaser.Scene {
   }
 
   // the scene starts over in the level's own world, straight into play
-  playLevel(n) { this.scene.restart({ skipTitle: true, level: n }); }
+  // lives: carried on to the next level; a level chosen on the map, or played again, starts with LIVES
+  playLevel(n, lives) { this.game.canvas.style.cursor = "default"; this.scene.restart({ skipTitle: true, level: n, lives }); }
 
   // every frame: scroll-fixed objects (HUD, overlays) go to the UI camera, the rest to the main camera
   splitCameras() {
@@ -1056,7 +1219,8 @@ class Game extends Phaser.Scene {
   }
 
   // the LEVEL CLEAR card (clear/, build_clear.py): sign, stats bar (+ New best ribbon), next / again buttons
-  // r: { coins, coinsTotal, flowers, flowersTotal, time, best, next }. The buttons are kept in clearBtns for onTap.
+  // r: { coins, coinsTotal, flowers, flowersTotal, time, best, next, score, bonus, stars }. The buttons are kept in
+  // clearBtns for onTap.
   clearCard(r) {
     const VW = this.viewW(), S = Math.min(0.45, (VW - 40) / 1159), cx = VW / 2;
     this.setHudVisible(false); // the sign would sit over the top HUD
@@ -1090,6 +1254,7 @@ class Game extends Phaser.Scene {
       bar.add(best);
       this.tweens.add({ targets: best, scale: { from: 0, to: 0.75 }, delay: 1100, duration: 450, ease: "Back.easeOut" });
     }
+    if (r.stars) this.clearStars(c, r, cx);
     // buttons: Enter Next Level (green) left, Play Again right; on the last level only Play Again, centred
     this.clearBtns = [];
     const btn = (key, x, w, h, press, delay) => {
@@ -1104,6 +1269,29 @@ class Game extends Phaser.Scene {
       btn("clearAgain", cx + 12 + 490 * S / 2, 490, 133, "R", 800);
     } else btn("clearAgain", cx, 490, 133, "R", 650);
     return c;
+  }
+
+  // three stars over the bar, the ones won gold (one for the clear, one for every Nvetz Mist, one for most coins),
+  // and the score under the buttons: the time bonus counts into it, ticking
+  clearStars(c, r, cx) {
+    const y = 160, won = r.stars;
+    for (let i = 0; i < 3; i++) {
+      const x = cx + (i - 1) * 46, on = i < won;
+      const st = this.add.star(x, y, 5, 9, 21, on ? 0xffd23a : 0x2b3d44, on ? 1 : 0.7).setStrokeStyle(3, on ? 0x7a3d06 : 0x0e1a1f).setScale(0);
+      c.add(st);
+      this.tweens.add({ targets: st, scale: 1, angle: on ? 360 : 0, delay: 1300 + i * 260, duration: 420, ease: "Back.easeOut",
+        onStart: () => on && Sfx.star(i) });
+    }
+    const font = { font: "bold 18px Tahoma", color: "#fff", stroke: "#06121a", strokeThickness: 5 };
+    const score = this.add.text(cx, 372, `Score ${r.score}`, font).setOrigin(0.5).setAlpha(0);
+    const bonus = this.add.text(cx, 396, `Time bonus +${r.bonus}`, { ...font, font: "bold 14px Tahoma", color: "#ffe066" }).setOrigin(0.5).setAlpha(0);
+    c.add([score, bonus]);
+    this.tweens.add({ targets: [score, bonus], alpha: 1, delay: 2200, duration: 300 });
+    this.tweens.addCounter({ from: 0, to: r.bonus, delay: 2600, duration: Math.min(1500, 200 + r.bonus), onUpdate: tw => {
+      const v = Math.round(tw.getValue());
+      if (v !== +score.text.split(" ")[1] - r.score) Sfx.tick();
+      score.setText(`Score ${r.score + v}`); bonus.setText(`Time bonus +${r.bonus - v}`);
+    } });
   }
 
   // the GAME OVER card (over/, build_over.py), the LEVEL CLEAR card's set: sign, plank with why, continue / restart
@@ -1124,7 +1312,8 @@ class Game extends Phaser.Scene {
     const sign = piece("overSign", cx, 104);
     this.tweens.add({ targets: sign, y: { from: -120, to: 104 }, duration: 700, ease: "Bounce.easeOut" }); // drops and settles, heavier than the clear sign's spring
     const plank = piece("overPlank", cx, 216);
-    const t = this.add.text(0, -1, why, { font: "bold 46px Tahoma", color: "#fff", stroke: "#3a1d08", strokeThickness: 6 }).setOrigin(0.5);
+    const lives = this.plat ? (this.lives > 0 ? `  ·  Lives left: ${this.lives}` : "  ·  No lives left") : "";
+    const t = this.add.text(0, -1, why + lives, { font: "bold 46px Tahoma", color: "#fff", stroke: "#3a1d08", strokeThickness: 6 }).setOrigin(0.5);
     if (t.width > 980) t.setScale(980 / t.width);
     plank.add(t);
     this.tweens.add({ targets: plank, alpha: { from: 0, to: 1 }, y: { from: 246, to: 216 }, delay: 400, duration: 450, ease: "Cubic.easeOut" });
@@ -1135,8 +1324,11 @@ class Game extends Phaser.Scene {
         onComplete: () => this.tweens.add({ targets: b, scale: S * 1.04, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }) });
       this.overBtns.push({ x, y: 300, rx: 528 * S / 2, ry: 134 * S / 2, key: press });
     };
-    btn("overGo", cx - 12 - 528 * S / 2, "ENTER", 700);
-    btn("overRestart", cx + 12 + 529 * S / 2, "R", 850);
+    if (this.plat && this.lives <= 0) btn("overRestart", cx, "R", 700);
+    else {
+      btn("overGo", cx - 12 - 528 * S / 2, "ENTER", 700);
+      btn("overRestart", cx + 12 + 529 * S / 2, "R", 850);
+    }
     return c;
   }
 
@@ -1161,7 +1353,7 @@ class Game extends Phaser.Scene {
     if (JD(k.ESC) && !this.won) return this.setPaused(true);
     if (JD(k.M)) Sfx.toggleMute();
     if (this.won && JD(k.R)) { Sfx.music.start(); return this.playLevel(this.levelN); }
-    if (this.won && (JD(k.ENTER) || JD(k.SPACE)) && nextLevel(this.levelN)) { Sfx.music.start(); return this.playLevel(nextLevel(this.levelN)); }
+    if (this.won && (JD(k.ENTER) || JD(k.SPACE)) && nextLevel(this.levelN)) { Sfx.music.start(); return this.playLevel(nextLevel(this.levelN), this.lives); }
     if (this.plat) return this.updatePlat();
     this.mana = Math.min(MANA_MAX, this.mana + MANA_REGEN * this.game.loop.delta / 1000);
     this.drawMana();
@@ -1184,42 +1376,42 @@ class Game extends Phaser.Scene {
       return this.updateShadow();
     }
 
-    if (onGround && !this.busy && !this.crouchUntil) {
+    // moving and jumping as in the platform levels (moveHero, platformer.js): the same speeding up, skid, buffered
+    // jump with coyote time, held for height. The jump starts at once (it used to wait 90 ms on a crouch)
+    const now = this.time.now, dt = Math.min(0.05, this.game.loop.delta / 1000);
+    this.landHero(onGround, now);
+    if (JD(k.SPACE) || JD(k.UP) || JD(k.W)) this.jumpBuffer = now;
+    const jumpHeld = k.SPACE.isDown || k.UP.isDown || k.W.isDown;
+    this.attackCancel(dir, now);
+    if (onGround && !this.busy) {
       if (this.attackPressed()) {
         if (this.mana >= MANA_ATTACK) { this.mana -= MANA_ATTACK; this.oneShot("attack"); }
-        else { this.manaFlash = this.time.now; Sfx.tone(220, 160, 0.09, "square", 0.08); } // out of mana: no swipe
+        else { this.manaFlash = now; Sfx.tone(220, 160, 0.09, "square", 0.08); } // out of mana: no swipe
       }
-      else if (Phaser.Input.Keyboard.JustDown(k.Z)) this.oneShot("wave");
-      else if (Phaser.Input.Keyboard.JustDown(k.SPACE) || Phaser.Input.Keyboard.JustDown(k.UP) || Phaser.Input.Keyboard.JustDown(k.W)) {
-        this.crouchUntil = this.time.now + CROUCH; // take off after a short crouch on jump_0
-      }
+      else if (JD(k.Z)) this.oneShot("wave");
     }
+    if (dir !== this.holdDir) { this.holdDir = dir; this.holdSince = now; }
+    const running = k.SHIFT.isDown || (dir !== 0 && now - this.holdSince > PLAT.RUN_RAMP);
+    const crouch = (k.DOWN.isDown || k.S.isDown) && onGround && !this.busy; // down held: crouch in place (a pose only)
+    if (this.busy) body.setVelocityX(this.busy === "hurt" ? body.velocity.x * 0.9 : 0); // a bite's knock-back slides out
+    this.moveHero({ dt, now, onGround, dir, running, jumpHeld, steer: !this.busy, stop: crouch, canJump: !this.busy, jumpV: ARENA_JUMP_V });
 
-    if (this.busy) {
-      body.setVelocityX(this.busy === "hurt" ? body.velocity.x * 0.9 : 0); // a bite's knock-back slides out
-    } else {
-      const speed = k.SHIFT.isDown ? RUN : WALK;
-      const crouch = (k.DOWN.isDown || k.S.isDown) && onGround && !this.crouchUntil; // down held: crouch in place (a pose only)
-      body.setVelocityX(crouch ? 0 : dir * speed);
-      if (dir) h.setFlipX(dir < 0);
-
-      if (this.crouchUntil) {
-        h.anims.stop();
-        h.setTexture("hero", "jump_0");
-        if (this.time.now >= this.crouchUntil) { this.crouchUntil = 0; body.setVelocityY(-JUMP_V); Sfx.jump(); }
-      } else if (crouch) {
-        h.anims.stop();
-        h.setTexture("hero", "jump_0");
-      } else if (!onGround || body.velocity.y < 0) {
+    if (!this.busy) {
+      h.anims.timeScale = 1;
+      const pushing = (dir > 0 && body.blocked.right) || (dir < 0 && body.blocked.left), av = pushing ? 0 : Math.abs(body.velocity.x);
+      if (crouch) { h.anims.stop(); h.setTexture("hero", "jump_0"); }
+      else if (!onGround || body.velocity.y < 0) {
         // airborne: pick the jump pose from vertical speed (rise, apex, fall) instead of playing on a timer
         const vy = body.velocity.y;
         h.anims.stop();
         h.setTexture("hero", vy < -200 ? "jump_1" : vy < 150 ? "jump_2" : "jump_3");
-      } else if (dir) {
-        this.playIf(k.SHIFT.isDown ? "run" : "walk");
-      } else if (this.time.now - this.lastInput > SLEEP_AFTER && ["wait", "dead"].includes(this.bossMode)
+      } else if (now < this.landUntil || this.skidding) { h.anims.stop(); h.setTexture("hero", "jump_0"); } // landing, or braced in a skid
+      // the stride keeps pace with the ground speed
+      else if (av > 170) { this.playIf("run"); h.anims.timeScale = Phaser.Math.Clamp(av / RUN, 0.75, 1.2); }
+      else if (av > 15) { this.playIf("walk"); h.anims.timeScale = Phaser.Math.Clamp(av / WALK, 0.55, 1.3); }
+      else if (now - this.lastInput > SLEEP_AFTER && ["wait", "dead"].includes(this.bossMode)
                  && !this.monsters.some(m => m.mode === "hop")) { // never doze off mid-fight
-        this.sleeping = true; this.restSince = this.time.now; h.play("sleep");
+        this.sleeping = true; this.restSince = now; h.play("sleep");
       } else {
         this.playIf("idle");
       }
@@ -1264,7 +1456,7 @@ class Game extends Phaser.Scene {
     const px = PORTRAIT_X * HUD_S, py = PORTRAIT_Y * HUD_S, pr = 31.5 * HUD_K, ps = 2.3 * pr / 256; // 2.3, not 2: she sits a little forward, bigger than the ring
     const mask = draw => { const g = this.make.graphics().setScrollFactor(0).fillStyle(0xffffff); draw(g); return g.createGeometryMask(); };
     this.portraitBg = this.add.circle(px, py, pr, 0x104850).setScrollFactor(0).setDepth(10.9);
-    if (!this.anims.exists("hudPortrait")) this.anims.create({ key: "hudPortrait", frames: this.anims.generateFrameNumbers("hudPortrait", { end: 41 }), frameRate: 12, yoyo: true, repeat: -1 }); // back and forth: the clip's end is not its start
+    if (!this.anims.exists("hudPortrait")) this.anims.create({ key: "hudPortrait", frames: this.anims.generateFrameNumbers("hudPortrait", { end: 50 }), frameRate: 12, repeat: -1 }); // straight round: the sheet's last frame runs on into its first (build_portrait_anim.py)
     const over = g => { g.fillRect(px - 2 * pr, py - 4 * pr, 4 * pr, 3.9 * pr); g.fillRect(px - 0.5 * pr, py - pr, 2.5 * pr, 1.2 * pr); };
     this.portrait = [[11, g => g.fillCircle(px, py, pr)], [12, over]].map(([d, m]) =>
       this.add.sprite(px, py, "hudPortrait").setOrigin(0.5, 178 / 306).setScale(ps).setScrollFactor(0).setDepth(d).setMask(mask(m)).play("hudPortrait"));
@@ -1384,8 +1576,9 @@ class Game extends Phaser.Scene {
   hitHero(dir, dmg, x) {
     const h = this.hero;
     if (this.heroKO || this.down || this.time.now < this.invulnUntil) return;
+    if (this.plat && this.power) return this.losePower(dir, x);
     this.heroHP = Math.max(0, this.heroHP - dmg); this.invulnUntil = this.time.now + HERO_INVULN;
-    this.sleeping = false; this.crouchUntil = 0;
+    this.sleeping = false;
     h.body.setVelocity(dir * 260, -220);
     this.impact(h, (h.x + x) / 2, h.y - 70, 0xff5a4a, 0.012);
     Sfx.bite(); Sfx.yelp();
@@ -1425,6 +1618,7 @@ class Game extends Phaser.Scene {
       // body moves up in the frame, so the picture settles lower, over the first third of a second as it falls
       if (this.BC.lie) this.tweens.addCounter({ to: this.BC.lie, duration: 300, onUpdate: tw => b.body.setOffset(b.body.offset.x, this.BC.feet - this.BC.body[1] - tw.getValue()) });
       this.banner.setText(`${this.BC.name} defeated!`);
+      if (this.plat) this.addScore(PLAT.SCORE.boss, b.x, b.y - 140);
       this.time.delayedCall(600, () => Sfx.thud()); // the body hits the ground as it faints
       this.time.delayedCall(1800, () => this.plat ? this.openGate() : this.checkClear());
     } else if (this.bossMode !== "attack") { // mid-bite it shrugs the hit off
@@ -1485,8 +1679,11 @@ class Game extends Phaser.Scene {
         m.hopAt = now + 220; m.nextHop = now + 900 + Math.random() * 500;
       } else if (now >= m.landUntil && !m.anims.isPlaying) { m.body.setVelocityX(0); m.play(`${MC.atlas}_idle`); } // stopped on a pose: back to idle
       if (!ground) m.wasAir = true;
-      // a bump: the monster touches the cat (the cat's jump clears a monster on the ground)
-      if (Math.abs(dx) < 50 && Math.abs(h.y - m.y) < 40 && !this.heroKO && !this.down) {
+      if (this.heroKO || this.down) continue;
+      // landing on it: a stomp (stomp, platformer.js), one claw's worth of damage and a bounce off it
+      if (this.stomping(m)) { this.stomp(m, () => this.hitMonster(m)); continue; }
+      // a bump: the monster touches the cat (the cat's jump clears a monster on the ground; a stomp's bounce is safe)
+      if (Math.abs(dx) < 50 && Math.abs(h.y - m.y) < 40 && now >= this.stompSafe) {
         this.hitHero(Math.sign(dx) || 1, MC.dmg, m.x);
         m.body.setVelocity(-Math.sign(dx) * 140, -160); m.wasAir = true; m.nextHop = now + 1200; m.hopAt = 0;
       }
@@ -1604,6 +1801,13 @@ class Game extends Phaser.Scene {
       key = moves[this.combo];
     }
     this.hero.play(key);
+    if (COMBO.includes(key)) { this.hero.anims.timeScale = ATTACK_WINDUP; this.attackCancelAt = 0; Sfx.noise(0.08, 0.12, 2600, "bandpass", 0, 900); } // the swish on the press; the blow sounds at the strike
+  }
+
+  // the follow-through after a strike gives way to moving, a jump or the next press (which then chains the combo)
+  attackCancel(dir, now) {
+    if (this.busy !== "attack" || !this.attackCancelAt || now < this.attackCancelAt) return;
+    if (dir || now - this.jumpBuffer < PLAT.BUFFER || now - this.attackAt <= ATTACK_BUFFER) { this.busy = null; this.comboEnd = now; this.attackCancelAt = 0; }
   }
 
   playIf(key) {

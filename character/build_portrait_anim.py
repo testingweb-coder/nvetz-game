@@ -1,11 +1,14 @@
 """Mochi's animated HUD portrait, filmed on Nexabot.
 
     python build_portrait_anim.py canvas   -> portrait/canvas.png, the start frame: base.png's upper body on green
-    python gen_nexabot.py "<portrait/clip-prompt.txt>" portrait/clip.mp4 --start-frame portrait/canvas.png --duration 5
-    ffmpeg -i portrait/clip.mp4 -vf fps=12 portrait/frames/f%03d.png
+    python gen_nexabot.py "$(cat portrait/loop-prompt.txt)" portrait/clip3.mp4 --start-frame portrait/canvas-smile.png --resolution 1080 --duration 5
+    ffmpeg -i portrait/clip3.mp4 -vf fps=12,scale=1280:720 portrait/frames3/f%03d.png
     python build_portrait_anim.py sheet    -> final/hud-portrait-anim.png
 
-game.html plays it back and forth (the clip's end is not its start). Each frame: 256 px across the ring's inside (PORTRAIT_BOX of base.png), the
+game.html plays it straight round: the sheet is the stretch of the clip whose end runs on into its start (sheet()).
+The first clip (portrait/clip.mp4, frames/) was played back and forth, and every motion turned back on itself. Started
+from canvas.png (open mouth) Nexabot closed her mouth during the blink, so no stretch looped: canvas-smile.png is
+clip2.mp4's frame 36, smiling with her mouth closed, and the prompt keeps that smile. Each frame: 256 px across the ring's inside (PORTRAIT_BOX of base.png), the
 picture reaching POP above it. Green, not magenta: magenta keying eats her pink ears; nothing on her is green.
 """
 import glob
@@ -45,12 +48,15 @@ def key_green(img):
 
 
 def sheet():
-    fs = sorted(glob.glob(f"{D}/frames/*.png"))
+    fs = sorted(glob.glob(f"{D}/frames3/*.png"))
     frames = [np.asarray(Image.open(f).convert("RGB")).astype(float) for f in fs]
-    # the loop: from frame 0, end on the later frame most like it (after 3 s), so the jump back is not seen
-    end = min(range(36, len(frames)), key=lambda i: np.abs(frames[i] - frames[0]).mean())
-    print("loop 0 ..", end, "of", len(frames), "diff", round(np.abs(frames[end] - frames[0]).mean(), 2))
-    loop = frames[:end]
+    # the loop: frames a .. b-1, b the frame most like a (at least 2.5 s on), so going from b-1 back to a looks like
+    # one more step of the clip (compared on small copies, the step between neighbours printed alongside)
+    sm = [np.asarray(Image.fromarray(f.astype(np.uint8)).resize((320, 180))).astype(float) for f in frames]
+    d, a, b = min((np.abs(sm[j] - sm[i]).mean(), i, j) for i in range(len(sm)) for j in range(i + 30, len(sm)))
+    step = np.mean([np.abs(sm[i + 1] - sm[i]).mean() for i in range(len(sm) - 1)])
+    print("loop", a, "..", b - 1, "of", len(frames), "jump", round(d, 2), "step", round(step, 2))
+    loop = frames[a:b]
     # canvas px of the portrait layout: base px b -> AT + (b - CROP corner) * K
     l, t, r, b = PORTRAIT_BOX
     box = (AT[0] + (l - CROP[0]) * K, AT[1] + (t - POP - CROP[1]) * K, AT[0] + (r - CROP[0]) * K, AT[1] + (b - CROP[1]) * K)

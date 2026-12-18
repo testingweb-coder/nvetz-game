@@ -1,10 +1,11 @@
-"""Build the art of the levels after level 1: level 2 "Kampung Orchard" (final/ko-*.png from orchard-gen/) and level 3
-"Kampung Beach" (final/kb-*.png from beach-gen/); prompts in each folder's gen.sh.
+"""Build the art of the levels after level 1: level 2 "Kampung Orchard" (final/ko-*.png from orchard-gen/), level 3
+"Kampung Beach" (final/kb-*.png from beach-gen/) and level 4 "Rainforest" (final/kr-*.png from rainforest-gen/);
+prompts in each folder's gen.sh.
 
 Same sizes and seamless joins as level 1 (build_kampung.py, whose helpers this reuses); the sky, coin, mist, flags
 and sign stay level 1's kp-* files.
 
-    python build_orchard.py [ko|kb] [layers terrain props]   (default ko, every part)
+    python build_orchard.py [ko|kb|kr] [layers terrain props leaf]   (default ko, every part)
 """
 import sys
 
@@ -18,9 +19,13 @@ from build_select import key_magenta_trim
 # generations that came back as two stacked copies: the fraction of the height where the bottom copy starts, clear of
 # the blurred seam between them (props: its top copy is used)
 ART = {"ko": dict(gen="orchard-gen", layers=(("mountains", 1.4, 1320), ("fields", 0.56, 1000), ("front", 1.0, 1320)),
-                  stacked={"props": 0.5}),
+                  stacked={"props": 0.5}, mirror={"mountains"}),
        "kb": dict(gen="beach-gen", layers=(("mountains", 1.4, 1320), ("fields", 0.45, 1000), ("front", 1.0, 1320)),
-                  stacked={"mountains": 0.54, "front": 0.63})}
+                  stacked={"mountains": 0.54, "front": 0.63}, mirror={"mountains"}),
+       # kr's fields reach the picture's bottom (a forest clearing with a stream, seen down the pits, as level 1's
+       # rice fields are); mirrored, so the stream runs on from each copy into the next
+       "kr": dict(gen="rainforest-gen", layers=(("mountains", 1.4, 1320), ("fields", 0.9, 1320), ("front", 1.0, 1320)),
+                  stacked={}, mirror={"mountains", "fields"})}
 P = "ko"
 
 
@@ -52,11 +57,15 @@ def layers():
     # feet are at the very bottom of its picture: it stands on the terrain's grass line (row 1000, world y ~333), not
     # on the picture's bottom where the terrain hid them; its bottom grass row is drawn on down to the bottom.
     for name, k, base in ART[P]["layers"]:
-        img = bk.to_height(bk.seamless(keyed(name)), H)
+        # mirror: its two ends differ too much to join (the cut split a ridge and a palm): kept whole, and the game
+        # draws every other copy flipped (platformer.js PLAT_ART), so each end meets its own mirror image
+        img = bk.to_height(keyed(name) if name in ART[P].get("mirror", ()) else bk.seamless(keyed(name)), H)
         s = (H - mass_top(Image.open(bk.FIN / f"kp-{name}.png"))) / (H - mass_top(img)) * k
         small = img.resize((round(img.width * s), round(H * s)), Image.LANCZOS)
-        out = Image.new("RGBA", (small.width, H))
-        out.alpha_composite(small, (0, base - small.height))
+        # a mirrored picture may end anywhere: at most 4096 wide (the texture limit on many phones), its right end kept
+        # (the beach's left island lost its treetops to the stacked copy's cut)
+        out = Image.new("RGBA", (min(small.width, 4096) if name in ART[P].get("mirror", ()) else small.width, H))
+        out.alpha_composite(small, (out.width - small.width, base - small.height))
         if base < H:
             # below its foot (seen down the pits): the grass's own colour (median of the opaque pixels along its foot:
             # a plain mean took in see-through black and the trees' shade, a dark band), darkening a little downwards
@@ -112,7 +121,12 @@ def like_kp(img):
     return out
 
 
-PARTS = {"layers": layers, "terrain": terrain, "props": props}
+def leaf():
+    """Level 4's bounce pad (platformer.js): the leaf on its stalk, 150 x 120 world px at most."""
+    bk.save(bk.fit(Image.fromarray(bk.trim(key_magenta_trim(bk.GEN / "leaf.png"))), 150 * bk.RES, 120 * bk.RES), f"{P}-leaf.png")
+
+
+PARTS = {"layers": layers, "terrain": terrain, "props": props, "leaf": leaf}
 
 if __name__ == "__main__":
     args = sys.argv[1:]

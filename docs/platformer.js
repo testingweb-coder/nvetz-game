@@ -2,18 +2,40 @@
 // moving platforms, coins, hibiscus, checkpoints, the finish gate, a countdown, parallax and look-ahead camera.
 // game.html copies these methods onto its Game scene (Object.assign) and branches to them in buildScene/update.
 const PLAT = {
-  JUMP_V: 650,     // apex ~141 px: one floating platform up, never two
-  FALL_G: 0.25,    // extra gravity share while falling: a quicker drop, less floaty
+  // the jump's height is how long it is held: light gravity while rising with the button down, heavy the moment it is
+  // let go (the rest of the rise is short, so a tap is a hop), in between once falling. Full hold: apex ~141 px (one
+  // floating platform up, never two), as long in the air as the old single-gravity jump, so no gap got wider
+  JUMP_V: 610, G_HOLD: 1320, G_CUT: 4000, G_FALL: 2200, // px/s, px/s²: full jump ~141 px, quickest tap ~46 px
+  RUN_JUMP: 1.06, RUN_JUMP_AT: 190, // a take-off faster than this (px/s) jumps this much harder: ~159 px
   ACC: 1500, DEC: 2100, AIR: 0.65, // px/s² speeding up, braking; share of both in the air
+  AIR_DRAG: 150,   // px/s² lost in the air with no direction held: a jump keeps its momentum
+  SKID: 150,       // px/s: reversing faster than this on the ground skids (dust, a scrape, a braced pose)
   RUN_RAMP: 350,   // ms holding one direction before walk becomes run
   COYOTE: 100, BUFFER: 130, // ms: a jump still works this long after leaving a ledge / this long before landing
-  JUMP_CUT: 0.45,  // jump released while rising: rise speed kept, so a tap gives a short hop
+  LEDGE: 14,       // px: feet this little below a block's top while pressing into it: stepped up onto it
+  STOMP_V: 520,    // px/s bounce off a stomped enemy: held ~102 px, tapped ~34 px (the jump's gravity rules)
+  STOMP_DEPTH: 0.5, // a landing counts as a stomp while the feet are no lower than this share of the enemy's body
+  CAM_TURN: 280,   // ms of steady movement the other way before the camera's lead swaps sides
   MAX_FALL: 900,
   REACH: 97,       // punch box: from 10 px behind Mochi's centre to just past the fist (77 px); 120 hit from afar
   LOOK: 0.2,       // camera leads by this share of the view: Mochi rides ~30% from the trailing edge
   CAM_FEET: 175,   // the camera rises with Mochi once the feet are higher than this on screen (the head stays in view)
   CAM_UP: 200,     // how far above the level's top the camera may rise (a jump off the highest platform)
   INVULN: 1500,    // ms safe after a respawn
+  // points: a coin, a Nvetz Mist, an enemy clawed down, the first stomp of a chain (each next one doubles, past
+  // STOMP_MAX an extra life instead), the boss, each second left on the clock at the gate
+  SCORE: { coin: 10, mist: 500, kill: 100, stomp: 100, STOMP_MAX: 1600, boss: 2000, time: 10, power: 1000, crate: 50 },
+  BLOCK: 48,        // hit-block size
+  BLOCK_COINS: 6,   // a "coins" block: coins it gives, one a bump
+  FIRE_V: 430, FIRE_HOP: 300, FIRE_MAX: 2, FIRE_LIFE: 1500, // the fire paw's shot: speed, bounce, most at once, ms
+  GLIDE_FALL: 105,  // the wau kite: fall speed with jump held
+  // a shell enemy (PLAT_ENEMY shell) stomped or clawed hides in its shell; walked into, stomped or clawed it's kicked
+  // and slides at SHELL_V, off walls, knocking out every enemy in its way; a still shell wakes after SHELL_WAKE ms
+  SHELL_V: 470, SHELL_WAKE: 7000, SHELL_SAFE: 260,
+  LEAF_V: 730, LEAF_TAP_V: 700, // a bouncy leaf's fling: jump held (G_HOLD, apex ~200 px), not held (G_FALL, ~110 px)
+  FRUIT_WARN: 300, FRUIT_G: 1500, FRUIT_GAP: 2200, // a durian: shadow before it drops (ms), its fall, ms till the next
+  ROOM_W: 782,      // a bonus room: one 16:9 view wide (its picture's width at the view's height)
+  STAR_COINS: 0.8, // the clear card's stars: one for the clear, one for every Nvetz Mist, one for this share of the coins
 };
 // enemies by level-data type; atlas: the first one loaded wins (the generated art, else a stand-in already in the game)
 // kind: walk (paces x0..x1), fly (eases from..to), hop (waits, then hops at Mochi)
@@ -26,8 +48,12 @@ const PLAT_ENEMY = {
   turkey: { kind: "walk", atlas: ["turkey"], scale: 0.62, body: [130, 120], hp: 2, speed: 115 },
   rooster: { kind: "hop", atlas: ["rooster"], scale: 0.6, body: [100, 120], hp: 2, speed: 230, jump: 480, wake: 420 },
   crab: { kind: "walk", atlas: ["crab"], scale: 0.5, body: [120, 90], hp: 1, speed: 95 },
-  turtle: { kind: "walk", atlas: ["turtle"], scale: 0.62, body: [150, 100], hp: 3, speed: 55 },
+  turtle: { kind: "walk", atlas: ["turtle"], scale: 0.62, body: [150, 100], hp: 3, speed: 55, shell: true },
   seagull: { kind: "fly", atlas: ["seagull"], scale: 0.65, body: [110, 80], hp: 1, speed: 0 },
+  // level 4: until their own art is made, the old arena monkey and level 3's seagull and turtle stand in
+  monkey: { kind: "hop", atlas: ["monkey"], scale: 0.7, body: [90, 110], hp: 2, speed: 200, jump: 450, wake: 400 },
+  hornbill: { kind: "fly", atlas: ["hornbill", "seagull"], scale: 0.65, body: [110, 80], hp: 1, speed: 0 },
+  pangolin: { kind: "walk", atlas: ["pangolin", "turtle"], scale: 0.62, body: [150, 100], hp: 3, speed: 55, shell: true },
 };
 // terrain art (character/build_kampung.py): the grass surface's row in kp-ground / kp-ledge-*, their size, the ledge's
 // lip past the block edge, the tile's width; kp-platform's grass surface row and grass width. The surface rows sit ~10
@@ -37,7 +63,8 @@ const ART = 3;
 const KP = { TOP: 22, H: 128, LEDGE: 122, LIP: 12, TILE: 540, PLAT_TOP: 28, PLAT_W: 180, PLAT_X: 4 };
 // a level's terrain and scenery art (LEVELS[n].art): key prefix, grass surface row of its ground (KP.TOP for kp).
 // The sky, coin, mist, flags and sign are kp's in every level; ko-platform is drawn on kp-platform's frame.
-const PLAT_ART = { kp: { TOP: 22 }, ko: { TOP: 31 }, kb: { TOP: 41 } }; // ko-ground's grass sits 26 art px lower than kp-ground's, kb-ground's sand 57
+const PLAT_ART = { kp: { TOP: 22 }, ko: { TOP: 31, mirror: ["Mountains"] }, kb: { TOP: 41, mirror: ["Mountains"] },
+  kr: { TOP: 25, mirror: ["Mountains", "Fields"] } }; // ko-ground's grass sits 26 art px lower than kp-ground's, kb-ground's sand 57, kr-ground's moss 8
 
 const PlatformMixin = {
   drawPlatWorld() {
@@ -51,7 +78,8 @@ const PlatformMixin = {
     // fy: share of the camera's rise the layer follows (the sky stays put on screen, the rest drop away by depth)
     this.parallax = [["kpSky", 0.04, 0, -12, 1], [A + "Mountains", 0.18, 0.18, -11, 1], [A + "Fields", 0.42, 0.42, -10, 1], [A + "Front", 1.2, 1.2, 6, 0.5]].map(([key, f, fy, d, s]) => {
       const t = this.textures.get(key).getSourceImage(), sc = H * s / t.height;
-      return { key, f, fy, d, sc, y0: H - H * s, tw: t.width * sc, imgs: [] };
+      // mirror (PLAT_ART): a picture whose ends do not join: every other copy is drawn flipped, each end meets its mirror
+      return { key, f, fy, d, sc, y0: H - H * s, tw: t.width * sc, imgs: [], mirror: PLAT_ART[A].mirror?.includes(key.slice(A.length)) };
     });
   },
 
@@ -62,8 +90,11 @@ const PlatformMixin = {
     const x = c.scrollX + c.width * c.originX * k, y = c.scrollY + c.height * c.originY * k, w = c.width / c.zoom;
     for (const L of this.parallax) {
       while (L.imgs.length < Math.ceil(w / L.tw) + 1) L.imgs.push(this.add.image(0, 0, L.key).setOrigin(0).setScale(L.sc).setDepth(L.d));
-      const x0 = x - ((x * L.f) % L.tw + L.tw) % L.tw; // the picture moves at f of the camera's scroll
-      L.imgs.forEach((im, i) => im.setPosition(x0 + i * L.tw, L.y0 + y * (1 - L.fy)));
+      const m = ((x * L.f) % L.tw + L.tw) % L.tw, x0 = x - m; // the picture moves at f of the camera's scroll
+      // the first copy's number along the row: odd ones are flipped. From m, not floor(x*f/tw): at the start x is a
+      // hair below 0, m rounds to 0 but floor gave -1, and the first copy showed flipped until Mochi moved
+      const n = Math.round((x * L.f - m) / L.tw);
+      L.imgs.forEach((im, i) => im.setPosition(x0 + i * L.tw, L.y0 + y * (1 - L.fy)).setFlipX(L.mirror && (n + i) % 2 !== 0).setVisible(!this.inRoom));
     }
   },
 
@@ -95,6 +126,7 @@ const PlatformMixin = {
     };
     for (const [x0, x1] of LV.ground) solid(x0, x1, GROUND);
     for (const [x0, x1, top] of LV.hills) solid(x0, x1, top);
+    this.createSecret(solid);
     for (const p of LV.platforms) {
       // the picture's grass reaches 8 px past each end; body offsets are in texture px (ART per KP px), scaled with it.
       // 40 deep (one-way, so only its top counts): a fast fall on a slow frame can't step over it
@@ -112,6 +144,8 @@ const PlatformMixin = {
     const fromAbove = (o, p) => this.time.now >= this.dropUntil && o.body.velocity.y >= Math.min(0, p.body.velocity.y) - 1 && o.body.prev.y + o.body.height <= p.body.y + 8 + Math.abs(p.body.deltaY());
     this.physics.add.collider(h, this.solids);
     this.physics.add.collider(h, this.oneWays, null, fromAbove);
+    this.createBlocks(fromAbove);
+    this.createHazards();
     this.platT = 0; this.rideAt = 0; this.dropUntil = 0;
     this.physics.world.on("worldstep", d => this.stepMovers(d)); // per physics step: several can run in one frame
 
@@ -131,13 +165,13 @@ const PlatformMixin = {
 
     // coins and hibiscus
     const pts = [];
-    for (const c of LV.coins) {
+    for (const c of [...LV.coins, ...this.secretCoins]) {
       if (c.line) { const [x0, x1, y, n] = c.line; for (let i = 0; i < n; i++) pts.push([x0 + (x1 - x0) * i / Math.max(1, n - 1), y]); }
       else { const [x0, x1, base, peak, n] = c.arc; for (let i = 0; i < n; i++) { const t = i / (n - 1); pts.push([x0 + (x1 - x0) * t, base - (base - peak) * 4 * t * (1 - t)]); } }
     }
     if (!this.anims.exists("coinSpin")) this.anims.create({ key: "coinSpin", frames: this.anims.generateFrameNumbers("kpCoinSpin"), frameRate: 8, repeat: -1 });
     this.coins = pts.map(([x, y], i) => this.add.sprite(x, y, "kpCoinSpin").setScale(28 / 64 / ART).setDepth(2).play({ key: "coinSpin", startFrame: i % 4 }));
-    this.coinsTotal = this.coins.length;
+    this.coinsTotal = this.coins.length + this.blockCoins;
     const fk = "kpMist", fs = 72 / this.textures.get(fk).getSourceImage().height; // 72 px tall with its glow: the bottle ~48 px
     this.flowers = LV.flowers.map(([x, y]) => this.add.image(x, y, fk).setScale(fs).setDepth(2));
     // one tween per bottle: picking one up kills its tweens, and a shared tween would stop them all
@@ -145,7 +179,7 @@ const PlatformMixin = {
       this.tweens.add({ targets: f, y: "-=6", duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: i * 170 });
       this.tweens.add({ targets: f, angle: 8, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: i * 170 });
     });
-    this.coinCount = 0; this.flowerCount = 0;
+    this.coinCount = 0; this.flowerCount = 0; this.score = 0;
 
     this.createEnemies();
     this.boss = null; this.gateOpen = false; // the scene object is reused on restart
@@ -156,7 +190,9 @@ const PlatformMixin = {
     this.respawn = { x: LV.start, y: GROUND };
     h.setPosition(LV.start, GROUND);
     this.lastGround = 0; this.jumpBuffer = 0; this.jumping = false; this.holdDir = 0; this.holdSince = 0;
-    this.wasGround = true; this.airVy = 0; this.landUntil = 0; this.nextStep = 0;
+    this.wasGround = true; this.airVy = 0; this.landUntil = 0;
+    this.jumpCut = false; this.stompChain = 0; this.stompSafe = 0; this.skidDust = 0; this.skidding = false;
+    this.leadDir = 1; this.leadTurn = 0; // the camera's lead: the way Mochi has been moving (right at the start)
     this.lookX = -this.viewW() * PLAT.LOOK;
     // the camera may rise above the level when Mochi jumps high (followOffset y, set in updatePlat)
     this.cameras.main.setBounds(0, -PLAT.CAM_UP, WORLD, H + PLAT.CAM_UP).startFollow(h, true, 0.1, 0.3, this.lookX, 0);
@@ -186,7 +222,9 @@ const PlatformMixin = {
       const m = this.physics.add.sprite(x, y, atlas, "idle_0").setOrigin(0.5, fly ? 0.6 : 180 / 192).setScale(C.scale).setDepth(2);
       m.body.setSize(bw, bh).setOffset((192 - bw) / 2, fly ? 192 * 0.6 - bh / 2 : 180 - bh);
       if (fly) { m.body.setAllowGravity(false); m.body.moves = false; }
-      else { this.physics.add.collider(m, this.solids); this.physics.add.collider(m, this.oneWays, null, (o, p) => o.body.velocity.y >= 0 && o.body.prev.y + o.body.height <= p.body.y + 8); }
+      else { this.physics.add.collider(m, this.solids); this.physics.add.collider(m, this.blockGroup, (m, b) => {
+        if (m.mode === "roll" && (m.body.touching.left || m.body.touching.right) && this.time.now - b.bumpAt > 300) this.bumpBlock(b, this.time.now);
+      }, (m, b) => !b.hidden); this.physics.add.collider(m, this.oneWays, null, (o, p) => o.body.velocity.y >= 0 && o.body.prev.y + o.body.height <= p.body.y + 8); }
       Object.assign(m, { E: e, C, atlas, hp: C.hp, mode: C.kind === "hop" ? "wait" : "go", dir: -1, hurtUntil: 0, nextHop: 0, hopAt: 0, t: Math.random() * 6 });
       m.play(this.anims.exists(`${atlas}_walk`) ? `${atlas}_walk` : this.anims.exists(`${atlas}_fly`) ? `${atlas}_fly` : `${atlas}_idle`);
       m.anims.setProgress(Math.random()); // out of step with each other: in step they moved like one machine
@@ -199,6 +237,7 @@ const PlatformMixin = {
     for (const m of this.enemies) {
       if (m.mode === "dead") continue;
       const E = m.E, C = m.C, dx = h.x - m.x;
+      if (m.shellImg) { this.updateShell(m, now, hb); continue; }
       if (now < m.hurtUntil) { m.body.setVelocityX(m.body.velocity.x * 0.9); }
       else if (C.kind === "walk") {
         // turns at either end of its walk, or at a wall (a hill) in the way (the snake walks the same way)
@@ -213,11 +252,79 @@ const PlatformMixin = {
         m.setPosition(tx, ty); // body.moves is off: the body follows the sprite
       } else this.updateHopper(m, dx, now);
       if (m.y > H + 100) { m.mode = "dead"; m.body.enable = false; m.setVisible(false); continue; } // hopped into a pit
-      if (!this.down && !this.won && this.overlaps(hb, m.body)) {
+      if (this.down || this.won) continue;
+      // landing on it: a stomp. Otherwise touching it hurts (not just after a stomp: the bounce may still be leaving it)
+      if (this.stomping(m)) { if (C.shell) this.stomp(m, () => this.shellUp(m)); else this.stomp(m); continue; }
+      if (now >= this.stompSafe && this.overlaps(hb, m.body)) {
         this.hitHero(Math.sign(dx) || 1, 1, m.x);
         if (C.kind !== "fly") { m.body.setVelocityX(-Math.sign(dx) * 140); m.hurtUntil = now + 300; m.dir = -Math.sign(dx) || m.dir; }
       }
     }
+  },
+
+  // hides in its shell: the enemy's sprite is hidden (its body stays, and moves) and the shell picture sits on the body
+  shellUp(m) {
+    const now = this.time.now;
+    m.mode = "shell"; m.shellAt = now; m.kickSafe = now + PLAT.SHELL_SAFE; m.hurtUntil = 0; m.hopAt = 0;
+    m.body.setVelocityX(0);
+    if (!m.shellImg) {
+      m.shellImg = this.add.image(m.x, m.body.bottom, "puShell").setOrigin(0.5, 0.97).setDepth(2);
+      m.shellImg.setScale(m.body.width * 1.05 / m.shellImg.width);
+    }
+    m.shellImg.setTexture("puShell").setFlipX(m.flipX);
+    m.setVisible(false);
+  },
+
+  kickShell(m, dir) {
+    const now = this.time.now;
+    m.mode = "roll"; m.dir = dir; m.chain = 0; m.kickSafe = now + PLAT.SHELL_SAFE;
+    m.shellImg.setTexture("puShell");
+    Sfx.kick(); this.dust(m.x, m.body.bottom, 4);
+    this.addScore(PLAT.SCORE.kill, m.x, m.y - 50);
+  },
+
+  // back out of its shell, walking
+  shellDown(m) {
+    m.shellImg.destroy(); m.shellImg = null;
+    m.mode = "go"; m.hp = m.C.hp; m.setVisible(true).setAlpha(1);
+    m.play(`${m.atlas}_walk`);
+  },
+
+  updateShell(m, now, hb) {
+    const b = m.body, img = m.shellImg, h = this.hero;
+    img.setPosition(b.center.x, b.bottom).setAngle(0);
+    if (m.y > H + 100) { img.destroy(); m.shellImg = null; m.mode = "dead"; b.enable = false; return; } // slid into a pit
+    if (m.mode === "shell") {
+      b.setVelocityX(b.velocity.x * 0.8);
+      const t = now - m.shellAt;
+      if (t > PLAT.SHELL_WAKE - 1200) { img.setTexture("puShellPeek"); img.x += Math.sin(now / 25) * 2; } // peeks out, shaking
+      if (t > PLAT.SHELL_WAKE) return this.shellDown(m);
+    } else {
+      if (b.blocked.left || b.blocked.right) { m.dir = b.blocked.left ? 1 : -1; Sfx.clack(); this.dust(b.center.x, b.bottom, 3); }
+      b.setVelocityX(m.dir * PLAT.SHELL_V);
+      img.setFlipX(m.dir < 0).setAngle(Math.sin(now / 35) * 5);
+      // everything in its way is knocked out: the points double each time, past STOMP_MAX an extra life
+      for (const o of this.enemies) if (o !== m && o.mode !== "dead" && this.overlaps(b, o.body)) {
+        m.chain++;
+        const pts = PLAT.SCORE.kill * 2 ** (m.chain - 1);
+        if (pts > PLAT.SCORE.STOMP_MAX) this.oneUp(o.x, o.y - 60); else this.addScore(pts, o.x, o.y - 60);
+        o.hp = 1; this.hitEnemy(o, m.dir, true);
+      }
+      if (this.boss && this.bossMode !== "dead" && this.bossMode !== "wait" && this.overlaps(b, this.boss.body) && now > (m.bossHitAt || 0)) {
+        m.bossHitAt = now + 500; m.dir = -m.dir; this.strikeBoss();
+      }
+      // far out of view: gone, so it can't clear the level ahead unseen
+      const v = this.cameras.main.worldView;
+      if (m.x < v.x - 500 || m.x > v.right + 500) { img.destroy(); m.shellImg = null; m.mode = "dead"; b.enable = false; m.setVisible(false); return; }
+    }
+    if (this.down || this.won) return;
+    if (this.stomping(m)) { // landing on it: a sliding shell stops, a still one is kicked
+      this.stomp(m, () => { if (m.mode === "roll") { this.shellUp(m); Sfx.kick(); } else this.kickShell(m, Math.sign(m.x - h.x) || 1); });
+      return;
+    }
+    if (!this.overlaps(hb, b) || now < m.kickSafe) return;
+    if (m.mode === "shell") this.kickShell(m, Math.sign(m.x - h.x) || 1); // walked into: kicked
+    else if (now >= this.stompSafe) this.hitHero(Math.sign(h.x - m.x) || 1, 1, m.x);
   },
 
   // the squirrel: waits, then hops at Mochi with a crouch before each leap (the boss levels' monster hop)
@@ -239,16 +346,107 @@ const PlatformMixin = {
     const h = this.hero, dir = h.flipX ? -1 : 1;
     const box = { x: dir > 0 ? h.x - 10 : h.x - PLAT.REACH + 10, y: h.y - 105, width: PLAT.REACH, height: 115 };
     this.strikeFx();
-    for (const m of this.enemies) if (m.mode !== "dead" && this.overlaps(box, m.body)) this.hitEnemy(m, dir);
+    for (const m of this.enemies) if (m.mode !== "dead" && this.overlaps(box, m.body)) {
+      if (!m.C.shell) this.hitEnemy(m, dir);
+      else if (m.shellImg) this.kickShell(m, dir); // a shell: sent the claw's way
+      else { this.impact(m, m.x - dir * 15, m.y - 25, 0xffe066, 0.004); Sfx.hit(); this.shellUp(m); }
+    }
+    for (const b of this.blockGroup.getChildren().slice()) if (b.D.crate && this.overlaps(box, b.body)) this.breakCrate(b);
+    for (const f of this.fruits) if (f.img && this.overlaps(box, { x: f.img.x - 22, y: f.img.y - 22, width: 44, height: 44 })) { this.addScore(PLAT.SCORE.crate, f.img.x, f.img.y - 30); this.smashFruit(f); }
+    if (this.power === "fire") this.shootFire();
     if (this.boss && this.bossMode !== "dead" && this.overlaps(box, this.boss.body)) this.strikeBoss();
   },
 
-  hitEnemy(m, dir) {
+  // landed on an enemy: one hit (the claw's: hit, the arena's monsters have their own), a bounce off it that follows
+  // the jump button (held: high, tapped: low), and stomps strung together without landing ring higher
+  stomp(m, hit = () => this.hitEnemy(m, Math.sign(m.x - this.hero.x) || (this.hero.flipX ? -1 : 1), true)) {
+    const h = this.hero, now = this.time.now;
+    this.stompChain++;
+    h.body.setVelocityY(-PLAT.STOMP_V);
+    this.jumping = true; this.jumpCut = false; this.lastGround = 0; this.dropAt = 0;
+    this.stompSafe = now + 200;
+    const f = 520 * Math.pow(2, Math.min(this.stompChain - 1, 8) / 6); // up a whole tone per stomp in the chain
+    Sfx.tone(f, f * 1.6, 0.09, "square", 0.09); Sfx.noise(0.06, 0.25, 900);
+    this.dust(h.x, h.y, 4);
+    if (this.stompChain > 1) this.sparkle(m.x, m.y - 30, 0xffe066, 4 + 2 * this.stompChain);
+    const pts = PLAT.SCORE.stomp * 2 ** (this.stompChain - 1);
+    if (pts > PLAT.SCORE.STOMP_MAX) this.oneUp(m.x, m.y - 60); else this.addScore(pts, m.x, m.y - 60);
+    const sy = m.scaleY; // squashed under the feet, then back
+    this.tweens.add({ targets: m, scaleY: sy * 0.65, duration: 70, yoyo: true, onComplete: () => m.setScale(m.scaleX, sy) });
+    hit();
+  },
+
+  // Mochi falling onto m (an enemy or a monster): coming down, feet still in its upper part at the last step
+  stomping(m) {
+    const b = this.hero.body, hb = this.inset(b, 12);
+    return b.velocity.y > 60 && b.prev.y + b.height <= m.body.y + m.body.height * PLAT.STOMP_DEPTH
+      && this.overlaps({ x: hb.x, y: hb.y, width: hb.width, height: b.bottom - hb.y }, m.body); // the test reaches the soles
+  },
+
+  // walking, running, skidding and the jump, for both kinds of level. steer: the walk is Mochi's to set (not mid-hurt
+  // or mid-move: the caller sets that speed); stop: stand still on the ground (a punch, a crouch); canJump: a jump may
+  // start; jumpV: its full speed.
+  // Speeds up towards the wanted speed and brakes harder; the air gives less of both and, with no direction held (or
+  // already faster than the wanted speed that way), keeps the jump's momentum, losing only a little to drag. Reversing
+  // fast on the ground skids. The jump: a buffered press, coyote time after a ledge, a fast take-off a little harder;
+  // its height is how long it is held (PLAT's three gravities)
+  moveHero({ dt, now, onGround, dir, running, jumpHeld, steer, stop, canJump, jumpV }) {
+    const h = this.hero, body = h.body;
+    let vx = body.velocity.x;
+    this.skidding = false;
+    if (steer) {
+      const want = stop && onGround ? 0 : dir * (running ? RUN : WALK);
+      if (!onGround && (dir === 0 || (dir === Math.sign(vx) && Math.abs(vx) >= Math.abs(want)))) {
+        vx = Math.sign(vx) * Math.max(0, Math.abs(vx) - PLAT.AIR_DRAG * dt);
+      } else {
+        const a = (want !== 0 && Math.sign(want) === Math.sign(vx) && Math.abs(want) > Math.abs(vx) ? PLAT.ACC : PLAT.DEC) * (onGround ? 1 : PLAT.AIR);
+        vx = vx < want ? Math.min(want, vx + a * dt) : Math.max(want, vx - a * dt);
+      }
+      this.skidding = onGround && !this.busy && dir === -Math.sign(vx) && Math.abs(vx) > PLAT.SKID;
+      if (dir && !this.busy) h.setFlipX(dir < 0);
+      body.setVelocityX(vx);
+    }
+    if (this.skidding) {
+      if (!this.wasSkidding) Sfx.noise(0.14, 0.22, 2200, "bandpass", 0, 500); // a scrape of claws on the dirt
+      if (now > this.skidDust) { this.dust(h.x + Math.sign(vx) * 22, h.y, 2); this.skidDust = now + 70; }
+    }
+    this.wasSkidding = this.skidding;
+
+    if (canJump && this.jumpBuffer && now - this.jumpBuffer < PLAT.BUFFER && now - this.lastGround < PLAT.COYOTE) {
+      body.setVelocityY(-jumpV * (Math.abs(body.velocity.x) > PLAT.RUN_JUMP_AT ? PLAT.RUN_JUMP : 1));
+      this.jumpBuffer = 0; this.lastGround = 0; this.jumping = true; this.jumpCut = false; this.dropAt = 0;
+      if (this.busy === "attack") this.busy = null;
+      Sfx.jump(); this.dust(h.x, h.y, 3);
+    }
+    // gravity by phase: rising with the button held, light; let go while rising, heavy for the rest of the rise (a tap
+    // is a hop, and the arc stays smooth: no speed is cut); falling, in between. A rise that is no jump (a knock-back
+    // hop) falls by the falling rule. A stomp's bounce is a jump too (stomp)
+    if (this.jumping && body.velocity.y < 0 && !jumpHeld) { this.jumping = false; this.jumpCut = true; }
+    if (body.velocity.y >= 0 || this.busy === "hurt") { this.jumping = false; this.jumpCut = false; }
+    body.setGravityY((this.jumping ? PLAT.G_HOLD : this.jumpCut ? PLAT.G_CUT : PLAT.G_FALL) - GRAVITY);
+    if (body.velocity.y > PLAT.MAX_FALL) body.setVelocityY(PLAT.MAX_FALL);
+  },
+
+  // a landing after a real drop: a brief crouch, a thud and a puff of dust (both kinds of level); feeds coyote time
+  landHero(onGround, now) {
+    const h = this.hero;
+    if (onGround) { this.lastGround = now; this.stompChain = 0; }
+    if (onGround && !this.wasGround && this.airVy > 250) { this.landUntil = now + 90; Sfx.land(); this.dust(h.x, h.y, 5); }
+    if (!onGround) this.airVy = h.body.velocity.y;
+    this.wasGround = onGround;
+  },
+
+  // stomped: the stomp scored it already (stomp)
+  hitEnemy(m, dir, stomped) {
+    if (m.shellImg) { m.shellImg.destroy(); m.shellImg = null; m.setVisible(true); }
     m.hp--;
     this.impact(m, m.x - dir * 15, m.y - 25, 0xffe066, 0.004);
     Sfx.hit();
     if (m.hp > 0) { m.hurtUntil = this.time.now + 350; m.hopAt = 0; m.play(`${m.atlas}_hurt`); m.body.setVelocity(dir * 180, m.C.kind === "fly" ? 0 : -120); return; }
-    m.mode = "dead"; m.body.moves = true; m.body.setAllowGravity(true).setVelocity(dir * 140, -180); m.play(`${m.atlas}_faint`);
+    if (!stomped) this.addScore(PLAT.SCORE.kill, m.x, m.y - 50);
+    // a flyer's body was still (moves off, the sprite set by hand): its last-step record is from its spawn, and the
+    // first physics step would carry the sprite that far. reset starts it from where it is now
+    m.mode = "dead"; m.body.reset(m.x, m.y); m.body.moves = true; m.body.setAllowGravity(true).setVelocity(dir * 140, -180); m.play(`${m.atlas}_faint`);
     m.body.checkCollision.none = true; // falls through the floor as it fades
     if (!Sfx.sample(m.atlas, 0.7)) Sfx.pop();
     this.time.delayedCall(500, () => this.tweens.add({ targets: m, alpha: 0, duration: 350, onComplete: () => { m.body.enable = false; m.setVisible(false); } }));
@@ -259,36 +457,40 @@ const PlatformMixin = {
     const dt = Math.min(0.05, this.game.loop.delta / 1000);
     if (this.over) {
       if (this.boss) { this.updateBoss(); this.bossShadow.setVisible(this.boss.visible); } // it roars over the fainted cat and walks home
-      if (JD(k.ENTER) || JD(k.SPACE)) this.continuePlat();
-      else if (JD(k.R)) this.playLevel(this.levelN);
+      const go = JD(k.ENTER) || JD(k.SPACE); // JustDown is used up when read: once
+      if (go && this.lives > 0) this.continuePlat();
+      else if (go || JD(k.R)) this.playLevel(this.levelN); // no lives left: Enter starts the level afresh too
       return;
     }
-    if (this.won) { body.setVelocityX(body.velocity.x * 0.85); return this.updatePlatShadow(); }
+    if (this.won) { body.setVelocityX(body.velocity.x * 0.85); body.setGravityY(0); return this.updatePlatShadow(); } // the victory hops at plain gravity
+    if (this.warping) return;
     this.mana = Math.min(MANA_MAX, this.mana + MANA_REGEN * dt);
     this.drawMana();
     this.timeLeft = Math.max(0, this.timeLeft - dt);
     this.drawTimer();
     if (this.timeLeft <= 0) return this.gameOver("Time's up!", true);
     this.updateEnemies(dt);
-    if (this.boss) {
+    if (this.boss && !this.inRoom) {
       this.updateBoss();
       this.bossShadow.setVisible(this.boss.visible);
       // the arena's left edge is a pit: the boss stops there (knock-back too)
       if (this.boss.x < this.LV.arena) this.boss.body.setVelocityX(Math.max(0, this.boss.body.velocity.x));
     }
     this.updatePickups();
+    this.updateBlocks(now);
+    this.updateFire(now);
+    this.updateHazards(now, dt);
     if (h.y > H + 60) return this.fallOut();
     if (this.down) { body.setVelocityX(0); return this.updatePlatShadow(); }
 
     // riding a platform that moves down leaves the feet a hair above it after each step: stepMovers puts them back
     const onGround = body.blocked.down || body.touching.down || now - this.rideAt < 50;
-    if (onGround) this.lastGround = now;
-    if (onGround && !this.wasGround && this.airVy > 250) { this.landUntil = now + 90; Sfx.land(); this.dust(h.x, h.y, 5); }
-    if (!onGround) this.airVy = body.velocity.y;
-    this.wasGround = onGround;
+    this.landHero(onGround, now);
+    if (this.updateSecret(onGround, now)) return;
     // down on a floating platform (not on the ground or a hill): drop through it; the one-way test and the
     // mover carry ignore it for a moment, long enough for the feet to pass its top
-    const onSolid = this.solids.some(z => Math.abs(z.body.top - body.bottom) < 3 && body.right > z.body.left && body.x < z.body.right);
+    const walls = [...this.solids, ...this.blockGroup.getChildren()];
+    const onSolid = walls.some(z => Math.abs(z.body.top - body.bottom) < 3 && body.right > z.body.left && body.x < z.body.right);
     // a short crouch first (dropAt: when it ends), so the drop reads as hopping off, not falling out
     if ((JD(k.DOWN) || JD(k.S)) && onGround && !onSolid && !this.busy && !this.dropAt) this.dropAt = now + 120;
     if (this.dropAt && this.busy) this.dropAt = 0; // a bite mid-crouch: no drop
@@ -302,32 +504,30 @@ const PlatformMixin = {
     const left = k.LEFT.isDown || k.A.isDown, right = k.RIGHT.isDown || k.D.isDown, dir = (right ? 1 : 0) - (left ? 1 : 0);
     const jumpHeld = k.SPACE.isDown || k.UP.isDown || k.W.isDown;
     if (JD(k.SPACE) || JD(k.UP) || JD(k.W)) this.jumpBuffer = now;
+    this.attackCancel(dir, now);
     // read only when free: a tap late in a punch waits for it to end, then throws the combo's next punch
     const attack = !this.busy && this.attackPressed();
     if (dir !== this.holdDir) { this.holdDir = dir; this.holdSince = now; }
     const running = k.SHIFT.isDown || (dir !== 0 && now - this.holdSince > PLAT.RUN_RAMP);
 
-    // horizontal: speed up towards the wanted speed, brake harder than that; the air gives less of both
-    let vx = body.velocity.x;
-    if (this.busy === "hurt") vx *= 0.94;
-    else {
-      const want = (this.busy === "attack" || this.dropAt || crouch) && onGround ? 0 : dir * (running ? RUN : WALK);
-      const a = (want !== 0 && Math.sign(want) === Math.sign(vx) && Math.abs(want) > Math.abs(vx) ? PLAT.ACC : PLAT.DEC) * (onGround ? 1 : PLAT.AIR);
-      vx = vx < want ? Math.min(want, vx + a * dt) : Math.max(want, vx - a * dt);
-      if (dir && !this.busy) h.setFlipX(dir < 0);
+    // a jump that nearly made it: in the air, pressing into a block's side with the feet only just under its top,
+    // Mochi is stepped up onto it rather than sliding down its face
+    if (!onGround && dir && !this.busy && body.velocity.y > -120 && (dir > 0 ? body.blocked.right : body.blocked.left)) {
+      for (const z of walls) {
+        const zb = z.body, up = body.bottom - zb.top;
+        const side = dir > 0 ? Math.abs(body.right - zb.left) < 4 : Math.abs(body.x - zb.right) < 4;
+        if (side && up > 0 && up <= PLAT.LEDGE) { body.y -= up + 1; body.setVelocity(dir * WALK * 0.6, 0); break; }
+      }
     }
-    body.setVelocityX(vx);
 
-    // jump: buffered press, coyote time after a ledge; let go early for a short hop
-    if (this.jumpBuffer && now - this.jumpBuffer < PLAT.BUFFER && now - this.lastGround < PLAT.COYOTE && this.busy !== "hurt") {
-      body.setVelocityY(-PLAT.JUMP_V); this.jumpBuffer = 0; this.lastGround = 0; this.jumping = true; this.dropAt = 0;
-      if (this.busy === "attack") this.busy = null;
-      Sfx.jump(); this.dust(h.x, h.y, 3);
-    }
-    if (this.jumping && !jumpHeld && body.velocity.y < 0) { body.setVelocityY(body.velocity.y * PLAT.JUMP_CUT); this.jumping = false; }
-    if (body.velocity.y >= 0) this.jumping = false;
-    body.setGravityY(body.velocity.y > 0 ? GRAVITY * PLAT.FALL_G : 0);
-    if (body.velocity.y > PLAT.MAX_FALL) body.setVelocityY(PLAT.MAX_FALL);
+    if (this.busy === "hurt") body.setVelocityX(body.velocity.x * 0.94); // the knock-back slides out
+    this.moveHero({ dt, now, onGround, dir, running, jumpHeld, steer: this.busy !== "hurt",
+      stop: this.busy === "attack" || this.dropAt || crouch, canJump: this.busy !== "hurt", jumpV: PLAT.JUMP_V });
+    const vx = body.velocity.x;
+    // the wau kite: jump held on the way down glides
+    const gliding = this.power === "wau" && jumpHeld && !onGround && body.velocity.y >= 0 && this.busy !== "hurt";
+    if (gliding && body.velocity.y > PLAT.GLIDE_FALL) body.setVelocityY(PLAT.GLIDE_FALL);
+    this.updateKite(gliding, now);
 
     if (attack && !this.busy) {
       if (this.mana >= MANA_ATTACK) { this.mana -= MANA_ATTACK; this.oneShot("attack"); }
@@ -338,24 +538,31 @@ const PlatformMixin = {
     // around the walk threshold; standing still reads right and stays steady
     const pushing = (dir > 0 && body.blocked.right) || (dir < 0 && body.blocked.left), av = pushing ? 0 : Math.abs(vx);
     if (!this.busy) {
+      h.anims.timeScale = 1;
       // 80 ms grace: a platform moving down lifts the feet for a frame
       if (this.dropAt || crouch) { h.anims.stop(); h.setTexture("hero", "jump_0"); } // crouching, or about to hop off
       else if (!onGround && now - this.lastGround > 80) { h.anims.stop(); const vy = body.velocity.y; h.setTexture("hero", vy < -200 ? "jump_1" : vy < 150 ? "jump_2" : "jump_3"); }
-      else if (now < this.landUntil) { h.anims.stop(); h.setTexture("hero", "jump_0"); }
-      else if (av > 170) this.playIf("run");
-      else if (av > 15) this.playIf("walk");
+      else if (now < this.landUntil || this.skidding) { h.anims.stop(); h.setTexture("hero", "jump_0"); } // landing, or braced in a skid
+      // the stride keeps pace with the ground speed, so the feet don't slide while speeding up or slowing down
+      else if (av > 170) { this.playIf("run"); h.anims.timeScale = Phaser.Math.Clamp(av / RUN, 0.75, 1.2); }
+      else if (av > 15) { this.playIf("walk"); h.anims.timeScale = Phaser.Math.Clamp(av / WALK, 0.55, 1.3); }
       else this.playIf("idle");
     }
-    if (onGround && av > 15 && now > this.nextStep) { Sfx.step(); this.nextStep = now + (av > 170 ? 230 : 340); }
 
     this.updateCheckpoints();
     if (Math.abs(h.x - this.LV.gate) < 40 && onGround) {
       if (!this.boss || this.gateOpen) this.winPlat();
       else if (now > (this.gateNagAt || 0)) { this.say(`DEFEAT THE ${this.BC.name.toUpperCase()} FIRST!`, 1500); this.gateNagAt = now + 2500; }
     }
-    // camera leads in the facing direction, eased so turning round doesn't jerk the view
-    const lead = (h.flipX ? 1 : -1) * this.viewW() * PLAT.LOOK;
-    this.lookX += (lead - this.lookX) * Math.min(1, dt * 2.2);
+    // camera leads the way Mochi is moving, not facing: it swaps sides only after CAM_TURN of steady movement the other
+    // way, so turning round, a step back or a skid doesn't swing the view; eased so the swap doesn't jerk it
+    const mv = Math.abs(vx) > 60 && !pushing ? Math.sign(vx) : 0;
+    if (mv && mv !== this.leadDir) {
+      if (!this.leadTurn) this.leadTurn = now;
+      else if (now - this.leadTurn > PLAT.CAM_TURN) { this.leadDir = mv; this.leadTurn = 0; }
+    } else this.leadTurn = 0;
+    const lead = -this.leadDir * this.viewW() * PLAT.LOOK;
+    this.lookX += (lead - this.lookX) * Math.min(1, dt * 1.8);
     // vertical: the camera aims at scrollY 0 (the level's own view) until the feet pass CAM_FEET, then rises with them
     this.cameras.main.setFollowOffset(this.lookX, Math.max(h.y - H / 2, PLAT.CAM_FEET - H / 2));
     this.updatePlatShadow();
@@ -390,13 +597,14 @@ const PlatformMixin = {
     const b = this.hero.body, cx = b.x + b.width / 2, cy = b.y + b.height / 2, hw = b.width / 2 + 12, hh = b.height / 2 + 12;
     const near = o => o.visible && o.active && Math.abs(o.x - cx) < hw && Math.abs(o.y - cy) < hh;
     for (const c of this.coins) if (!c.taken && near(c)) {
-      c.taken = true; this.coinCount++; Sfx.coin();
+      c.taken = true; this.gainCoin(c.x, c.y);
       this.tweens.killTweensOf(c);
       this.tweens.add({ targets: c, y: c.y - 40, alpha: 0, duration: 300, ease: "Quad.easeOut", onComplete: () => c.setVisible(false) });
       this.paintCounters(true);
     }
+    for (const it of this.items) if (it.ready && !it.taken && near(it)) this.takeItem(it);
     for (const f of this.flowers) if (!f.taken && near(f)) {
-      f.taken = true; this.flowerCount++; Sfx.flower();
+      f.taken = true; this.flowerCount++; Sfx.flower(); this.addScore(PLAT.SCORE.mist, f.x, f.y - 30);
       this.sparkle(f.x, f.y, 0xff6a8a, 12);
       this.tweens.killTweensOf(f);
       this.tweens.add({ targets: f, scale: f.scale * 1.8, alpha: 0, duration: 400, onComplete: () => f.setVisible(false) });
@@ -407,6 +615,7 @@ const PlatformMixin = {
 
   updateCheckpoints() {
     const h = this.hero;
+    if (this.inRoom) return; // the room is past the level's end: past every flag
     for (const f of this.checkpoints) if (!f.on && h.x > f.cpX - 20) {
       f.on = true; f.setFrame("up");
       this.tweens.add({ targets: f, scaleY: f.scaleY * 1.15, duration: 140, yoyo: true });
@@ -419,6 +628,7 @@ const PlatformMixin = {
 
   // fell into a pit: one paw lost, back to the last checkpoint
   fallOut() {
+    this.setPower(null);
     this.heroHP = Math.max(0, this.heroHP - 1);
     this.drawHud(); this.hudHit(1); Sfx.yelp();
     if (this.heroHP <= 0) return this.gameOver("Mochi fell into the paddy!", true);
@@ -428,16 +638,22 @@ const PlatformMixin = {
 
   placeAtRespawn() {
     const h = this.hero;
+    if (this.inRoom) this.setRoom(false);
+    this.warping = false; h.body.moves = true;
+    for (const f of this.fruits) { this.clearFruit(f); f.next = this.time.now + 1500; }
     h.body.reset(this.respawn.x, this.respawn.y); // reset, not setPosition: a stale previous position would push the body down through the floor
     h.setFlipX(false).setAlpha(1).play("idle");
     this.busy = null; this.down = false; this.heroKO = false; this.landUntil = 0; this.dropAt = 0;
+    this.jumping = false; this.jumpCut = false; this.stompChain = 0; this.leadDir = 1; this.leadTurn = 0; // faces right again
     this.invulnUntil = this.time.now + PLAT.INVULN;
     this.tweens.add({ targets: h, alpha: 0.4, duration: 120, yoyo: true, repeat: 5, onComplete: () => h.setAlpha(1) });
   },
 
+  // costs a life; with none left the card offers only a fresh start of the level
   gameOver(why, sound) {
     if (this.over) return;
     this.over = true; this.down = true; this.heroKO = true;
+    this.lives = Math.max(0, this.lives - 1); this.paintLives(); this.setPower(null);
     if (sound) Sfx.lose();
     this.banner.setText("");
     if (this.pad) for (const id of [...this.padTouch.keys()]) this.padRelease({ id });
@@ -446,6 +662,7 @@ const PlatformMixin = {
   },
 
   continuePlat() {
+    if (this.lives <= 0) return;
     this.overShown?.destroy(); this.overShown = null; this.overBtns = null; this.over = false;
     this.heroHP = HERO_HP; this.mana = MANA_MAX; this.timeLeft = Math.max(this.timeLeft, 90);
     this.placeAtRespawn();
@@ -475,12 +692,13 @@ const PlatformMixin = {
     for (let i = 0; i < 4; i++) this.time.delayedCall(i * 250, () => this.sparkle(h.x + Phaser.Math.Between(-60, 60), h.y - Phaser.Math.Between(40, 130), 0xffe066, 10));
     Sfx.music.stop(); Sfx.win();
     progress.clear(this.levelN);
-    const time = this.LV.time - this.timeLeft;
-    const best = progress.record(this.levelN, { coins: this.coinCount, flowers: this.flowerCount });
+    const time = this.LV.time - this.timeLeft, bonus = Math.ceil(this.timeLeft) * PLAT.SCORE.time;
+    const stars = 1 + (this.flowerCount === this.flowers.length) + (this.coinCount >= PLAT.STAR_COINS * this.coinsTotal);
+    const best = progress.record(this.levelN, { coins: this.coinCount, flowers: this.flowerCount, stars, score: this.score + bonus });
     this.gear.setVisible(false);
     const next = nextLevel(this.levelN);
     this.time.delayedCall(1600, () => this.clearCard({ coins: this.coinCount, coinsTotal: this.coinsTotal,
-      flowers: this.flowerCount, flowersTotal: this.flowers.length, time, best, next }));
+      flowers: this.flowerCount, flowersTotal: this.flowers.length, time, best, next, score: this.score, bonus, stars }));
   },
 
   // little round puffs at Mochi's feet (take-off, landing)
@@ -513,7 +731,11 @@ const PlatformMixin = {
     this.flowerText = this.add.text(0, 0, "", font).setOrigin(0, 0.5);
     this.coinIcon = this.add.image(0, 0, "kpCoin");
     this.flowerIcon = this.add.image(0, 0, "kpMist");
-    this.platHud = this.add.container(0, 0, [this.timerPiece, this.coinPiece, this.flowerPiece, this.coinIcon, this.flowerIcon, this.timerText, this.coinText, this.flowerText]).setScrollFactor(0).setDepth(10);
+    // lives on the right of the Mochi panel's name plate; the score under the timer
+    this.livesText = this.add.text(0, 0, "", font).setOrigin(1, 0.5);
+    this.powerIcon = this.add.image(0, 0, "puFire").setVisible(false);
+    this.scoreText = this.add.text(0, 0, "", { ...font, font: "bold 12px Tahoma" }).setOrigin(0.5, 0.5);
+    this.platHud = this.add.container(0, 0, [this.timerPiece, this.coinPiece, this.flowerPiece, this.coinIcon, this.flowerIcon, this.timerText, this.coinText, this.flowerText, this.livesText, this.scoreText, this.powerIcon]).setScrollFactor(0).setDepth(10);
     this.layoutPlatHud();
   },
 
@@ -531,11 +753,349 @@ const PlatformMixin = {
     const tc = Math.min(VW / 2, cx - 85 * S - GAP - 237 * S), tx = tc - 240 * S;
     this.timerPiece.setPosition(tx, y - 109 * S);
     this.timerText.setPosition(tx + 183 * S, y + 1);
+    this.scoreText.setPosition(tx + 240 * S, y + 25);
+    this.livesText.setPosition(LIVES_X * HUD_S, LIVES_Y * HUD_S);
+    this.powerIcon.setPosition(POWER_X * HUD_S, POWER_Y * HUD_S);
     const size = (img, px) => img.setDisplaySize(px, px * img.height / img.width);
     const k = S / 0.36; // icon sizes below are for the pills at 0.36
     size(this.coinIcon.setPosition(cx, y), 22 * k); this.flowerIcon.setPosition(fx, y).setDisplaySize(30 * k * this.flowerIcon.width / this.flowerIcon.height, 30 * k); // a tall bottle: sized by height
     this.coinText.setPosition(cx + 50 * S, y + 1); this.flowerText.setPosition(fx + 50 * S, y + 1);
-    this.paintCounters(); this.drawTimer(true);
+    this.paintCounters(); this.drawTimer(true); this.paintLives(); this.addScore(0);
+  },
+
+  paintLives(pop) {
+    this.livesText?.setText(`×${this.lives}`);
+    if (pop) { this.tweens.killTweensOf(this.livesText); this.livesText.setScale(1); this.tweens.add({ targets: this.livesText, scale: 1.5, duration: 120, yoyo: true, repeat: 1 }); }
+  },
+
+  // p points; at x,y (world) they float up from where they were won
+  addScore(p, x, y) {
+    this.score += p;
+    this.scoreText?.setText(String(this.score).padStart(6, "0"));
+    if (x !== undefined) this.floatText(x, y, String(p), "#ffffff");
+  },
+
+  gainCoin(x, y) {
+    this.coinCount++; Sfx.coin(); this.addScore(PLAT.SCORE.coin); this.paintCounters(true);
+    if (this.coinCount % LIFE_COINS === 0) this.oneUp(x, y - 20);
+  },
+
+  // hit-blocks (LV.blocks: { x: left edge, top, item, crate }): solid squares. A bonus block bumped from below gives its
+  // item (coin, coins: one a bump, ketupat, fire, wau; none: a coin) and goes dull; a crate breaks (bump, claw, fire),
+  // with a coin when item is coin. fromAbove: the one-way platforms' test (createPlat)
+  createBlocks(fromAbove) {
+    const S = PLAT.BLOCK;
+    this.blockGroup = this.physics.add.staticGroup(); this.items = []; this.bumped = []; this.blockCoins = 0;
+    this.power = null; this.emberAt = 0;
+    for (const d of [...(this.LV.blocks || []), ...this.secretBlocks]) {
+      const b = this.blockGroup.create(d.x + S / 2, d.top + S / 2, d.crate ? "puCrate" : "puBlock").setDisplaySize(S, S).setDepth(2).refreshBody();
+      b.D = d; b.bumpAt = 0; b.home = b.y;
+      b.left = d.crate ? 1 : d.item === "coins" ? PLAT.BLOCK_COINS : 1; // gifts left
+      b.surf = { x0: d.x, x1: d.x + S, top: d.top };
+      b.hidden = !!d.hidden;
+      if (b.hidden) b.setVisible(false); else this.surfaces.push(b.surf);
+      if (d.item === "coin" || d.item === "coins" || (!d.crate && !d.item)) this.blockCoins += b.left;
+    }
+    // a head bump; several blocks touched at once: updateBlocks takes the one nearest Mochi's middle
+    this.physics.add.collider(this.hero, this.blockGroup, (h, b) => { if (h.body.touching.up || h.body.blocked.up) this.bumped.push(b); },
+      (h, b) => !b.hidden || (h.body.velocity.y < 0 && h.body.prev.y >= b.body.bottom - 6));
+    this.fireGroup = this.physics.add.group();
+    this.physics.add.collider(this.fireGroup, this.solids);
+    this.physics.add.collider(this.fireGroup, this.oneWays, null, (f, p) => f.body.velocity.y >= 0 && f.body.prev.y + f.body.height <= p.body.y + 8);
+    this.physics.add.collider(this.fireGroup, this.blockGroup, (f, b) => {
+      if (!f.body.touching.left && !f.body.touching.right) return; // landed on top: it bounces on
+      if (b.D.crate) this.breakCrate(b);
+      f.dead = true;
+    }, (f, b) => !b.hidden);
+    this.kite = this.add.image(0, 0, "puWau").setScale(1.1 / ART).setDepth(2.9).setVisible(false);
+    this.kiteLine = this.add.graphics().setDepth(2.9);
+  },
+
+  // level 2's durians (LV.fruit: x): while Mochi is near, one falls at x again and again, its shadow showing first;
+  // level 4's bouncy leaves (LV.leaves: x): on the surface at x, they fling a Mochi landing on them high
+  createHazards() {
+    this.fruits = (this.LV.fruit || []).map(x => ({ x, next: 0, img: null, shadow: null }));
+    this.leaves = (this.LV.leaves || []).map(x => {
+      const ground = this.surfaceTopAt(x, 0, true) ?? GROUND;
+      const img = this.add.image(x, ground + 4, "krLeaf").setOrigin(0.5, 1).setScale(1 / ART).setDepth(1.6);
+      return { x, top: ground + 4 - img.displayHeight + 10, img }; // the leaf's face is 10 px under the picture's top
+    });
+  },
+
+  updateHazards(now, dt) {
+    const h = this.hero, b = h.body, k = this.keys;
+    for (const l of this.leaves) if (!this.down && b.velocity.y > 0 && Math.abs(h.x - l.x) < 62 && b.prev.y + b.height <= l.top + 10 && b.bottom >= l.top) {
+      const held = k.SPACE.isDown || k.UP.isDown || k.W.isDown;
+      b.y = l.top - b.height; b.setVelocityY(held ? -PLAT.LEAF_V : -PLAT.LEAF_TAP_V);
+      this.jumping = held; this.jumpCut = false; this.lastGround = 0; this.stompChain = 0; this.jumpBuffer = 0;
+      Sfx.boing(); this.dust(h.x, l.top, 4);
+      this.tweens.killTweensOf(l.img); l.img.setScale(1 / ART);
+      this.tweens.add({ targets: l.img, scaleY: 0.7 / ART, scaleX: 1.08 / ART, duration: 80, yoyo: true, ease: "Quad.easeOut" });
+    }
+    const top = this.cameras.main.worldView.y;
+    for (const f of this.fruits) {
+      if (!f.shadow && now >= f.next && h.x > f.x - 420 && h.x < f.x + 120 && !this.inRoom && !this.down) {
+        f.top = this.surfaceTopAt(f.x, -400) ?? H + 80;
+        f.shadow = this.add.ellipse(f.x, f.top + 2, 56, 14, 0x000000, 0.28).setScale(0.15).setDepth(1);
+        this.tweens.add({ targets: f.shadow, scale: 1, duration: PLAT.FRUIT_WARN + 650 });
+        f.dropAt = now + PLAT.FRUIT_WARN;
+      }
+      if (f.shadow && !f.img && now >= f.dropAt) {
+        f.img = this.add.image(f.x, top - 40, "puDurian").setScale(1 / ART).setDepth(2.5); f.vy = 0;
+        Sfx.tone(900, 500, 0.25, "sine", 0.05);
+      }
+      if (!f.img) continue;
+      f.vy += PLAT.FRUIT_G * dt; f.img.y += f.vy * dt; f.img.angle += 160 * dt;
+      const box = { x: f.img.x - 18, y: f.img.y - 18, width: 36, height: 36 };
+      if (!this.down && now >= this.invulnUntil && this.overlaps(box, this.inset(b, 12))) { this.hitHero(Math.sign(h.x - f.x) || 1, 1, f.x); this.smashFruit(f); continue; }
+      const m = this.enemies.find(m => m.mode !== "dead" && m.C.kind !== "fly" && this.overlaps(box, m.body));
+      if (m) { m.hp = 1; this.hitEnemy(m, Math.sign(m.x - f.x) || 1); this.smashFruit(f); continue; }
+      if (f.img.y + 20 >= f.top) this.smashFruit(f);
+    }
+  },
+
+  smashFruit(f) {
+    const x = f.img.x, y = f.img.y;
+    Sfx.smash(); this.dust(x, y + 16, 6); this.sparkle(x, y, 0xd8d040, 6);
+    this.clearFruit(f); f.next = this.time.now + PLAT.FRUIT_GAP + Math.random() * 600;
+  },
+
+  clearFruit(f) {
+    f.img?.destroy(); f.shadow?.destroy(); f.img = null; f.shadow = null;
+  },
+
+  // the secret (LV.secret: { x, exit, prop, room, ladder }): the prop stands on the ground at x and again at exit. Down on it
+  // (on a touch screen: standing still on it) takes Mochi into a bonus room built past the level's end; the room's
+  // ladder brings Mochi up out of the prop at exit, further on. solid: createPlat's, for the room's floor and steps
+  createSecret(solid) {
+    this.secretCoins = []; this.secretBlocks = []; this.inRoom = false; this.warping = false; this.stillSince = 0; this.hintAt = 0;
+    const S = this.LV.secret;
+    if (!S) return;
+    const rx = this.roomX = WORLD + 2000, W = PLAT.ROOM_W, f = x => rx + x * W / 782; // laid out on a 782-wide room
+    const prop = x => this.add.image(x, (this.surfaceTopAt(x, 0, true) ?? GROUND) + 6, S.prop).setOrigin(0.5, 1).setScale(1 / ART).setDepth(1);
+    this.secretIn = prop(S.x); prop(S.exit);
+    const bg = this.add.image(rx, H, S.room).setOrigin(0, 1).setDepth(-9);
+    bg.setScale(Math.max(W / bg.width, H / bg.height));
+    solid(rx - 200, rx + W + 200, GROUND);
+    solid(f(250), f(350), 264); solid(f(430), f(530), 224);
+    this.secretCoins = [{ line: [f(60), f(200), 290, 4] }, { line: [f(265), f(335), 230, 3] }, { line: [f(445), f(515), 190, 3] },
+      { arc: [f(352), f(428), 226, 170, 3] }, { line: [f(560), f(640), 290, 3] }];
+    this.secretBlocks = [{ x: f(106), top: 138, item: "coins" }];
+    this.ladderX = rx + W * S.ladder; // the ladder in the room's picture, as a share of its width
+  },
+
+  // true while it has taken over the frame (going in or out)
+  updateSecret(onGround, now) {
+    const S = this.LV.secret, h = this.hero, k = this.keys, JD = Phaser.Input.Keyboard.JustDown;
+    if (!S) return false;
+    if (this.inRoom) {
+      if (onGround && h.x > this.ladderX - 30) { this.exitRoom(); return true; } // at the ladder, or jumped past it to the wall
+      return false;
+    }
+    if (Math.abs(h.body.velocity.x) > 5 || !onGround) this.stillSince = now;
+    const near = Math.abs(h.x - S.x);
+    if (near < 400 && now > this.hintAt) { // a glint now and then over the prop
+      this.hintAt = now + 1600;
+      this.sparkle(S.x + Phaser.Math.Between(-30, 30), GROUND - Phaser.Math.Between(60, 100), 0xffe066, 4);
+    }
+    if (near < 26 && onGround && !this.busy && ((JD(k.DOWN) || JD(k.S)) || (this.touch && now - this.stillSince > 700))) { this.enterRoom(); return true; }
+    return false;
+  },
+
+  // body.moves off while the picture is tweened: the body follows it
+  warp(tween, then) {
+    const h = this.hero;
+    this.warping = true; this.busy = null; h.body.moves = false; h.body.setVelocity(0, 0);
+    h.anims.stop(); h.setTexture("hero", "jump_0");
+    this.tweens.add({ targets: h, ...tween, duration: 380, ease: "Quad.easeIn", onComplete: () => {
+      this.cameras.main.fadeOut(180, 0, 0, 0);
+      this.time.delayedCall(200, () => { then(); this.cameras.main.fadeIn(250, 0, 0, 0); });
+    } });
+  },
+
+  enterRoom() {
+    const h = this.hero;
+    Sfx.warpDown();
+    this.warp({ y: h.y + 50, alpha: 0 }, () => {
+      this.setRoom(true);
+      h.setAlpha(1); h.body.moves = true; h.body.reset(this.roomX + 70, GROUND - 170);
+      this.cameras.main.centerOn(h.x, H / 2);
+      this.warping = false;
+      this.say("SECRET ROOM!", 1400);
+    });
+  },
+
+  exitRoom() {
+    const h = this.hero, x = this.LV.secret.exit, top = this.surfaceTopAt(x, 0, true) ?? GROUND;
+    Sfx.warpUp();
+    this.warp({ y: h.y - 140, alpha: 0 }, () => {
+      this.setRoom(false);
+      h.setPosition(x, top + 50).setAlpha(1).setFlipX(false);
+      this.cameras.main.centerOn(x, H / 2);
+      this.tweens.add({ targets: h, y: top - 30, duration: 300, ease: "Quad.easeOut", onComplete: () => {
+        h.body.moves = true; h.body.reset(x, top - 30); this.warping = false; this.lastGround = 0;
+      } });
+    });
+  },
+
+  // the room: the camera and the world's side walls close round it, the level's scenery layers hide
+  setRoom(on) {
+    this.inRoom = on;
+    const c = this.cameras.main, rx = this.roomX, W = PLAT.ROOM_W;
+    c.setBounds(on ? rx : 0, -PLAT.CAM_UP, on ? W : WORLD, H + PLAT.CAM_UP);
+    c.setBackgroundColor(on ? 0x140d08 : 0x3494e1);
+    this.physics.world.setBounds(on ? rx : 40, 0, on ? W : WORLD - 80, H);
+    if (this.boss) { // it would be pushed inside the room's walls: it waits, still
+      if (on) { this.bossBody = this.boss.body.enable; this.boss.body.enable = false; } else this.boss.body.enable = this.bossBody ?? true;
+    }
+    this.scrollParallax();
+  },
+
+  updateBlocks(now) {
+    if (!this.bumped.length) return;
+    const h = this.hero, b = this.bumped.reduce((a, c) => Math.abs(c.x - h.x) < Math.abs(a.x - h.x) ? c : a);
+    this.bumped.length = 0;
+    if (b.active && now - b.bumpAt > 200) this.bumpBlock(b, now);
+  },
+
+  bumpBlock(b, now) {
+    const S = PLAT.BLOCK, d = b.D;
+    b.bumpAt = now;
+    if (b.hidden) { b.hidden = false; b.setVisible(true); this.surfaces.push(b.surf); this.sparkle(b.x, b.y, 0xffe066, 8); }
+    // an enemy standing on it is knocked out
+    for (const m of this.enemies) if (m.mode !== "dead" && m.C.kind !== "fly" && Math.abs(m.body.bottom - d.top) < 8 && m.body.right > d.x && m.body.x < d.x + S) {
+      m.hp = 1; this.hitEnemy(m, Math.sign(m.x - b.x) || 1);
+    }
+    if (d.crate) return this.breakCrate(b);
+    if (!b.left) return Sfx.knock();
+    Sfx.bump();
+    this.tweens.add({ targets: b, y: b.home - 10, duration: 70, yoyo: true, ease: "Quad.easeOut", onComplete: () => { b.y = b.home; } });
+    b.left--;
+    const item = d.item || "coin";
+    if (item.startsWith("coin")) this.popCoin(b.x, d.top); else this.spawnItem(item, b);
+    if (!b.left) b.setTexture("puBlockUsed");
+  },
+
+  // a coin jumps out of a block's top and is Mochi's
+  popCoin(x, top) {
+    this.gainCoin(x, top - 40);
+    const c = this.add.sprite(x, top - 12, "kpCoinSpin").setScale(28 / 64 / ART).setDepth(3).play("coinSpin");
+    this.tweens.add({ targets: c, y: top - 84, duration: 240, ease: "Quad.easeOut", yoyo: true, onComplete: () => { this.sparkle(c.x, c.y, 0xffe066, 5); c.destroy(); } });
+  },
+
+  breakCrate(b) {
+    const d = b.D, S = PLAT.BLOCK, cx = b.x, cy = b.y;
+    Sfx.crack(); this.addScore(PLAT.SCORE.crate, cx, cy - 30);
+    this.surfaces.splice(this.surfaces.indexOf(b.surf), 1);
+    b.destroy();
+    for (let i = 0; i < 4; i++) { // four quarters fly apart and fall
+      const q = this.add.image(cx, cy, "puCrate").setCrop((i % 2) * 72, (i >> 1) * 72, 72, 72).setDisplaySize(S, S).setDepth(3);
+      const sx = i % 2 ? 1 : -1;
+      this.tweens.add({ targets: q, x: cx + sx * Phaser.Math.Between(40, 80), angle: sx * Phaser.Math.Between(90, 240), duration: 700 });
+      this.tweens.add({ targets: q, y: { value: cy + 260, ease: "Quad.easeIn" }, alpha: { value: 0, ease: "Quad.easeIn" }, duration: 700, onComplete: () => q.destroy() });
+      this.tweens.add({ targets: q, y: cy - Phaser.Math.Between(40, 70) - (i >> 1 ? 0 : 20), duration: 180, ease: "Quad.easeOut" });
+    }
+    if (d.item === "coin") this.popCoin(cx, d.top);
+  },
+
+  // a power-up rises out of the block's top and waits there, bobbing
+  spawnItem(kind, b) {
+    const it = this.add.image(b.x, b.home, { ketupat: "puKetupat", fire: "puFire", wau: "puWau", "1up": "puOneUp" }[kind]).setScale(0.9 / ART).setDepth(1.5);
+    it.kind = kind; it.ready = false; it.taken = false;
+    Sfx.sprout();
+    this.tweens.add({ targets: it, y: b.D.top - it.displayHeight / 2 + 2, duration: 500, ease: "Quad.easeOut", onComplete: () => {
+      it.ready = true;
+      this.tweens.add({ targets: it, y: "-=6", duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    } });
+    this.items.push(it);
+  },
+
+  takeItem(it) {
+    it.taken = true; this.tweens.killTweensOf(it);
+    this.tweens.add({ targets: it, scale: it.scale * 1.6, alpha: 0, duration: 300, onComplete: () => it.destroy() });
+    this.sparkle(it.x, it.y, it.kind === "ketupat" || it.kind === "1up" ? 0x7dff8a : 0xffc04a, 12);
+    if (it.kind === "1up") return this.oneUp(it.x, it.y - 30);
+    Sfx.power(); this.addScore(PLAT.SCORE.power, it.x, it.y - 30);
+    if (it.kind === "ketupat") { if (this.heroHP < HERO_HP) { this.heroHP++; this.drawHud(); } this.say("KETUPAT!  +1 PAW", 1500); }
+    else { this.setPower(it.kind); this.say(it.kind === "fire" ? "FIRE PAW!  CLAW TO THROW FIRE" : "WAU KITE!  HOLD JUMP TO GLIDE", 2200); }
+  },
+
+  setPower(p) {
+    if (!this.powerIcon) return;
+    this.power = p;
+    this.powerIcon.setVisible(!!p);
+    if (!p) return;
+    this.powerIcon.setTexture(p === "fire" ? "puFire" : "puWau").setScale(1);
+    const s = 34 / this.powerIcon.height;
+    this.tweens.killTweensOf(this.powerIcon);
+    this.tweens.add({ targets: this.powerIcon, scale: { from: s * 1.8, to: s }, duration: 300, ease: "Back.easeOut" });
+  },
+
+  // hit with a power on: the power goes instead of a paw (game.html hitHero)
+  losePower(dir, x) {
+    const h = this.hero;
+    this.invulnUntil = this.time.now + HERO_INVULN;
+    h.body.setVelocity(dir * 260, -220); this.busy = "hurt"; h.play("hurt");
+    this.impact(h, (h.x + x) / 2, h.y - 70, 0xff5a4a, 0.012);
+    Sfx.yelp(); Sfx.powerDown();
+    this.tweens.add({ targets: h, alpha: 0.35, duration: 90, yoyo: true, repeat: 7, onComplete: () => h.setAlpha(1) });
+    this.setPower(null);
+  },
+
+  // the fire paw's shot: from the claw, bouncing along the ground; walls and enemies put it out
+  shootFire() {
+    if (this.fireGroup.countActive() >= PLAT.FIRE_MAX) return;
+    const h = this.hero, dir = h.flipX ? -1 : 1;
+    const f = this.fireGroup.create(h.x + dir * 40, h.y - 50, "puFireball").setOrigin(0.775, 0.51).setScale(1 / ART).setDepth(3);
+    f.body.setCircle(20, 73, 18).setVelocity(dir * PLAT.FIRE_V, 120);
+    f.dir = dir; f.until = this.time.now + PLAT.FIRE_LIFE; f.dead = false;
+    Sfx.fire();
+  },
+
+  updateFire(now) {
+    const h = this.hero;
+    if (this.power === "fire" && now > this.emberAt) { // embers off the claw
+      this.emberAt = now + 110;
+      const e = this.add.circle(h.x + (h.flipX ? -22 : 22) + Phaser.Math.Between(-6, 6), h.y - 45, Phaser.Math.Between(2, 4), Phaser.Utils.Array.GetRandom([0xffd23a, 0xff8a2a, 0xff5a1f])).setDepth(3);
+      this.tweens.add({ targets: e, y: e.y - 30, alpha: 0, scale: 0.3, duration: 500, onComplete: () => e.destroy() });
+    }
+    for (const f of this.fireGroup.getChildren().slice()) {
+      const b = f.body;
+      if (f.dead || b.blocked.left || b.blocked.right || now > f.until || f.y > H + 40) { this.fizzle(f); continue; }
+      if (b.blocked.down || b.touching.down) b.setVelocityY(-PLAT.FIRE_HOP);
+      b.setVelocityX(f.dir * PLAT.FIRE_V);
+      f.rotation = Math.atan2(b.velocity.y, b.velocity.x);
+      const box = { x: f.x - 12, y: f.y - 12, width: 24, height: 24 };
+      const m = this.enemies.find(m => m.mode !== "dead" && this.overlaps(box, m.body));
+      if (m) { if (m.C.shell) m.hp = 1; this.hitEnemy(m, f.dir); this.fizzle(f); continue; }
+      if (this.boss && this.bossMode !== "dead" && this.overlaps(box, this.boss.body)) { this.strikeBoss(); this.fizzle(f); }
+    }
+  },
+
+  fizzle(f) {
+    this.sparkle(f.x, f.y, 0xff8a2a, 5); Sfx.fizzle();
+    f.destroy();
+  },
+
+  // the kite over Mochi's head while gliding, on a string to the paw
+  updateKite(on, now) {
+    const h = this.hero, g = this.kiteLine.clear();
+    if (on && !this.kite.visible) Sfx.wind();
+    this.kite.setVisible(on);
+    if (!on) return;
+    const kx = h.x - (h.flipX ? -1 : 1) * 14, ky = h.y - 180;
+    this.kite.setPosition(kx, ky).setRotation(Math.sin(now / 180) * 0.12);
+    g.lineStyle(1.5, 0xfff6e6, 0.9).lineBetween(kx, ky + this.kite.displayHeight * 0.45, h.x + (h.flipX ? -14 : 14), h.y - 70);
+  },
+
+  oneUp(x, y) {
+    this.lives++; Sfx.life(); this.paintLives(true);
+    this.floatText(x, y, "1UP", "#7dff8a");
+  },
+
+  floatText(x, y, str, color) {
+    const t = this.add.text(x, y, str, { font: "bold 16px Tahoma", color, stroke: "#06121a", strokeThickness: 4 }).setOrigin(0.5).setDepth(21);
+    this.tweens.add({ targets: t, y: y - 46, alpha: { from: 1, to: 0 }, duration: 900, ease: "Cubic.easeOut", onComplete: () => t.destroy() });
   },
 
   paintCounters(coinPop, flowerPop) {
@@ -557,8 +1117,10 @@ const PlatformMixin = {
   // ?check in the URL: every surface reachable from the start with the jump above, every pickup reachable from a
   // surface. Logs problems to the console and returns them.
   checkLevel() {
-    const LV = this.LV, g = GRAVITY, v = PLAT.JUMP_V, APEX = v * v / (2 * g);
-    const reach = up => up > APEX - 12 ? -1 : RUN * (v / g + Math.sqrt(2 * (APEX - up) / (g * (1 + PLAT.FALL_G)))) + 40; // +40: the body hangs over edges
+    // the full held jump from a standstill's take-off speed (the run's harder take-off is a bonus, not counted on)
+    const LV = this.LV, g = PLAT.G_HOLD, v = PLAT.JUMP_V, APEX = v * v / (2 * g);
+    // v: the take-off speed (a bouncy leaf's is its fling)
+    const reach = (up, v = PLAT.JUMP_V) => { const apex = v * v / (2 * g); return up > apex - 12 ? -1 : RUN * (v / g + Math.sqrt(2 * (apex - up) / PLAT.G_FALL)) + 40; }; // +40: the body hangs over edges
     const S = [...LV.ground.map(([x0, x1]) => ({ x0, x1, top: GROUND, name: `ground ${x0}` })),
       ...LV.hills.map(([x0, x1, top]) => ({ x0, x1, top, name: `hill ${x0}` }))];
     for (const p of LV.platforms) {
@@ -566,20 +1128,21 @@ const PlatformMixin = {
       S.push({ x0: p.x0, x1: p.x1, top: p.top, name: `platform ${p.x0}` });
       if (p.move) S.push({ x0: p.x0 + m.dx, x1: p.x1 + m.dx, top: p.top + m.dy, name: `platform ${p.x0} far end`, same: S.length - 1 });
     }
+    for (const l of this.leaves) S.push({ x0: l.x - 50, x1: l.x + 50, top: l.top, v: PLAT.LEAF_V, name: `leaf ${l.x}` });
     const reached = new Set([0]), queue = [0];
     while (queue.length) {
       const t = S[queue.shift()];
       S.forEach((s, i) => {
         if (reached.has(i)) return;
-        const gap = Math.max(0, s.x0 - t.x1, t.x0 - s.x1), r = reach(t.top - s.top);
+        const gap = Math.max(0, s.x0 - t.x1, t.x0 - s.x1), r = reach(t.top - s.top, t.v);
         if (s.same === S.indexOf(t) || t.same === i || (r >= 0 && gap <= r)) { reached.add(i); queue.push(i); }
       });
     }
     const problems = S.filter((s, i) => !reached.has(i)).map(s => `unreachable: ${s.name}`);
     const pick = (x, y, what) => {
-      if (!S.some((s, i) => reached.has(i) && x >= s.x0 - 100 && x <= s.x1 + 100 && s.top >= y - 10 && s.top - y <= APEX + 85)) problems.push(`out of reach: ${what} at ${Math.round(x)},${Math.round(y)}`);
+      if (!S.some((s, i) => reached.has(i) && x >= s.x0 - 100 && x <= s.x1 + 100 && s.top >= y - 10 && s.top - y <= (s.v ? s.v * s.v / (2 * g) : APEX) + 85)) problems.push(`out of reach: ${what} at ${Math.round(x)},${Math.round(y)}`);
     };
-    this.coins.forEach(c => pick(c.x, c.y, "coin"));
+    this.coins.forEach(c => c.x < WORLD && pick(c.x, c.y, "coin")); // past WORLD: the bonus room's, laid out by hand
     LV.flowers.forEach(([x, y]) => pick(x, y, "hibiscus"));
     console.log(problems.length ? problems.join("\n") : `level check: all ${S.length} surfaces, ${this.coins.length} coins and ${LV.flowers.length} hibiscus reachable (apex ${APEX.toFixed(0)} px, flat jump ${reach(0).toFixed(0)} px)`);
     window.levelProblems = problems;

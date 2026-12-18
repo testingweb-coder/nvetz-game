@@ -2,6 +2,7 @@
 levels 1-3's boss fight openers (game.html showGoal). Run from character/: python build_goal_plates.py"""
 from pathlib import Path
 import numpy as np
+from scipy import ndimage
 
 import build_kampung as bk
 from build_select import key_magenta_trim
@@ -43,6 +44,36 @@ def run():
     a[..., 3][a[..., 3] < 110] = 0
     plate = bk.Image.fromarray(bk.trim(np.clip(a, 0, 255).astype(np.uint8)), "RGBA")
     bk.save(bk.fit(plate, 420 * R, 180 * R), "goal-checkpoint.png")
+
+    # the item plates (platformer.js plate) and each art's THE GATE IS OPEN! (openGate): gen-plates.sh clips
+    for name, out, w, h in CLIPS:
+        if (GEN / f"{name}.mp4").exists(): clip_plate(name, out, w, h)
+
+
+# goal-gen name, final file, fit box (px at R 1)
+CLIPS = [("ketupat", "item-ketupat.png", 380, 170), ("fire", "item-fire.png", 400, 170), ("wau", "item-wau.png", 400, 170),
+         ("oneup", "item-oneup.png", 300, 130), ("gate1", "goal-gate-kp.png", 320, 280), ("gate2", "goal-gate-ko.png", 320, 280),
+         ("gate3", "goal-gate-kb.png", 320, 280), ("gate4", "goal-gate-kr.png", 320, 280)]
+AT = {"ketupat": 5, "fire": 6, "wau": 3, "oneup": 2.5, "gate1": 5.5, "gate2": 5.5, "gate3": 1.5, "gate4": 5.5}  # seconds into each clip: a clean frame (no shine sweep, no dust)
+
+
+def clip_plate(name, out, w, h):
+    """A frame of a KZMart Omni clip on magenta: cropped to what is not magenta, keyed, despilled (the clips' magenta
+    glows a little behind the art), its faint haze dropped."""
+    import subprocess
+    png = GEN / f"{name}.png"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(AT.get(name, 2.0)), "-i", str(GEN / f"{name}.mp4"),
+                    "-frames:v", "1", str(png)], check=True)
+    a = key_magenta_trim(png).astype(int)
+    over = np.clip(np.minimum(a[..., 0], a[..., 2]) - a[..., 1], 0, None)
+    a[..., 0] -= over; a[..., 2] -= over
+    a[..., 3][a[..., 3] < 110] = 0
+    # the sparkle dust and smoke puffs round it: keep only pieces of a fair size (flames touch the plate, so they stay)
+    lab, n = ndimage.label(a[..., 3] > 0)
+    size = ndimage.sum(np.ones(lab.shape), lab, range(1, n + 1))
+    a[..., 3][~np.isin(lab, 1 + np.flatnonzero(size >= size.max() * 0.01))] = 0
+    plate = bk.Image.fromarray(bk.trim(np.clip(a, 0, 255).astype(np.uint8)), "RGBA")
+    bk.save(bk.fit(plate, w * R, h * R), out)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,18 @@
+# item and per-level gate plates on KZMart Omni 1.2 (i2v, one photo each: the item or the level's gate on magenta).
+# A frame of each clip is cut by build_goal_plates.py.   sh goal-gen/gen-plates.sh [name ...]
+A="Static locked-off shot, no camera movement. A wide game UI title plate, bright cel-shaded 2D cartoon game art with thick dark outlines and glossy highlights, matching the art of the photo."
+Z="The plate stays centred and still the whole time; only small parts move gently. No other text, no characters, no animals unless named. The background is one flat solid pure magenta colour (#FF00FF) everywhere, no scenery, no shadow, no gradient, no particles."
+ketupat="$A The plate is a banner of woven green coconut-palm leaf strips, like the ketupat rice parcel in the photo, with the little ketupat parcel tucked on its left end. Chunky bold cream-white capital letters with a dark green outline read exactly: KETUPAT! and under them, smaller, exactly: +1 PAW. $Z"
+fire="$A The plate is a slab of dark charcoal wood with glowing orange ember cracks along its edges and small flames licking its top, with the flaming paw from the photo on its left end. Chunky bold golden-yellow capital letters with a dark red outline read exactly: FIRE PAW! and under them, smaller, exactly: CLAW TO THROW FIRE. $Z"
+wau="$A The plate is a stretched sheet of bright patterned kite paper on a thin bamboo frame, like the Malaysian wau kite in the photo, with ribbon tails fluttering from both ends and the kite itself on the left end. Chunky bold cream-white capital letters with a dark teal outline read exactly: WAU KITE! and under them, smaller, exactly: JUMP AGAIN TO GLIDE. $Z"
+oneup="$A The plate is a short round-ended green enamel badge with a gold rim, with the round item from the photo on its left end. Chunky bold cream-white capital letters with a dark green outline read exactly: 1-UP! $Z"
+gate1="$A The plate is a long sign of lashed bamboo poles with a small thatched palm roof along its top and golden rice stalks tied at both ends, in the style of the village gate in the photo. Chunky bold cream-white capital letters with a dark brown outline read exactly: THE GATE IS OPEN! $Z"
+gate2="$A The plate is a long carved dark-wood sign with Malay floral carving at both ends, a spiky green durian and a bunch of red rambutans hanging from its corners, in the style of the orchard gate in the photo. Chunky bold cream-white capital letters with a dark brown outline read exactly: THE GATE IS OPEN! $Z"
+gate3="$A The plate is a big wide weathered pale driftwood sign, wider than the gate in the photo and covering its whole lower half, tied on with thick ship rope, small seashells and a starfish on its ends; the letters fill most of the sign. Chunky bold cream-white capital letters with a dark blue outline read exactly: THE GATE IS OPEN! $Z"
+gate4="$A The plate is a long sign of twisted jungle roots and vines with big glossy rainforest leaves at both ends and a hornbill bird perched on its top left corner, in the style of the rainforest gate in the photo. Chunky bold cream-white capital letters with a dark green outline read exactly: THE GATE IS OPEN! $Z"
+ref() { case $1 in ketupat) echo pu-ketupat;; fire) echo pu-fire;; wau) echo pu-wau;; oneup) echo pu-oneup;; gate1) echo kp-gate;; gate2) echo ko-gate;; gate3) echo kb-gate;; gate4) echo kr-gate;; esac; }
+for n in ${@:-ketupat fire wau oneup gate1 gate2 gate3 gate4}; do
+  [ -f goal-gen/$n.mp4 ] && continue
+  eval "p=\$$n"; echo "== $n"
+  python gen_kzmart.py "$p" goal-gen/$n.mp4 --mode i2v --file goal-gen/refs/$(ref $n).png 2>&1 | tail -1
+done

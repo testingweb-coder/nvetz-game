@@ -544,8 +544,11 @@ const PlatformMixin = {
     this.moveHero({ dt, now, onGround, dir, running, jumpHeld, steer: this.busy !== "hurt",
       stop: this.busy === "attack" || this.dropAt || crouch, canJump: this.busy !== "hurt", jumpV: PLAT.JUMP_V });
     const vx = body.velocity.x;
-    // the wau kite: jump held on the way down glides
-    const gliding = this.power === "wau" && jumpHeld && !onGround && body.velocity.y >= 0 && this.busy !== "hurt";
+    // the wau kite: a second jump press in the air opens it, and it glides while jump stays held on the way down. Not
+    // the held jump itself: that is every jump's, and the kite came out at the top of each (or on a head bump)
+    if (onGround) this.glideArmed = false;
+    else if (this.jumpBuffer && now - this.jumpBuffer < 100) this.glideArmed = true; // a press the jump did not use
+    const gliding = this.power === "wau" && this.glideArmed && jumpHeld && !onGround && body.velocity.y >= 0 && this.busy !== "hurt";
     if (gliding && body.velocity.y > PLAT.GLIDE_FALL) body.setVelocityY(PLAT.GLIDE_FALL);
     this.updateKite(gliding, now);
 
@@ -701,7 +704,10 @@ const PlatformMixin = {
     this.tweens.add({ targets: this.gate, scaleY: this.gate.scaleY * 1.08, duration: 160, yoyo: true });
     for (let i = 0; i < 3; i++) this.time.delayedCall(i * 200, () => this.sparkle(this.gate.x + Phaser.Math.Between(-50, 50), this.gate.y - Phaser.Math.Between(60, 180), 0xffe066, 12));
     Sfx.checkpoint();
-    this.popPlate([this.add.image(0, 0, "goalGate")], 340, 1800); // game.html: THE GATE IS OPEN!, drawn
+    // THE GATE IS OPEN!, drawn in each art's own look (goal-gate-kp.png ...), else the shared one
+    // (a roofed gate with its sign: taller than the shared plate, so narrower)
+    const own = this.textures.exists("goalGate" + this.art);
+    this.popPlate([this.add.image(0, 0, own ? "goalGate" + this.art : "goalGate")], own ? 230 : 340, 1800);
   },
 
   winPlat() {
@@ -1187,8 +1193,13 @@ const PlatformMixin = {
     this.sparkle(it.x, it.y, it.kind === "ketupat" || it.kind === "1up" ? 0x7dff8a : 0xffc04a, 12);
     if (it.kind === "1up") return this.oneUp(it.x, it.y - 30);
     Sfx.power(); this.addScore(PLAT.SCORE.power, it.x, it.y - 30);
-    if (it.kind === "ketupat") { if (this.heroHP < HERO_HP) { this.heroHP++; this.drawHud(); } this.say("KETUPAT!  +1 PAW", 1500); }
-    else { this.setPower(it.kind); this.say(it.kind === "fire" ? "FIRE PAW!  CLAW TO THROW FIRE" : "WAU KITE!  HOLD JUMP TO GLIDE", 2200); }
+    if (it.kind === "ketupat") { if (this.heroHP < HERO_HP) { this.heroHP++; this.drawHud(); } this.plate("itemKetupat", "KETUPAT!  +1 PAW", 1500); }
+    else { this.setPower(it.kind); it.kind === "fire" ? this.plate("itemFire", "FIRE PAW!  CLAW TO THROW FIRE", 2200) : this.plate("itemWau", "WAU KITE!  JUMP AGAIN IN THE AIR TO GLIDE", 2200); }
+  },
+
+  // a drawn plate under the HUD (game.html popPlate, build_goal_plates.py), or the words in the banner if it is missing
+  plate(key, text, ms) {
+    if (this.textures.exists(key)) this.popPlate([this.add.image(0, 0, key)], 300, ms); else if (text) this.say(text, ms);
   },
 
   setPower(p) {
@@ -1260,7 +1271,7 @@ const PlatformMixin = {
   },
 
   oneUp(x, y) {
-    this.lives++; Sfx.life(); this.paintLives(true);
+    this.lives++; Sfx.life(); this.paintLives(true); this.plate("itemOneUp", null, 1200);
     this.floatText(x, y, "1UP", "#7dff8a");
   },
 

@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1797570389">
-<link rel="apple-touch-icon" href="icon-180.png?v=1797570389">
+<link rel="manifest" href="manifest.webmanifest?v=1797577657">
+<link rel="apple-touch-icon" href="icon-180.png?v=1797577657">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -59,7 +59,7 @@
             "kbMountains": "kb-mountains.webp", "kbFields": "kb-fields.webp", "kbFront": "kb-front.webp", "kbGround": "kb-ground.webp", "kbLedgeL": "kb-ledge-l.webp", "kbLedgeR": "kb-ledge-r.webp", "kbPlatform": "kb-platform.webp", "kbGate": "kb-gate.webp",
             "krMountains": "kr-mountains.webp", "krFields": "kr-fields.webp", "krFront": "kr-front.webp", "krGround": "kr-ground.webp", "krLedgeL": "kr-ledge-l.webp", "krLedgeR": "kr-ledge-r.webp", "krPlatform": "kr-platform.webp", "krGate": "kr-gate.webp", "krLeaf": "kr-leaf.webp",
             "puBlock": "pu-block.webp", "puBlockUsed": "pu-block-used.webp", "puCrate": "pu-crate.webp", "puKetupat": "pu-ketupat.webp", "puFire": "pu-fire.webp", "puWau": "pu-wau.webp", "puFireball": "pu-fireball.webp", "puShell": "pu-shell.webp", "puShellPeek": "pu-shell-peek.webp",
-            "puWell": "pu-well.webp", "puJar": "pu-jar.webp", "puRock": "pu-rock.webp", "puStump": "pu-stump.webp", "puOneUp": "pu-oneup.webp", "puRoom1": "pu-room1.webp", "puRoom2": "pu-room2.webp", "puRoom3": "pu-room3.webp", "puRoom4": "pu-room4.webp", "puDurian": "pu-durian.webp", "goal1": "goal-1.webp", "goal2": "goal-2.webp", "goal3": "goal-3.webp", "goalMist": "goal-mist.webp", "goalSpecial": "goal-special.webp", "goalGate": "goal-gate.webp", "goalCheckpoint": "goal-checkpoint.webp", "mapSpecial": "map-special.webp"},
+            "puWell": "pu-well.webp", "puJar": "pu-jar.webp", "puRock": "pu-rock.webp", "puStump": "pu-stump.webp", "puOneUp": "pu-oneup.webp", "puRoom1": "pu-room1.webp", "puRoom2": "pu-room2.webp", "puRoom3": "pu-room3.webp", "puRoom4": "pu-room4.webp", "puDurian": "pu-durian.webp", "goal1": "goal-1.webp", "goal2": "goal-2.webp", "goal3": "goal-3.webp", "goalMist": "goal-mist.webp", "goalSpecial": "goal-special.webp", "goalGate": "goal-gate.webp", "goalCheckpoint": "goal-checkpoint.webp", "itemKetupat": "item-ketupat.webp", "itemFire": "item-fire.webp", "itemWau": "item-wau.webp", "itemOneUp": "item-oneup.webp", "goalGatekp": "goal-gate-kp.webp", "goalGatekb": "goal-gate-kb.webp", "goalGateko": "goal-gate-ko.webp", "goalGatekr": "goal-gate-kr.webp", "mapSpecial": "map-special.webp"},
   "atlas": {"hero": ["hero-teal.webp", "hero-teal-phaser.json"], "heroIdle": ["hero-idle.webp", "hero-idle-phaser.json"], "boss": ["boss.webp", "boss-phaser.json"],
             "goose": ["goose.webp", "goose-phaser.json"], "gooseIdle": ["goose-idle.webp", "goose-idle-phaser.json"], "duckling": ["duckling.webp", "duckling-phaser.json"],
             "rooster": ["rooster.webp", "rooster-phaser.json"], "seagull": ["seagull.webp", "seagull-phaser.json"], "turtle": ["turtle.webp", "turtle-phaser.json"], "octopusIdle": ["octopus-idle.webp", "octopus-idle-phaser.json"], "turkey": ["turkey.webp", "turkey-phaser.json"],
@@ -399,7 +399,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1797570389"; // build stamp (build_web.py): cached until the next build
+    const v = "1797577657"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading");
     this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed

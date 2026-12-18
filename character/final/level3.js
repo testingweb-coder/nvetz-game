@@ -23,7 +23,7 @@ const LEVEL3 = {
     { line: [1720, 1840, 220, 4] }, { line: [2305, 2385, 136, 3] }, { line: [2575, 2655, 186, 2] }, { line: [2840, 2984, 290, 4] },
     { line: [3230, 3310, 230, 3] }, { line: [3396, 3492, 290, 3] }, { line: [3700, 3780, 206, 3] }, { line: [3975, 4055, 166, 2] },
     { arc: [4170, 4290, 200, 140, 3] }, { line: [4354, 4450, 290, 3] }, { line: [4530, 4610, 220, 2] }, { line: [5005, 5085, 136, 2] },
-    { line: [5300, 5444, 290, 4] },
+    { arc: [5510, 5650, 290, 170, 4] },
   ],
   // the secret: entrance prop at x, comes out at exit (platformer.js createSecret)
   secret: { x: 1990, exit: 3060, prop: "puRock", room: "puRoom3", ladder: 0.885 },

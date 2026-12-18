@@ -19,21 +19,22 @@ const LEVEL3 = {
     { x0: 4980, x1: 5110, top: 280, move: { dx: 0, dy: -110, period: 3 } },
   ],
   coins: [
-    { line: [300, 700, 290, 6] }, { line: [1080, 1300, 236, 4] }, { line: [1450, 1650, 290, 4] }, { line: [1720, 1840, 220, 3] },
-    { line: [2300, 2390, 150, 2] }, { line: [2520, 2720, 180, 4] }, { line: [2900, 3150, 290, 4] }, { line: [3220, 3320, 230, 3] },
-    { line: [3690, 3790, 200, 3] }, { line: [3900, 4140, 160, 5] }, { line: [4350, 4480, 290, 3] }, { line: [4520, 4620, 220, 3] },
-    { line: [5000, 5100, 130, 3] }, { line: [5300, 5480, 290, 3] },
+    { line: [524, 764, 290, 6] }, { line: [1085, 1165, 236, 3] }, { arc: [1200, 1400, 250, 170, 4] }, { line: [1450, 1642, 290, 5] },
+    { line: [1720, 1840, 220, 4] }, { line: [2305, 2385, 216, 3] }, { line: [2525, 2605, 186, 2] }, { arc: [2660, 2790, 220, 160, 3] },
+    { line: [2840, 2984, 290, 4] }, { line: [3230, 3310, 230, 3] }, { line: [3396, 3492, 290, 3] }, { line: [3700, 3780, 206, 3] },
+    { line: [3905, 3985, 166, 2] }, { arc: [4040, 4280, 200, 130, 4] }, { line: [4354, 4450, 290, 3] }, { line: [4530, 4610, 220, 2] },
+    { line: [5005, 5085, 246, 2] }, { line: [5300, 5444, 290, 4] },
   ],
   // the secret: entrance prop at x, comes out at exit (platformer.js createSecret)
   secret: { x: 1990, exit: 3060, prop: "puRock", room: "puRoom3", ladder: 0.885 },
   blocks: [
     { x: 500, top: 138, crate: true, item: "coin" }, { x: 548, top: 138, item: "ketupat" }, { x: 596, top: 138, crate: true }, { x: 644, top: 138, item: "coins" }, { x: 692, top: 138 }, { x: 740, top: 138, crate: true },
     { x: 1570, top: 138, item: "ketupat" },
-    { x: 2980, top: 138, crate: true }, { x: 3028, top: 138, item: "fire" }, { x: 3076, top: 138, crate: true },
-    { x: 3400, top: 138, item: "coins" },
-    { x: 1450, top: 138, hidden: true, item: "1up" }, { x: 4600, top: 138, hidden: true, item: "coin" }, { x: 4330, top: 138, hidden: true, item: "coin" }],
+    { x: 2960, top: 138, crate: true }, { x: 3008, top: 138, item: "fire" }, { x: 3056, top: 138, crate: true },
+    { x: 3420, top: 138, item: "coins" },
+    { x: 1450, top: 138, hidden: true, item: "1up" }, { x: 4720, top: 138, hidden: true, item: "coin" }, { x: 4330, top: 138, hidden: true, item: "coin" }],
   flowers: [
-    [1250, 180], [2560, 120], [3940, 120], [4580, 150], [5040, 90],
+    [1300, 135], [2565, 186], [3945, 166], [4570, 220], [5045, 246],
   ],
   enemies: [
     { type: "crab", x0: 400, x1: 700 },

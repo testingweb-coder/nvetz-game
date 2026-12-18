@@ -20,21 +20,20 @@ const LEVEL4 = {
   ],
   leaves: [800, 1780, 3000, 4520, 5250], // bouncy leaves
   coins: [
-    { line: [250, 650, 290, 6] }, { line: [880, 990, 76, 3] }, { arc: [1110, 1310, 290, 170, 4] }, { line: [1400, 1700, 290, 5] },
+    { line: [250, 650, 290, 6] }, { line: [895, 975, 76, 2] }, { arc: [1110, 1310, 290, 170, 4] }, { line: [1400, 1700, 290, 5] },
     { line: [2100, 2280, 290, 3] }, { arc: [2310, 2520, 290, 160, 4] }, { line: [2600, 2900, 290, 5] }, { line: [3090, 3190, 60, 3] },
-    { line: [3310, 3410, 86, 3] }, { arc: [3510, 3710, 290, 160, 4] }, { line: [3920, 4020, 220, 3] }, { line: [4060, 4160, 170, 3] },
-    { line: [4700, 4790, 76, 2] }, { line: [4900, 5200, 290, 5] }, { line: [5340, 5440, 66, 3] },
+    { line: [3320, 3400, 86, 2] }, { arc: [3510, 3710, 290, 160, 4] }, { line: [3920, 4020, 220, 3] }, { line: [4060, 4160, 170, 3] },
+    { line: [4700, 4790, 76, 2] }, { line: [4900, 5200, 290, 5] }, { line: [5350, 5430, 66, 2] },
   ],
   // the secret: entrance prop at x, comes out at exit (platformer.js createSecret)
   secret: { x: 1980, exit: 3300, prop: "puStump", room: "puRoom4", ladder: 0.85 },
   blocks: [
     { x: 450, top: 138, crate: true, item: "coin" }, { x: 498, top: 138, item: "wau" }, { x: 546, top: 138, crate: true }, { x: 594, top: 138, item: "coins" },
     { x: 1480, top: 138 }, { x: 1528, top: 138, item: "wau" }, { x: 1576, top: 138 },
-    { x: 2120, top: 138, item: "coins" },
-    { x: 2690, top: 138, crate: true, item: "coin" }, { x: 2738, top: 138 }, { x: 2786, top: 138, crate: true, item: "coin" },
+    { x: 2690, top: 138, crate: true, item: "coin" }, { x: 2738, top: 138 }, { x: 2786, top: 138, crate: true, item: "coin" }, { x: 2834, top: 138, item: "coins" },
     { x: 2560, top: 138, hidden: true, item: "1up" }, { x: 4320, top: 138, hidden: true, item: "coin" }, { x: 4870, top: 138, hidden: true, item: "coin" }],
   flowers: [
-    [950, 70], [3360, 70], [4110, 120], [4745, 65], [5390, 60],
+    [935, 76], [3360, 86], [4110, 120], [4745, 65], [5390, 66],
   ],
   enemies: [
     { type: "pangolin", x0: 300, x1: 600 },

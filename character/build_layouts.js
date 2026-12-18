@@ -8,8 +8,8 @@ const ARENA = { width: 7000, time: 180, start: 170, gate: 6850, sign: 420, arena
 const LEVELS = {
   1: {
     exit: 2600, // the secret room's way out: a short skip past the entrance (place_blocks.js)
-    hidden: [3510, 3000, 4760], // hidden blocks by hand: the first holds the 1UP, the others a coin (not over the 2700 hill's run-up: Mochi could not jump it)
-    rows: [[500, "cPc"], [1880, "cO"], [2380, "CPcO"], [4210, "P"], [5160, "CoC"]], // hit-block rows by hand: [x, pattern] (place_blocks.js); 120+ px clear of pit edges, 60+ of hills
+    hidden: [3510, 4950, 4760], // hidden blocks by hand: the first holds the 1UP, the others a coin (audit_levels.js: none by a hill's or platform's edge)
+    rows: [[470, "cPc"], [1880, "cO"], [2380, "CPcO"], [4232, "P"], [5160, "CoC"]], // hit-block rows by hand: [x, pattern] (place_blocks.js); 120+ px clear of pit edges, 60+ of hills
     head: `// Level 1, Kampung Adventure: data only (platformer.js builds it). World px; y grows downwards, GROUND (324) is the
 // main floor. Every gap and pickup must stay inside Mochi's jump (platformer.js checkLevel(), open game.html?check).
 // ground: [x0, x1] floor pieces at GROUND; the spaces between are pits
@@ -25,11 +25,13 @@ const LEVELS = {
     ground: [[0, 1100], [1230, 2100], [2250, 3300], [3460, 4400], [4700, 5500], [5660, 7000]],
     hills: [[700, 860, 264], [1300, 1440, 264], [1440, 1580, 214], [2700, 2900, 254], [3700, 3850, 264], [3850, 4000, 214], [4000, 4150, 164]],
     platforms: [{ x0: 3000, x1: 3140, top: 210 }, { x0: 3200, x1: 3340, top: 150 }, { x0: 4500, x1: 4610, top: 250 }],
-    coins: [{ line: [350, 650, 290, 5] }, { arc: [1110, 1220, 290, 190, 3] }, { line: [1310, 1430, 230, 3] }, { line: [1460, 1570, 180, 3] },
-      { line: [1700, 2050, 290, 6] }, { arc: [2110, 2240, 290, 170, 4] }, { line: [2720, 2880, 220, 4] }, { line: [3010, 3130, 176, 3] },
-      { line: [3210, 3330, 116, 3] }, { arc: [3310, 3450, 290, 180, 4] }, { line: [3720, 3830, 230, 3] }, { line: [3870, 3980, 180, 3] },
-      { line: [4020, 4130, 130, 3] }, { arc: [4420, 4680, 290, 190, 5] }, { line: [4800, 5400, 290, 8] }],
-    flowers: [[1510, 140], [2175, 150], [3270, 90], [4075, 110], [5350, 190]],
+    // coins on Mochi's 48 px block grid (floor rows under the block rows), rows on a hill or platform centred on it 40 apart,
+    // a Nvetz Mist in the middle slot of its row; arcs over the pits
+    coins: [{ line: [398, 638, 290, 6] }, { arc: [1110, 1220, 290, 190, 3] }, { line: [1330, 1410, 230, 3] }, { line: [1470, 1550, 180, 2] },
+      { line: [1808, 1952, 290, 4] }, { arc: [2110, 2240, 290, 170, 4] }, { line: [2720, 2880, 220, 5] }, { line: [3030, 3110, 176, 3] },
+      { line: [3230, 3310, 116, 2] }, { arc: [3310, 3450, 290, 180, 4] }, { line: [3730, 3810, 230, 3] }, { line: [3885, 3965, 180, 3] },
+      { line: [4035, 4115, 130, 2] }, { arc: [4420, 4680, 290, 190, 5] }, { line: [4800, 4992, 290, 5] }, { line: [5136, 5376, 290, 6] }],
+    flowers: [[1510, 180], [2175, 120], [3270, 116], [4075, 130], [5350, 190]],
     enemies: [
       { type: "snake", x0: 450, x1: 680 },
       { type: "turtle", x0: 1620, x1: 1760 }, // kick its shell right: it rolls through the snakes
@@ -50,8 +52,8 @@ const LEVELS = {
   },
   2: {
     exit: 2120, // the secret room's way out: a short skip past the entrance (place_blocks.js)
-    hidden: [2430, 3620, 4320], // hidden blocks by hand: the first holds the 1UP, the others a coin
-    rows: [[500, "cPc"], [1550, "oPo"], [1900, "cOc"], [4160, "O"], [5020, "CPcO"]], // hit-block rows by hand: [x, pattern] (place_blocks.js); 120+ px clear of pit edges, 60+ of hills
+    hidden: [2430, 3620, 4320], // hidden blocks by hand: the first holds the 1UP, the others a coin (audit_levels.js: none by a hill's or platform's edge)
+    rows: [[500, "cPc"], [1550, "oPo"], [1900, "cOc"], [4190, "O"], [5020, "CPcO"]], // hit-block rows by hand: [x, pattern] (place_blocks.js); 120+ px clear of pit edges, 60+ of hills
     head: `// Level 2, Kampung Orchard: data only (platformer.js builds it), the same fields as level1.js (see there).
 // Roosters and falling fruit (phase E): under each fruit tree (fruit: x) a durian drops again and again while Mochi is
 // near, its shadow showing first; roosters charge, ducklings and turkeys walk, turtles give shells. Pits 160-180.
@@ -60,11 +62,14 @@ const LEVELS = {
     hills: [[780, 930, 254], [2950, 3100, 264], [3800, 3960, 254], [3960, 4100, 204]],
     platforms: [{ x0: 2560, x1: 2700, top: 210 }, { x0: 2760, x1: 2900, top: 160 }],
     fruit: [1450, 1800, 2650, 3250, 4300, 4950, 5300],
-    coins: [{ line: [300, 700, 290, 6] }, { line: [800, 910, 220, 3] }, { arc: [1010, 1150, 290, 180, 4] }, { line: [1300, 2100, 290, 10] },
-      { arc: [2210, 2370, 290, 170, 4] }, { line: [2570, 2690, 176, 3] }, { line: [2770, 2890, 126, 3] }, { line: [2970, 3080, 230, 3] },
-      { arc: [3410, 3570, 290, 170, 4] }, { line: [3820, 3940, 220, 3] }, { line: [3980, 4080, 170, 3] }, { line: [4150, 4450, 290, 5] },
-      { arc: [4510, 4670, 290, 170, 4] }, { line: [4750, 5450, 290, 9] }],
-    flowers: [[860, 150], [2830, 90], [3490, 150], [4030, 120], [5050, 180]],
+    // coins on Mochi's 48 px block grid (floor rows under the block rows), rows on a hill or platform centred on it 40 apart,
+    // a Nvetz Mist in the middle slot of its row; arcs over the pits
+    coins: [{ line: [380, 620, 290, 6] }, { line: [815, 895, 220, 2] }, { arc: [1010, 1150, 290, 180, 4] }, { line: [1430, 1670, 290, 6] },
+      { line: [1924, 2020, 290, 3] }, { arc: [2210, 2370, 290, 170, 4] }, { line: [2590, 2670, 176, 3] },
+      { line: [2790, 2870, 126, 2] }, { line: [2985, 3065, 230, 3] }, { arc: [3410, 3570, 290, 170, 4] }, { line: [3820, 3940, 220, 4] },
+      { line: [3990, 4070, 170, 2] }, { line: [4166, 4406, 290, 6] }, { arc: [4510, 4670, 290, 170, 4] }, { line: [4756, 4948, 290, 5] },
+      { line: [5284, 5428, 290, 4] }],
+    flowers: [[855, 220], [2830, 126], [3490, 150], [4030, 170], [5050, 180]],
     enemies: [
       { type: "duckling", x0: 380, x1: 700 },
       { type: "duckling", x0: 1250, x1: 1500 },
@@ -82,8 +87,8 @@ const LEVELS = {
   },
   3: {
     exit: 3060, // the secret room's way out: a short skip past the entrance (place_blocks.js)
-    hidden: [1450, 4600, 4330], // hidden blocks by hand: the first holds the 1UP, the others a coin (none in a hill's run-up: a bumped head cannot clear it)
-    rows: [[500, "CPcOoc"], [1570, "P"], [2980, "cPc"], [3400, "O"]], // hit-block rows by hand: [x, pattern] (place_blocks.js); 120+ px clear of pit edges, 60+ of hills
+    hidden: [1450, 4720, 4330], // hidden blocks by hand: the first holds the 1UP, the others a coin (audit_levels.js: none by a hill's or platform's edge)
+    rows: [[500, "CPcOoc"], [1570, "P"], [2960, "cPc"], [3420, "O"]], // hit-block rows by hand: [x, pattern] (place_blocks.js); 120+ px clear of pit edges, 60+ of hills
     head: `// Level 3, Kampung Beach: data only (platformer.js builds it), the same fields as level1.js (see there).
 // Moving platforms over the sea (phase E): four wide stretches of water, crossed on sliding and rising platforms;
 // crabs scuttle, turtles give shells, seagulls fly over the water.
@@ -98,11 +103,14 @@ const LEVELS = {
       { x0: 3880, x1: 4010, top: 200, move: { dx: 140, dy: 0, period: 3 } },
       { x0: 4980, x1: 5110, top: 280, move: { dx: 0, dy: -110, period: 3 } },
     ],
-    coins: [{ line: [300, 700, 290, 6] }, { line: [1080, 1300, 236, 4] }, { line: [1450, 1650, 290, 4] }, { line: [1720, 1840, 220, 3] },
-      { line: [2300, 2390, 150, 2] }, { line: [2520, 2720, 180, 4] }, { line: [2900, 3150, 290, 4] }, { line: [3220, 3320, 230, 3] },
-      { line: [3690, 3790, 200, 3] }, { line: [3900, 4140, 160, 5] }, { line: [4350, 4480, 290, 3] }, { line: [4520, 4620, 220, 3] },
-      { line: [5000, 5100, 130, 3] }, { line: [5300, 5480, 290, 3] }],
-    flowers: [[1250, 180], [2560, 120], [3940, 120], [4580, 150], [5040, 90]],
+    // coins on Mochi's 48 px block grid (floor rows under the block rows), rows on a hill or platform centred on it 40 apart,
+    // a Nvetz Mist in the middle slot of its row; arcs over the pits
+    coins: [{ line: [524, 764, 290, 6] }, { line: [1085, 1165, 236, 3] }, { arc: [1200, 1400, 250, 170, 4] }, { line: [1450, 1642, 290, 5] },
+      { line: [1720, 1840, 220, 4] }, { line: [2305, 2385, 216, 3] }, { line: [2525, 2605, 186, 2] }, { arc: [2660, 2790, 220, 160, 3] },
+      { line: [2840, 2984, 290, 4] }, { line: [3230, 3310, 230, 3] }, { line: [3396, 3492, 290, 3] }, { line: [3700, 3780, 206, 3] },
+      { line: [3905, 3985, 166, 2] }, { arc: [4040, 4280, 200, 130, 4] }, { line: [4354, 4450, 290, 3] }, { line: [4530, 4610, 220, 2] },
+      { line: [5005, 5085, 246, 2] }, { line: [5300, 5444, 290, 4] }],
+    flowers: [[1300, 135], [2565, 186], [3945, 166], [4570, 220], [5045, 246]],
     enemies: [
       { type: "crab", x0: 400, x1: 700 },
       { type: "seagull", from: [1100, 200], to: [1350, 160] },
@@ -121,7 +129,7 @@ const LEVELS = {
   4: {
     exit: 3300, // the secret room's way out: a short skip past the entrance (place_blocks.js)
     hidden: [2560, 4320, 4870], // hidden blocks by hand: the first holds the 1UP, the others a coin
-    rows: [[450, "CPcO"], [1480, "oPo"], [2120, "O"], [2690, "CoC"]], // hit-block rows by hand: [x, pattern] (place_blocks.js); 120+ px clear of pit edges, 60+ of hills
+    rows: [[450, "CPcO"], [1480, "oPo"], [2690, "CoCO"]], // hit-block rows by hand: [x, pattern] (place_blocks.js); 120+ px clear of pit edges, 60+ of hills
     head: `// Level 4, Rainforest: data only (platformer.js builds it), the same fields as level1.js (see there).
 // Bouncy leaves (phase E, leaves: x): landing on one flings Mochi ~200 px up (jump held) to the high branches; the
 // tree wall at 1900 is crossed only that way, and its top hides the secret stump. Pits 220-240; pangolin (walks,
@@ -132,11 +140,11 @@ const LEVELS = {
     platforms: [{ x0: 860, x1: 1010, top: 110 }, { x0: 3070, x1: 3210, top: 90 }, { x0: 3290, x1: 3430, top: 120 },
       { x0: 4680, x1: 4810, top: 110 }, { x0: 5320, x1: 5460, top: 100 }],
     leaves: [800, 1780, 3000, 4520, 5250],
-    coins: [{ line: [250, 650, 290, 6] }, { line: [880, 990, 76, 3] }, { arc: [1110, 1310, 290, 170, 4] }, { line: [1400, 1700, 290, 5] },
+    coins: [{ line: [250, 650, 290, 6] }, { line: [895, 975, 76, 2] }, { arc: [1110, 1310, 290, 170, 4] }, { line: [1400, 1700, 290, 5] },
       { line: [2100, 2280, 290, 3] }, { arc: [2310, 2520, 290, 160, 4] }, { line: [2600, 2900, 290, 5] }, { line: [3090, 3190, 60, 3] },
-      { line: [3310, 3410, 86, 3] }, { arc: [3510, 3710, 290, 160, 4] }, { line: [3920, 4020, 220, 3] }, { line: [4060, 4160, 170, 3] },
-      { line: [4700, 4790, 76, 2] }, { line: [4900, 5200, 290, 5] }, { line: [5340, 5440, 66, 3] }],
-    flowers: [[950, 70], [3360, 70], [4110, 120], [4745, 65], [5390, 60]],
+      { line: [3320, 3400, 86, 2] }, { arc: [3510, 3710, 290, 160, 4] }, { line: [3920, 4020, 220, 3] }, { line: [4060, 4160, 170, 3] },
+      { line: [4700, 4790, 76, 2] }, { line: [4900, 5200, 290, 5] }, { line: [5350, 5430, 66, 2] }],
+    flowers: [[935, 76], [3360, 86], [4110, 120], [4745, 65], [5390, 66]],
     enemies: [
       { type: "pangolin", x0: 300, x1: 600 },
       { type: "hornbill", from: [1150, 220], to: [1300, 170] },

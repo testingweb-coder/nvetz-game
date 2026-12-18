@@ -9,8 +9,8 @@ const S = 48, TOP = 138, SPACING = 300, EDGE = 110;
 // row patterns: c = crate, C = crate with a coin, o = coin block, O = coins block, P = this row's power
 const PATTERNS = ["CPcO", "oco", "cPc", "O", "ccCcc", "oPo", "cOc", "CoC"];
 // the secret's look per level: entrance prop, bonus room, the room picture's ladder (share of its width), and where
-// the entrance stands when not picked here (level 4's: on top of the tree wall, reached by a bouncy leaf)
-const SECRET = { 1: ["puWell", "puRoom1", 0.865], 2: ["puJar", "puRoom2", 0.91], 3: ["puRock", "puRoom3", 0.885], 4: ["puStump", "puRoom4", 0.85, 1980] };
+// the entrance stands (pinned, so moving coins cannot move it; level 4's: on top of the tree wall, reached by a bouncy leaf)
+const SECRET = { 1: ["puWell", "puRoom1", 0.865, 1730], 2: ["puJar", "puRoom2", 0.91, 1330], 3: ["puRock", "puRoom3", 0.885, 1990], 4: ["puStump", "puRoom4", 0.85, 1980] };
 const POWERS = { 1: ["fire", "ketupat", "wau"], 2: ["wau", "ketupat", "fire"], 3: ["ketupat", "fire", "wau"], 4: ["wau", "fire", "ketupat"] };
 
 for (const n of [1, 2, 3, 4]) {

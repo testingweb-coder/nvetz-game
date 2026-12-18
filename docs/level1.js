@@ -25,22 +25,22 @@ const LEVEL1 = {
     { x0: 4500, x1: 4610, top: 250 },
   ],
   coins: [
-    { line: [350, 650, 290, 5] }, { arc: [1110, 1220, 290, 190, 3] }, { line: [1310, 1430, 230, 3] }, { line: [1460, 1570, 180, 3] },
-    { line: [1700, 2050, 290, 6] }, { arc: [2110, 2240, 290, 170, 4] }, { line: [2720, 2880, 220, 4] }, { line: [3010, 3130, 176, 3] },
-    { line: [3210, 3330, 116, 3] }, { arc: [3310, 3450, 290, 180, 4] }, { line: [3720, 3830, 230, 3] }, { line: [3870, 3980, 180, 3] },
-    { line: [4020, 4130, 130, 3] }, { arc: [4420, 4680, 290, 190, 5] }, { line: [4800, 5400, 290, 8] },
+    { line: [398, 638, 290, 6] }, { arc: [1110, 1220, 290, 190, 3] }, { line: [1330, 1410, 230, 3] }, { line: [1470, 1550, 180, 2] },
+    { line: [1808, 1952, 290, 4] }, { arc: [2110, 2240, 290, 170, 4] }, { line: [2720, 2880, 220, 5] }, { line: [3030, 3110, 176, 3] },
+    { line: [3230, 3310, 116, 2] }, { arc: [3310, 3450, 290, 180, 4] }, { line: [3730, 3810, 230, 3] }, { line: [3885, 3965, 180, 3] },
+    { line: [4035, 4115, 130, 2] }, { arc: [4420, 4680, 290, 190, 5] }, { line: [4800, 4992, 290, 5] }, { line: [5136, 5376, 290, 6] },
   ],
   // the secret: entrance prop at x, comes out at exit (platformer.js createSecret)
   secret: { x: 1730, exit: 2600, prop: "puWell", room: "puRoom1", ladder: 0.865 },
   blocks: [
-    { x: 500, top: 138, crate: true }, { x: 548, top: 138, item: "fire" }, { x: 596, top: 138, crate: true },
+    { x: 470, top: 138, crate: true }, { x: 518, top: 138, item: "fire" }, { x: 566, top: 138, crate: true },
     { x: 1880, top: 138, crate: true }, { x: 1928, top: 138, item: "coins" },
     { x: 2380, top: 138, crate: true, item: "coin" }, { x: 2428, top: 138, item: "ketupat" }, { x: 2476, top: 138, crate: true }, { x: 2524, top: 138, item: "coins" },
-    { x: 4210, top: 138, item: "ketupat" },
+    { x: 4232, top: 138, item: "ketupat" },
     { x: 5160, top: 138, crate: true, item: "coin" }, { x: 5208, top: 138 }, { x: 5256, top: 138, crate: true, item: "coin" },
-    { x: 3510, top: 138, hidden: true, item: "1up" }, { x: 3000, top: 138, hidden: true, item: "coin" }, { x: 4760, top: 138, hidden: true, item: "coin" }],
+    { x: 3510, top: 138, hidden: true, item: "1up" }, { x: 4950, top: 138, hidden: true, item: "coin" }, { x: 4760, top: 138, hidden: true, item: "coin" }],
   flowers: [
-    [1510, 140], [2175, 150], [3270, 90], [4075, 110], [5350, 190],
+    [1510, 180], [2175, 120], [3270, 116], [4075, 130], [5350, 190],
   ],
   enemies: [
     { type: "snake", x0: 450, x1: 680 },

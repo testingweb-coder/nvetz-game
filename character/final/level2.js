@@ -16,10 +16,10 @@ const LEVEL2 = {
   ],
   fruit: [1450, 1800, 2650, 3250, 4300, 4950, 5300], // durian trees
   coins: [
-    { line: [300, 700, 290, 6] }, { line: [800, 910, 220, 3] }, { arc: [1010, 1150, 290, 180, 4] }, { line: [1300, 2100, 290, 10] },
-    { arc: [2210, 2370, 290, 170, 4] }, { line: [2570, 2690, 176, 3] }, { line: [2770, 2890, 126, 3] }, { line: [2970, 3080, 230, 3] },
-    { arc: [3410, 3570, 290, 170, 4] }, { line: [3820, 3940, 220, 3] }, { line: [3980, 4080, 170, 3] }, { line: [4150, 4450, 290, 5] },
-    { arc: [4510, 4670, 290, 170, 4] }, { line: [4750, 5450, 290, 9] },
+    { line: [380, 620, 290, 6] }, { line: [815, 895, 220, 2] }, { arc: [1010, 1150, 290, 180, 4] }, { line: [1430, 1670, 290, 6] },
+    { line: [1924, 2020, 290, 3] }, { arc: [2210, 2370, 290, 170, 4] }, { line: [2590, 2670, 176, 3] }, { line: [2790, 2870, 126, 2] },
+    { line: [2985, 3065, 230, 3] }, { arc: [3410, 3570, 290, 170, 4] }, { line: [3820, 3940, 220, 4] }, { line: [3990, 4070, 170, 2] },
+    { line: [4166, 4406, 290, 6] }, { arc: [4510, 4670, 290, 170, 4] }, { line: [4756, 4948, 290, 5] }, { line: [5284, 5428, 290, 4] },
   ],
   // the secret: entrance prop at x, comes out at exit (platformer.js createSecret)
   secret: { x: 1330, exit: 2120, prop: "puJar", room: "puRoom2", ladder: 0.91 },
@@ -27,11 +27,11 @@ const LEVEL2 = {
     { x: 500, top: 138, crate: true }, { x: 548, top: 138, item: "wau" }, { x: 596, top: 138, crate: true },
     { x: 1550, top: 138 }, { x: 1598, top: 138, item: "wau" }, { x: 1646, top: 138 },
     { x: 1900, top: 138, crate: true }, { x: 1948, top: 138, item: "coins" }, { x: 1996, top: 138, crate: true },
-    { x: 4160, top: 138, item: "coins" },
+    { x: 4190, top: 138, item: "coins" },
     { x: 5020, top: 138, crate: true, item: "coin" }, { x: 5068, top: 138, item: "fire" }, { x: 5116, top: 138, crate: true }, { x: 5164, top: 138, item: "coins" },
     { x: 2430, top: 138, hidden: true, item: "1up" }, { x: 3620, top: 138, hidden: true, item: "coin" }, { x: 4320, top: 138, hidden: true, item: "coin" }],
   flowers: [
-    [860, 150], [2830, 90], [3490, 150], [4030, 120], [5050, 180],
+    [855, 220], [2830, 126], [3490, 150], [4030, 170], [5050, 180],
   ],
   enemies: [
     { type: "duckling", x0: 380, x1: 700 },

@@ -289,7 +289,7 @@ const PlatformMixin = {
     m.body.setVelocityX(0);
     if (!m.shellImg) {
       m.shellImg = this.add.image(m.x, m.body.bottom, "puShell").setOrigin(0.5, 0.97).setDepth(2);
-      m.shellImg.setScale(m.body.width * 1.05 / m.shellImg.width);
+      m.shellImg.setScale(m.displayWidth * 0.5 / m.shellImg.width); // the shell on the walking turtle's back is half its frame
     }
     m.shellImg.setTexture("puShell").setFlipX(m.flipX);
     m.setVisible(false);

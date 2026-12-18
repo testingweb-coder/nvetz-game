@@ -107,11 +107,14 @@ const PlatformMixin = {
     let n = Math.max(0, Math.round((w - ends) / TILE));
     if (n > 0 && w / (ends + n * TILE) < 0.75) n--; // squashing more than this crowds the rocks
     const sx = w / (ends + n * TILE), y = top - PLAT_ART[A].TOP;
+    // the picture is 128 px deep: a hill taller than that (top 164) would end in mid-air over the flat fill, so it is
+    // drawn deeper, down to the floor's grass
+    const sy = Math.max(1, (GROUND - 4 - y) / (this.textures.get(A + "Ground").getSourceImage().height / ART));
     let x = x0 - KP.LIP;
     this.add.graphics().setDepth(-1).fillStyle(0x6e3a17, 1).fillRect(x0, top + 80, x1 - x0, H - top);
-    this.add.image(x, y, A + "LedgeL").setOrigin(0).setScale(sx / ART, 1 / ART); x += ledge * sx;
-    for (let i = 0; i < n; i++, x += TILE * sx) this.add.image(x, y, A + "Ground").setOrigin(0).setScale(sx / ART, 1 / ART);
-    this.add.image(x, y, A + "LedgeR").setOrigin(0).setScale(sx / ART, 1 / ART);
+    this.add.image(x, y, A + "LedgeL").setOrigin(0).setScale(sx / ART, sy / ART); x += ledge * sx;
+    for (let i = 0; i < n; i++, x += TILE * sx) this.add.image(x, y, A + "Ground").setOrigin(0).setScale(sx / ART, sy / ART);
+    this.add.image(x, y, A + "LedgeR").setOrigin(0).setScale(sx / ART, sy / ART);
   },
 
   createPlat() {
@@ -682,7 +685,7 @@ const PlatformMixin = {
     this.tweens.add({ targets: this.gate, scaleY: this.gate.scaleY * 1.08, duration: 160, yoyo: true });
     for (let i = 0; i < 3; i++) this.time.delayedCall(i * 200, () => this.sparkle(this.gate.x + Phaser.Math.Between(-50, 50), this.gate.y - Phaser.Math.Between(60, 180), 0xffe066, 12));
     Sfx.checkpoint();
-    this.say("THE GATE IS OPEN!", 2000);
+    this.popPlate([this.add.image(0, 0, "goalGate")], 340, 1800); // game.html: THE GATE IS OPEN!, drawn
   },
 
   winPlat() {
@@ -1036,16 +1039,40 @@ const PlatformMixin = {
     return false;
   },
 
-  // in and out: Mochi spins small into the swirl
-  enterSpecial() {
+  // in and out by walking: into a portal Mochi walks to its middle and fades into the mist, a little smaller as if
+  // going deeper; out of one Mochi steps from the mist the other way. No spin
+  stepInto(x, then) {
     const h = this.hero, sx = h.scaleX, sy = h.scaleY;
+    this.warping = true; this.busy = null; h.body.moves = false; h.body.setVelocity(0, 0);
+    h.setFlipX(x < h.x).play("walk", true);
+    this.tweens.add({ targets: h, x, duration: Math.max(120, Math.abs(x - h.x) * 6) });
+    this.tweens.add({ targets: h, alpha: 0, scaleX: sx * 0.82, scaleY: sy * 0.82, delay: 150, duration: 520, ease: "Quad.easeIn", onComplete: () => {
+      for (let i = 0; i < 2; i++) this.sparkle(x + Phaser.Math.Between(-24, 24), h.y - Phaser.Math.Between(30, 90), 0xd8fff0, 8);
+      this.cameras.main.fadeOut(200, 255, 255, 255); // into white mist, not to black
+      this.time.delayedCall(220, () => { h.setScale(sx, sy); then(); this.cameras.main.fadeIn(300, 255, 255, 255); });
+    } });
+  },
+
+  stepOutOf(x, top, then) {
+    const h = this.hero, sx = h.scaleX, sy = h.scaleY;
+    h.body.reset(x, top - 4); h.body.moves = false;
+    h.setFlipX(false).setAlpha(0).setScale(sx * 0.82, sy * 0.82).play("walk", true);
+    this.cameras.main.centerOn(x + 60, H / 2);
+    this.tweens.add({ targets: h, x: x + 60, alpha: 1, scaleX: sx, scaleY: sy, duration: 560, ease: "Quad.easeOut", onComplete: () => {
+      h.body.reset(h.x, top - 4); h.body.moves = true; h.play("idle");
+      this.warping = false; this.lastGround = 0;
+      then?.();
+    } });
+  },
+
+  enterSpecial() {
     this.portalUsed = true; Sfx.warpDown();
-    this.warp({ scaleX: sx * 0.3, scaleY: sy * 0.3, alpha: 0, angle: 360 }, () => {
+    this.stepInto(this.portal.x, () => {
       this.roomX = this.specialRoom.x; this.roomL = this.specialRoom.L + 200;
       this.inSpecial = true; this.setRoom(true);
-      h.setScale(sx, sy).setAngle(0).setAlpha(1);
-      h.body.moves = true; h.body.reset(this.specialRoom.x + 90, GROUND - 170);
-      this.cameras.main.centerOn(h.x, H / 2);
+      this.hero.setAlpha(1).setFlipX(false);
+      this.hero.body.moves = true; this.hero.body.reset(this.specialRoom.x + 90, GROUND - 170);
+      this.cameras.main.centerOn(this.hero.x, H / 2);
       this.warping = false;
       progress.found(this.levelN);
       this.say("SPECIAL WORLD!", 1400);
@@ -1053,15 +1080,12 @@ const PlatformMixin = {
   },
 
   exitSpecial() {
-    const h = this.hero, p = this.portal, sx = h.scaleX, sy = h.scaleY;
+    const p = this.portal;
     Sfx.warpUp();
-    this.warp({ scaleX: sx * 0.3, scaleY: sy * 0.3, alpha: 0, angle: 360 }, () => {
+    this.stepInto(this.specialRoom.exit, () => {
       this.setRoom(false); this.inSpecial = false;
-      h.setScale(sx, sy).setAngle(0).setAlpha(1).setFlipX(false);
-      h.body.moves = true; h.body.reset(p.x + 60, this.portalTop - 10);
-      this.cameras.main.centerOn(h.x, H / 2);
-      this.warping = false; this.lastGround = 0;
-      this.tweens.add({ targets: p, scale: 0, duration: 400, delay: 500, ease: "Back.easeIn" }); // used: it closes
+      this.stepOutOf(p.x, this.portalTop, () =>
+        this.tweens.add({ targets: p, scale: 0, duration: 400, delay: 300, ease: "Back.easeIn" })); // used: it closes
     });
   },
 

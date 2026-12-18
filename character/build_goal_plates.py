@@ -28,6 +28,9 @@ def run():
     a[..., 0] -= over; a[..., 2] -= over
     plate = bk.Image.fromarray(bk.trim(a.astype(bk.np.uint8)), "RGBA")
     bk.save(bk.fit(plate, 420 * R, 140 * R), "goal-special.png")
+    # THE GATE IS OPEN! (openGate): plain key, like the boss plates (its red hibiscus would lose colour to the mist fix)
+    plate = bk.Image.fromarray(bk.trim(key_magenta_trim(GEN / "gate.png")), "RGBA")
+    bk.save(bk.fit(plate, 420 * R, 160 * R), "goal-gate.png")
 
 
 if __name__ == "__main__":

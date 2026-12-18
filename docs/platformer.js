@@ -100,6 +100,19 @@ const PlatformMixin = {
 
   // a block's grass top at top, x0..x1: rounded ends with whole ground tiles between, all stretched sideways to fit
   // (the ends run on into the tile, so no seam shows). Plain dark soil behind fills what the art leaves below.
+  // the fill under the floor: the colour of the floor picture's bottom rows (the beach's is short: its fill shows
+  // between the front plants), worked out once per art
+  floorFill(A) {
+    this.fills ??= {};
+    if (this.fills[A] !== undefined) return this.fills[A];
+    const im = this.textures.get(A + "Ground").getSourceImage(), c = document.createElement("canvas");
+    c.width = im.width; c.height = im.height;
+    const g = c.getContext("2d"); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, Math.round(im.height * 0.8), im.width, Math.round(im.height * 0.12)).data, t = [0, 0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 250) { t[0] += d[i]; t[1] += d[i + 1]; t[2] += d[i + 2]; t[3]++; }
+    return (this.fills[A] = t[3] ? (t[0] / t[3] << 16) | (t[1] / t[3] << 8) | (t[2] / t[3]) : 0x6e3a17);
+  },
+
   drawBlock(x0, x1, top) {
     const A = this.art, tex = k => this.textures.get(A + k).getSourceImage().width / ART;
     const ledge = tex("LedgeL"), TILE = tex("Ground"); // KP.LEDGE and KP.TILE, as exported
@@ -111,7 +124,10 @@ const PlatformMixin = {
     // drawn deeper, down to the floor's grass
     const sy = Math.max(1, (GROUND - 4 - y) / (this.textures.get(A + "Ground").getSourceImage().height / ART));
     let x = x0 - KP.LIP;
-    this.add.graphics().setDepth(-1).fillStyle(0x6e3a17, 1).fillRect(x0, top + 80, x1 - x0, H - top);
+    // under the floor only: the picture stops 10 px short of the view's bottom; kept 30 px in from each end, where the
+    // picture's bottom corners round off over a pit. Not behind a raised block, whose picture always reaches the
+    // floor's grass: its rounded bottom corners showed the flat fill at the sides
+    if (top >= GROUND) this.add.graphics().setDepth(-1).fillStyle(this.floorFill(A), 1).fillRect(x0 + 30, top + 80, x1 - x0 - 60, H - top);
     this.add.image(x, y, A + "LedgeL").setOrigin(0).setScale(sx / ART, sy / ART); x += ledge * sx;
     for (let i = 0; i < n; i++, x += TILE * sx) this.add.image(x, y, A + "Ground").setOrigin(0).setScale(sx / ART, sy / ART);
     this.add.image(x, y, A + "LedgeR").setOrigin(0).setScale(sx / ART, sy / ART);
@@ -627,7 +643,7 @@ const PlatformMixin = {
       this.respawn = { x: f.cpX, y: f.y - 4 };
       this.heroHP = HERO_HP; this.drawHud(); // a checkpoint heals
       Sfx.checkpoint(); this.sparkle(f.x, f.y - 60, 0x7ff5e6, 10);
-      this.say("CHECKPOINT!", 1400);
+      this.popPlate([this.add.image(0, 0, "goalCheckpoint")], 300, 1100); // game.html: CHECKPOINT!, drawn
     }
   },
 

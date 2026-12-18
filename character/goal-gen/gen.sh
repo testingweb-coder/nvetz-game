@@ -20,3 +20,4 @@ special() { python gen_nexavids.py "$S The plate is painted soft mint teal and w
 # level's end gate (@image2): its gold paw medallion and hibiscus vines
 gate() { python gen_nexavids.py "$S The text on the plate reads exactly: THE GATE IS OPEN! and nothing else. A round gold medallion with a raised paw print, like the one on the gate in @image2, sits on the top centre of the plate; climbing hibiscus vines with red flowers and green leaves wind round both ends, like the gate's posts in @image2; a few small gold sparkles. $M" goal-gen/gate.png --mode img --ref goal-gen/ref.png --ref goal-gen/gate-ref.png --aspect 16:9 > goal-gen/log-gate.txt 2>&1; }
 [ "$1" = gate ] && gate
+# the "CHECKPOINT!" plate: see gen-checkpoint.sh (KZMart, as Nexabot image jobs were failing)

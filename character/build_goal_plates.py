@@ -1,6 +1,7 @@
 """Cut the "DEFEAT THE <BOSS>!" plates (goal-gen/*.png, Nexabot NexaVids on magenta) into final/goal-1..3.png:
 levels 1-3's boss fight openers (game.html showGoal). Run from character/: python build_goal_plates.py"""
 from pathlib import Path
+import numpy as np
 
 import build_kampung as bk
 from build_select import key_magenta_trim
@@ -31,6 +32,17 @@ def run():
     # THE GATE IS OPEN! (openGate): plain key, like the boss plates (its red hibiscus would lose colour to the mist fix)
     plate = bk.Image.fromarray(bk.trim(key_magenta_trim(GEN / "gate.png")), "RGBA")
     bk.save(bk.fit(plate, 420 * R, 160 * R), "goal-gate.png")
+    # CHECKPOINT! (updateCheckpoints), shown in every level so nothing on it belongs to one: a frame at 2 s of the
+    # KZMart Omni clip (gen-checkpoint.sh), before its sparkle dust drifts in; cropped off the stray star at bottom right
+    im = bk.Image.open(GEN / "checkpoint.png").convert("RGB").crop((100, 55, 1170, 585))
+    im.save(GEN / "checkpoint-cut.png")
+    a = key_magenta_trim(GEN / "checkpoint-cut.png").astype(int)
+    # the clip's magenta has a soft glow behind the flag: despill it (no reds on this plate) and drop the faint haze
+    over = np.clip(np.minimum(a[..., 0], a[..., 2]) - a[..., 1], 0, None)
+    a[..., 0] -= over; a[..., 2] -= over
+    a[..., 3][a[..., 3] < 110] = 0
+    plate = bk.Image.fromarray(bk.trim(np.clip(a, 0, 255).astype(np.uint8)), "RGBA")
+    bk.save(bk.fit(plate, 420 * R, 180 * R), "goal-checkpoint.png")
 
 
 if __name__ == "__main__":

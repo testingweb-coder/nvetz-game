@@ -888,11 +888,11 @@ const PlatformMixin = {
     solid(rx - 200, rx + L + 2000, GROUND); // past L too: a window wider than the room (fitRoom)
     // laid out on Mochi's 48 px block grid: two floor rows, a step, a block row, a staircase, a pyramid by the ladder
     solid(f(470), f(650), 264);
-    solid(f(1040), f(1140), 264); solid(f(1140), f(1240), 224); solid(f(1240), f(1340), 184);
+    solid(f(1040), f(1140), 264); solid(f(1140), f(1240), 234); solid(f(1240), f(1340), 204); // low: a jump off the top stays near the frame
     this.secretCoins = [{ line: [f(160), f(400), 290, 6] }, { line: [f(160), f(400), 246, 6] },
       { line: [f(488), f(632), 226, 4] },
       { line: [f(744), f(936), 290, 5] },
-      { line: [f(1066), f(1114), 226, 2] }, { line: [f(1166), f(1214), 186, 2] }, { line: [f(1266), f(1314), 146, 2] },
+      { line: [f(1066), f(1114), 226, 2] }, { line: [f(1166), f(1214), 196, 2] }, { line: [f(1266), f(1314), 166, 2] },
       { line: [f(1420), f(1660), 290, 6] }, { line: [f(1468), f(1612), 250, 4] }, { line: [f(1516), f(1564), 210, 2] }];
     this.secretBlocks = [0, 1, 2, 3, 4].map(i => ({ x: f(720 + i * 48), top: 138, ...(i === 2 ? { item: "coins" } : { crate: true, ...(i % 2 ? { item: "coin" } : {}) }) }));
   },
@@ -902,7 +902,7 @@ const PlatformMixin = {
   fitRoom() {
     const W = this.roomW = Math.max(this.roomL, Math.ceil(this.viewW()));
     if (!this.inRoom) return;
-    this.cameras.main.setBounds(this.roomX, -PLAT.CAM_UP, W, H + PLAT.CAM_UP);
+    this.cameras.main.setBounds(this.roomX, 0, W, H); // no headroom: above the picture is only the dark backdrop
     this.physics.world.setBounds(this.roomX, 0, W, H);
   },
 
@@ -975,7 +975,11 @@ const PlatformMixin = {
 
   updateBlocks(now) {
     if (!this.bumped.length) return;
-    const h = this.hero, b = this.bumped.reduce((a, c) => Math.abs(c.x - h.x) < Math.abs(a.x - h.x) ? c : a);
+    // Arcade stops the head at the first block in the group it touches, maybe one only grazed at the edge: every block
+    // along the head counts, so the one over Mochi's middle is the one bumped
+    const h = this.hero, top = h.body.top, near = this.blockGroup.getChildren().filter(c => c.active
+      && Math.abs(c.body.bottom - top) < 8 && c.body.right > h.body.x && c.body.x < h.body.right);
+    const b = [...this.bumped, ...near].reduce((a, c) => Math.abs(c.x - h.x) < Math.abs(a.x - h.x) ? c : a);
     this.bumped.length = 0;
     if (b.active && now - b.bumpAt > 200) this.bumpBlock(b, now);
   },

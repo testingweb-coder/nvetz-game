@@ -35,7 +35,9 @@ for (const n of [1, 2, 3, 4]) {
   const pts = coinPoints(L.coins), r = COIN / 2;
   const solids = [...L.hills.map(([x0, x1, top]) => [x0, x1, top, GROUND, `hill ${x0}-${x1}`]),
     ...(L.blocks || []).map(b => [b.x, b.x + BLOCK, b.top, b.top + BLOCK, `block ${b.x}`]),
-    ...L.platforms.map(p => [p.x0, p.x1, p.top, p.top + 24, `platform ${p.x0}-${p.x1}`])];
+    // a moving platform: the whole box it sweeps (move.dx / dy from its home)
+    ...L.platforms.map(p => { const dx = p.move?.dx || 0, dy = p.move?.dy || 0;
+      return [p.x0 + Math.min(0, dx), p.x1 + Math.max(0, dx), p.top + Math.min(0, dy), p.top + 24 + Math.max(0, dy), `platform ${p.x0}-${p.x1}${p.move ? " (its path)" : ""}`]; })];
   pts.forEach(([x, y], i) => {
     for (const [x0, x1, y0, y1, what] of solids)
       if (x + r > x0 + 4 && x - r < x1 - 4 && y + r > y0 + 4 && y - r < y1) out.push(`coin ${Math.round(x)},${Math.round(y)} is inside ${what}`);
@@ -47,6 +49,8 @@ for (const n of [1, 2, 3, 4]) {
     for (const px of L.secret ? [L.secret.x, L.secret.exit] : []) // the well, jar, rock or stump (~80 px wide, on the floor)
       if (Math.abs(x - px) < 50 && y > 230) out.push(`coin ${Math.round(x)},${Math.round(y)} covers the secret's prop at ${px}`);
   });
+  for (const [fx, fy] of L.flowers) for (const [x0, x1, y0, y1, what] of solids)
+    if (fx + 18 > x0 && fx - 18 < x1 && fy + 24 > y0 && fy - 24 < y1) out.push(`Nvetz Mist ${fx},${fy} is inside ${what}`);
   console.log(`level${n}: ${out.length ? out.length + " problem(s)" : "ok"}`);
   out.forEach(s => console.log("  " + s));
   total += out.length;

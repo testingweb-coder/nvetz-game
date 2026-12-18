@@ -31,7 +31,7 @@ const LEVEL2 = {
     { x: 5020, top: 138, crate: true, item: "coin" }, { x: 5068, top: 138, item: "fire" }, { x: 5116, top: 138, crate: true }, { x: 5164, top: 138, item: "coins" },
     { x: 2430, top: 138, hidden: true, item: "1up" }, { x: 3620, top: 138, hidden: true, item: "coin" }, { x: 4320, top: 138, hidden: true, item: "coin" }],
   flowers: [
-    [855, 220], [2830, 126], [3490, 150], [4030, 170], [5050, 180],
+    [855, 220], [2830, 126], [3490, 150], [4030, 170], [5050, 236],
   ],
   enemies: [
     { type: "duckling", x0: 380, x1: 700 },

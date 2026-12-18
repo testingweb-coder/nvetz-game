@@ -34,7 +34,7 @@ const PLAT = {
   SHELL_V: 470, SHELL_WAKE: 7000, SHELL_SAFE: 260,
   LEAF_V: 730, LEAF_TAP_V: 700, // a bouncy leaf's fling: jump held (G_HOLD, apex ~200 px), not held (G_FALL, ~110 px)
   FRUIT_WARN: 300, FRUIT_G: 1500, FRUIT_GAP: 2200, // a durian: shadow before it drops (ms), its fall, ms till the next
-  ROOM_MID: 2, ROOM_CUT: 0.7, // the bonus room: copies of its picture's left 70% (no ladder) before the whole picture
+  ROOM_MID: 2, ROOM_CUT: 0.7, PORTAL_BACK: 300, PORTAL_H: 150, // the bonus room: copies of its picture's left 70% (no ladder) before the whole picture
   STAR_COINS: 0.8, // the clear card's stars: one for the clear, one for every Nvetz Mist, one for this share of the coins
 };
 // enemies by level-data type; atlas: the first one loaded wins (the generated art, else a stand-in already in the game)
@@ -127,6 +127,7 @@ const PlatformMixin = {
     for (const [x0, x1] of LV.ground) solid(x0, x1, GROUND);
     for (const [x0, x1, top] of LV.hills) solid(x0, x1, top);
     this.createSecret(solid);
+    this.createSpecial(solid);
     for (const p of LV.platforms) {
       // the picture's grass reaches 8 px past each end; body offsets are in texture px (ART per KP px), scaled with it.
       // 40 deep (one-way, so only its top counts): a fast fall on a slow frame can't step over it
@@ -171,7 +172,7 @@ const PlatformMixin = {
     }
     if (!this.anims.exists("coinSpin")) this.anims.create({ key: "coinSpin", frames: this.anims.generateFrameNumbers("kpCoinSpin"), frameRate: 8, repeat: -1 });
     this.coins = pts.map(([x, y], i) => this.add.sprite(x, y, "kpCoinSpin").setScale(28 / 64 / ART).setDepth(2).play({ key: "coinSpin", startFrame: i % 4 }));
-    this.coinsTotal = this.coins.length + this.blockCoins;
+    this.coinsTotal = this.coins.length + this.blockCoins - this.specialCoinN; // the special stage's coins are a bonus on top
     const fk = "kpMist", fs = 72 / this.textures.get(fk).getSourceImage().height; // 72 px tall with its glow: the bottle ~48 px
     this.flowers = LV.flowers.map(([x, y]) => this.add.image(x, y, fk).setScale(fs).setDepth(2));
     // one tween per bottle: picking one up kills its tweens, and a shared tween would stop them all
@@ -466,7 +467,7 @@ const PlatformMixin = {
     if (this.warping) return;
     this.mana = Math.min(MANA_MAX, this.mana + MANA_REGEN * dt);
     this.drawMana();
-    this.timeLeft = Math.max(0, this.timeLeft - dt);
+    if (!this.inSpecial) this.timeLeft = Math.max(0, this.timeLeft - dt); // the special stage is a bonus: no clock
     this.drawTimer();
     if (this.timeLeft <= 0) return this.gameOver("Time's up!", true);
     this.updateEnemies(dt);
@@ -486,7 +487,7 @@ const PlatformMixin = {
     // riding a platform that moves down leaves the feet a hair above it after each step: stepMovers puts them back
     const onGround = body.blocked.down || body.touching.down || now - this.rideAt < 50;
     this.landHero(onGround, now);
-    if (this.updateSecret(onGround, now)) return;
+    if (this.updatePortal(onGround, now) || this.updateSecret(onGround, now)) return;
     // down on a floating platform (not on the ground or a hill): drop through it; the one-way test and the
     // mover carry ignore it for a moment, long enough for the feet to pass its top
     const walls = [...this.solids, ...this.blockGroup.getChildren()];
@@ -608,7 +609,8 @@ const PlatformMixin = {
       this.sparkle(f.x, f.y, 0xff6a8a, 12);
       this.tweens.killTweensOf(f);
       this.tweens.add({ targets: f, scale: f.scale * 1.8, alpha: 0, duration: 400, onComplete: () => f.setVisible(false) });
-      this.say(`NVETZ MIST  ${this.flowerCount} / ${this.flowers.length}`, 1500);
+      if (this.flowerCount === this.flowers.length && this.specialRoom) this.openPortal(); // all 5: SPECIAL WORLD OPEN!
+      else this.showMist(this.flowerCount, this.flowers.length); // game.html: the drawn plate, the count in its badge
       this.paintCounters(false, true);
     }
   },
@@ -639,6 +641,7 @@ const PlatformMixin = {
   placeAtRespawn() {
     const h = this.hero;
     if (this.inRoom) this.setRoom(false);
+    this.inSpecial = false;
     this.warping = false; h.body.moves = true;
     for (const f of this.fruits) { this.clearFruit(f); f.next = this.time.now + 1500; }
     h.body.reset(this.respawn.x, this.respawn.y); // reset, not setPosition: a stale previous position would push the body down through the floor
@@ -868,7 +871,7 @@ const PlatformMixin = {
   // (on a touch screen: standing still on it) takes Mochi into a bonus room built past the level's end; the room's
   // ladder brings Mochi up out of the prop at exit, further on. solid: createPlat's, for the room's floor and steps
   createSecret(solid) {
-    this.secretCoins = []; this.secretBlocks = []; this.inRoom = false; this.warping = false; this.stillSince = 0; this.hintAt = 0;
+    this.secretCoins = []; this.secretBlocks = []; this.inRoom = false; this.inSpecial = false; this.warping = false; this.stillSince = 0; this.hintAt = 0;
     const S = this.LV.secret;
     if (!S) return;
     const rx = this.roomX = WORLD + 2000, f = x => rx + x;
@@ -885,6 +888,7 @@ const PlatformMixin = {
       this.roomBg.push(this.add.image(rx + i * midW, H, S.room, "mid").setOrigin(0, 1).setScale(scale).setFlipX(i % 2 === 1).setDepth(-9));
     this.roomBg.push(this.add.image(rx + L - fullW, H, S.room, "__BASE").setOrigin(0, 1).setScale(scale).setDepth(-9));
     this.ladderX = rx + L - fullW + fullW * S.ladder; // the ladder in the picture, as a share of its width
+    this.secretRoom = { x: rx, L };
     solid(rx - 200, rx + L + 2000, GROUND); // past L too: a window wider than the room (fitRoom)
     // laid out on Mochi's 48 px block grid: two floor rows, a step, a block row, a staircase, a pyramid by the ladder
     solid(f(470), f(650), 264);
@@ -911,6 +915,7 @@ const PlatformMixin = {
     const S = this.LV.secret, h = this.hero, k = this.keys, JD = Phaser.Input.Keyboard.JustDown;
     if (!S) return false;
     if (this.inRoom) {
+      if (this.inSpecial) return false; // updatePortal's
       if (onGround && h.x > this.ladderX - 30) { this.exitRoom(); return true; } // at the ladder, or jumped past it to the wall
       return false;
     }
@@ -939,6 +944,7 @@ const PlatformMixin = {
     const h = this.hero;
     Sfx.warpDown();
     this.warp({ y: h.y + 50, alpha: 0 }, () => {
+      this.roomX = this.secretRoom.x; this.roomL = this.secretRoom.L;
       this.setRoom(true);
       h.setAlpha(1); h.body.moves = true; h.body.reset(this.roomX + 70, GROUND - 170);
       this.cameras.main.centerOn(h.x, H / 2);
@@ -957,6 +963,105 @@ const PlatformMixin = {
       this.tweens.add({ targets: h, y: top - 30, duration: 300, ease: "Quad.easeOut", onComplete: () => {
         h.body.moves = true; h.body.reset(x, top - 30); this.warping = false; this.lastGround = 0;
       } });
+    });
+  },
+
+  // the special stage (a level's run with all 5 Nvetz Mist): built past the secret room, far right of the level. Phase 1:
+  // a stand-in, the secret room's picture tiled with a few steps and coin rows; its own art and layout come later.
+  // The portal in stands PORTAL_BACK px before the arena; the one out at the stage's end
+  createSpecial(solid) {
+    this.specialRoom = null; this.specialCoinN = 0; this.portal = null; this.portalUsed = false;
+    const S = this.LV.secret;
+    if (!S) return; // shortcut: borrows the secret room's picture until the stage has its own (phase 2)
+    const sx = WORLD + 6000, L = 2400, f = x => sx + x;
+    const tex = this.textures.get(S.room), src = tex.source[0], scale = H / src.height, midW = Math.round(src.width * PLAT.ROOM_CUT) * scale;
+    for (let i = 0; i * midW < L + 1200; i++)
+      this.add.image(sx + i * midW, H, S.room, "mid").setOrigin(0, 1).setScale(scale).setFlipX(i % 2 === 1).setDepth(-9).setTint(0xc8f0dc);
+    solid(sx - 200, sx + L + 2000, GROUND);
+    solid(f(520), f(700), 264); solid(f(900), f(1000), 234); solid(f(1000), f(1100), 204); solid(f(1500), f(1700), 250);
+    const coins = [{ line: [f(200), f(440), 290, 6] }, { line: [f(538), f(682), 226, 4] }, { line: [f(926), f(974), 196, 2] },
+      { line: [f(1026), f(1074), 166, 2] }, { arc: [f(1200), f(1440), 290, 170, 7] }, { line: [f(1530), f(1670), 212, 4] },
+      { line: [f(1800), f(2100), 290, 7] }];
+    this.secretCoins.push(...coins);
+    this.specialCoinN = coins.reduce((t, c) => t + (c.line ? c.line[3] : c.arc[4]), 0);
+    this.specialRoom = { x: sx, L, exit: f(L - 160) };
+    this.makePortal(f(L - 160), GROUND, true);
+  },
+
+  // the portal: a kampung gateway whose arch is full of turning tea-hill mist (portal-sheet.png, build_portal.py from a
+  // Nexabot clip), standing on the surface at x (top). Closed (scale 0) until openPortal grows it; ready once grown
+  makePortal(x, top, open) {
+    if (!this.anims.exists("portalMist")) this.anims.create({ key: "portalMist", frames: this.anims.generateFrameNumbers("portalSheet"), frameRate: 12, repeat: -1 });
+    const p = this.add.sprite(x, top + 4, "portalSheet").setOrigin(0.5, 0.97).setDepth(1).play("portalMist");
+    p.full = PLAT.PORTAL_H / 300; p.sparkAt = 0; p.ready = open;
+    p.setScale(open ? p.full : 0);
+    return p;
+  },
+
+  // the 5th Mist: SPECIAL WORLD OPEN! (game.html showSpecial); the camera glides to the portal as it opens, then back.
+  // A held moment: the clock, the enemies and Mochi wait (warping)
+  openPortal() {
+    const x = this.LV.arena - PLAT.PORTAL_BACK, top = this.surfaceTopAt(x, 160, true) ?? GROUND, h = this.hero, c = this.cameras.main;
+    this.portal = this.makePortal(x, top, false);
+    this.portalTop = top;
+    this.showSpecial();
+    this.warping = true; h.body.moves = false;
+    c.stopFollow();
+    c.pan(x, H / 2, 700, "Sine.easeInOut", true, (cam, t) => {
+      if (t < 1) return;
+      Sfx.warpUp();
+      this.tweens.add({ targets: this.portal, scale: this.portal.full, duration: 500, ease: "Back.easeOut", onComplete: () => { this.portal.ready = true; } });
+      for (let i = 0; i < 3; i++) this.time.delayedCall(i * 180, () => this.sparkle(x + Phaser.Math.Between(-40, 40), top - Phaser.Math.Between(30, 130), 0xd8fff0, 12));
+      this.time.delayedCall(1300, () => c.pan(h.x, H / 2, 600, "Sine.easeInOut", true, (cam2, t2) => {
+        if (t2 < 1) return;
+        c.startFollow(h, true, 0.1, 0.3, this.lookX, 0);
+        this.warping = false; h.body.moves = true;
+      }));
+    });
+  },
+
+  // true while it has taken over the frame. In the level: Down on the open portal (Up is jump) (a touch screen: standing still
+  // on it) goes in, once a run. In the stage: reaching the portal out at its end comes back out of the portal in
+  updatePortal(onGround, now) {
+    const h = this.hero, k = this.keys, JD = Phaser.Input.Keyboard.JustDown;
+    if (this.inSpecial) {
+      if (onGround && h.x > this.specialRoom.exit - 20) { this.exitSpecial(); return true; }
+      return false;
+    }
+    const p = this.portal;
+    if (!p || this.portalUsed || this.inRoom || this.warping || !p.ready) return false;
+    if (now > p.sparkAt) { p.sparkAt = now + 500; this.sparkle(p.x + Phaser.Math.Between(-30, 30), p.y - Phaser.Math.Between(30, 110), 0xd8fff0, 3); }
+    if (Math.abs(h.x - p.x) < 34 && onGround && !this.busy
+      && (JD(k.DOWN) || JD(k.S) || (this.touch && now - this.stillSince > 700))) { this.enterSpecial(); return true; }
+    return false;
+  },
+
+  // in and out: Mochi spins small into the swirl
+  enterSpecial() {
+    const h = this.hero, sx = h.scaleX, sy = h.scaleY;
+    this.portalUsed = true; Sfx.warpDown();
+    this.warp({ scaleX: sx * 0.3, scaleY: sy * 0.3, alpha: 0, angle: 360 }, () => {
+      this.roomX = this.specialRoom.x; this.roomL = this.specialRoom.L + 200;
+      this.inSpecial = true; this.setRoom(true);
+      h.setScale(sx, sy).setAngle(0).setAlpha(1);
+      h.body.moves = true; h.body.reset(this.specialRoom.x + 90, GROUND - 170);
+      this.cameras.main.centerOn(h.x, H / 2);
+      this.warping = false;
+      progress.found(this.levelN);
+      this.say("SPECIAL WORLD!", 1400);
+    });
+  },
+
+  exitSpecial() {
+    const h = this.hero, p = this.portal, sx = h.scaleX, sy = h.scaleY;
+    Sfx.warpUp();
+    this.warp({ scaleX: sx * 0.3, scaleY: sy * 0.3, alpha: 0, angle: 360 }, () => {
+      this.setRoom(false); this.inSpecial = false;
+      h.setScale(sx, sy).setAngle(0).setAlpha(1).setFlipX(false);
+      h.body.moves = true; h.body.reset(p.x + 60, this.portalTop - 10);
+      this.cameras.main.centerOn(h.x, H / 2);
+      this.warping = false; this.lastGround = 0;
+      this.tweens.add({ targets: p, scale: 0, duration: 400, delay: 500, ease: "Back.easeIn" }); // used: it closes
     });
   },
 

@@ -56,3 +56,12 @@ if __name__ == "__main__":
         s = sticker(cut(RAW / f"mochi-{n}.png"))
         s.save(OUT / f"map-mochi-{n}.png", optimize=True)
         print(f"map-mochi-{n}.png", s.size)
+    # the Special World's stop (map/gen.sh special): the misty tea-hill island, its loose clouds dropped by cut()
+    # its see-through mist keeps a magenta cast from the backdrop: pull red and blue down to green where both are above it
+    # (the island has no pink of its own; the Mochi poses do, a heart, so they skip this)
+    isl = np.asarray(cut(RAW / "special.png")).astype(int)
+    over = np.clip(np.minimum(isl[..., 0], isl[..., 2]) - isl[..., 1], 0, None)
+    isl[..., 0] -= over; isl[..., 2] -= over
+    s = sticker(Image.fromarray(isl.astype(np.uint8)))
+    s.save(OUT / "map-special.png", optimize=True)
+    print("map-special.png", s.size)

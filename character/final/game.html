@@ -59,7 +59,7 @@
             "kbMountains": "kb-mountains.png", "kbFields": "kb-fields.png", "kbFront": "kb-front.png", "kbGround": "kb-ground.png", "kbLedgeL": "kb-ledge-l.png", "kbLedgeR": "kb-ledge-r.png", "kbPlatform": "kb-platform.png", "kbGate": "kb-gate.png",
             "krMountains": "kr-mountains.png", "krFields": "kr-fields.png", "krFront": "kr-front.png", "krGround": "kr-ground.png", "krLedgeL": "kr-ledge-l.png", "krLedgeR": "kr-ledge-r.png", "krPlatform": "kr-platform.png", "krGate": "kr-gate.png", "krLeaf": "kr-leaf.png",
             "puBlock": "pu-block.png", "puBlockUsed": "pu-block-used.png", "puCrate": "pu-crate.png", "puKetupat": "pu-ketupat.png", "puFire": "pu-fire.png", "puWau": "pu-wau.png", "puFireball": "pu-fireball.png", "puShell": "pu-shell.png", "puShellPeek": "pu-shell-peek.png",
-            "puWell": "pu-well.png", "puJar": "pu-jar.png", "puRock": "pu-rock.png", "puStump": "pu-stump.png", "puOneUp": "pu-oneup.png", "puRoom1": "pu-room1.jpg", "puRoom2": "pu-room2.jpg", "puRoom3": "pu-room3.jpg", "puRoom4": "pu-room4.jpg", "puDurian": "pu-durian.png", "goal1": "goal-1.png", "goal2": "goal-2.png", "goal3": "goal-3.png"},
+            "puWell": "pu-well.png", "puJar": "pu-jar.png", "puRock": "pu-rock.png", "puStump": "pu-stump.png", "puOneUp": "pu-oneup.png", "puRoom1": "pu-room1.jpg", "puRoom2": "pu-room2.jpg", "puRoom3": "pu-room3.jpg", "puRoom4": "pu-room4.jpg", "puDurian": "pu-durian.png", "goal1": "goal-1.png", "goal2": "goal-2.png", "goal3": "goal-3.png", "goalMist": "goal-mist.png", "goalSpecial": "goal-special.png", "mapSpecial": "map-special.png"},
   "atlas": {"hero": ["hero-teal.png", "hero-teal-phaser.json"], "heroIdle": ["hero-idle.png", "hero-idle-phaser.json"], "boss": ["boss.png", "boss-phaser.json"],
             "goose": ["goose.png", "goose-phaser.json"], "gooseIdle": ["goose-idle.png", "goose-idle-phaser.json"], "duckling": ["duckling.png", "duckling-phaser.json"],
             "rooster": ["rooster.png", "rooster-phaser.json"], "seagull": ["seagull.png", "seagull-phaser.json"], "turtle": ["turtle.png", "turtle-phaser.json"], "octopusIdle": ["octopus-idle.png", "octopus-idle-phaser.json"], "turkey": ["turkey.png", "turkey-phaser.json"],
@@ -73,7 +73,7 @@
             "straycat": ["straycat.png", "straycat-phaser.json"],
             "acorn": ["acorn.png", "acorn-phaser.json"], "bee": ["bee.png", "bee-phaser.json"],
             "buffalo": ["buffalo.png", "buffalo-phaser.json"], "buffaloIdle": ["buffalo-idle.png", "buffalo-idle-phaser.json"], "snake": ["snake.png", "snake-phaser.json"]},
-  "spritesheet": {"pad": ["pad.png", 192], "kpCoinSpin": ["kp-coin-spin.png", 192], "level1Card": ["level1-card-anim.png", 760, 272], "level2Card": ["level2-card-anim.png", 600, 392], "level3Card": ["level3-card-anim.png", 600, 389],
+  "spritesheet": {"pad": ["pad.png", 192], "kpCoinSpin": ["kp-coin-spin.png", 192], "portalSheet": ["portal-sheet.png", 372, 300], "level1Card": ["level1-card-anim.png", 760, 272], "level2Card": ["level2-card-anim.png", 600, 392], "level3Card": ["level3-card-anim.png", 600, 389],
                   "hudPanel": ["hud-panel-anim.png", 668, 296], "hudTimer": ["hud-timer-anim.png", 487, 194], "hudPill": ["hud-pill-anim.png", 394, 180], "hudGear": ["hud-gear-anim.png", 194, 188], "hudBoss": ["hud-boss-anim.png", 352, 162], "hudBossGoose": ["hud-boss-goose-anim.png", 352, 162], "hudBossOctopus": ["hud-boss-octopus-anim.png", 352, 162], "hudPortrait": ["hud-portrait-anim.png", 256, 306], "titleBird": ["title-bird.png", 318, 265], "titleCapybara": ["title-capybara.png", 295, 367], "titleMochi": ["title-mochi.png", 378, 434], "titleMochi2": ["title-mochi-2.png", 378, 434], "titleBulldog": ["title-bulldog.png", 339, 338],
                   "clearSign": ["clear-sign-anim.png", 580, 167], "clearBar": ["clear-bar-anim.png", 579, 58], "clearBest": ["clear-best-anim.png", 142, 48], "clearNext": ["clear-next-anim.png", 260, 66], "clearAgain": ["clear-again-anim.png", 245, 66],
                   "overSign": ["over-sign-anim.png", 580, 170], "overPlank": ["over-plank-anim.png", 568, 56], "overGo": ["over-go-anim.png", 264, 67], "overRestart": ["over-restart-anim.png", 264, 67]}
@@ -172,6 +172,10 @@ const LEVEL_NAMES = ["Kampung Adventure", "Kampung Orchard", "Kampung Beach", "R
 const MAP_STOPS = [[0.161, 0.266], [0.391, 0.282], [0.771, 0.305], [0.81, 0.565], [0.498, 0.553], [0.166, 0.56],
                    [0.161, 0.8], [0.3125, 0.792], [0.527, 0.8], [0.83, 0.86]];
 const MAP_MARK_H = 0.15;
+// the Special World: a bonus stage in each of levels 1-3, through a portal that opens before the boss on a run with all
+// 5 Nvetz Mist (platformer.js openPortal). Its stop on the map (map-special.png, a misty tea-hill island over the sea right
+// of the beach) is a trophy: lit once a stage is found, it counts them. Not in LEVELS: it never opens a level
+const SPECIAL = 11, SPECIAL_FROM = [1, 2, 3], SPECIAL_STOP = [0.935, 0.29];
 const MAP_TOP = 40;
 const MAP_MARK_MIN = 0.6; // the smallest the markers get (against their 16:9 size) on far-off window shapes
 const MAP_HALO = 60; // px of soft gold round the chosen marker (in its picture)
@@ -190,6 +194,9 @@ const progress = {
     try { localStorage.setItem("nvetz.l" + n, JSON.stringify(kept)); } catch {}
     return better && !!old;
   },
+  // the levels whose special stage Mochi has been into
+  get specials() { try { return JSON.parse(localStorage.getItem("nvetz.special")) || []; } catch { return []; } },
+  found(n) { const f = this.specials; if (!f.includes(n)) try { localStorage.setItem("nvetz.special", JSON.stringify([...f, n].sort())); } catch {} },
 };
 // cat HUD (screen px): portrait centre, first paw, paw spacing
 // (the animated hudPanel piece, drawn at PANEL_S from PANEL_X,PANEL_Y: its ring, paw sockets and mana slots land here)
@@ -205,6 +212,8 @@ const GEAR_S = 0.28 * HUD_K, ROW_S = 0.36 * HUD_K; // hudGear piece scale (its c
 const PAD_FRAME = { left: 0, right: 1, run: 2, jump: 3, claw: 4, gear: 5 }; // pad.png: one button per 192 px cell
 // the boss plate (build_boss_hud.py, hud-boss/piece.json), Mochi's panel mirrored: in its sharp image's pixels, the three
 // HP sockets, the portrait ring's centre and inside radius, and the middle of the name half of the plate
+// the Nvetz Mist plate's (goal-mist.png) round badge, where the count goes: its middle as shares of the plate
+const MIST_BADGE = [0.846, 0.49];
 const BOSS_PLATE = { sockets: [[157.2, 194.4], [252, 194.4], [341.6, 194.4]], socketR: 32, ring: [537.6, 151.2], ringR: 82, name: [248.8, 112] };
 const BOSS_S = 31.5 * HUD_K / 88.8; // drawn so its ring is as big as Mochi's
 // mana: each X swipe costs MANA_ATTACK, refills MANA_REGEN per second
@@ -881,7 +890,7 @@ class Game extends Phaser.Scene {
     const pw = Math.min(VW - 24, 420), ph = pw * 162 / 1500, py = H - 8 - ph / 2, panelL = VW / 2 - pw / 2, panelR = VW / 2 + pw / 2;
     const s = Math.max(VW / iw, H / ih), mw = iw * s, mh = ih * s;
     // every stop in view at marker size mk: its head below the title bar, its label clear of the panel and the edges
-    const fits = (mx, my, mk) => MAP_STOPS.every(([nx, ny]) => {
+    const fits = (mx, my, mk) => [...MAP_STOPS, SPECIAL_STOP].every(([nx, ny]) => {
       const x = mx + nx * mw, y = my + ny * mh, k = mh / H * mk, lw = 34 * k, bottom = y + 22 * k;
       const underPanel = x + lw > panelL && x - lw < panelR, head = 0.3 * MAP_MARK_H * mh * mk; // half her head and ears
       const underTop = Math.abs(x - VW / 2) < 75 * ui + head || x - head < 46 || x + head > VW - 46; // the title pill, back, close
@@ -900,20 +909,20 @@ class Game extends Phaser.Scene {
     c.add(this.add.image(mx, my, "mapWorld").setOrigin(0).setScale(s));
     const k = mh / H * mk; // markers and labels grow and shrink with the map, times their fitting factor
     this.mapK = k;
-    this.mapStops = MAP_STOPS.map(([nx, ny], i) => {
-      const n = i + 1, x = mx + nx * mw, y = my + ny * mh, open = progress.open(n);
-      const key = open ? "mapMochi" + n : this.mapTexture("mapMochi" + n, "grey");
-      const halo = this.add.image(x, y, this.mapTexture("mapMochi" + n, "glow")).setAlpha(0);
+    this.mapStops = [...MAP_STOPS, SPECIAL_STOP].map(([nx, ny], i) => {
+      const n = i + 1, sp = n === SPECIAL, x = mx + nx * mw, y = my + ny * mh, open = sp ? progress.specials.length > 0 : progress.open(n);
+      const art = sp ? "mapSpecial" : "mapMochi" + n, key = open ? art : this.mapTexture(art, "grey");
+      const halo = this.add.image(x, y, this.mapTexture(art, "glow")).setAlpha(0);
       halo.setOrigin(0.5, 1 - MAP_HALO / halo.height); // its feet on hers
       const shadow = this.add.image(x, y, "mapGlow").setScale(70 * k / 320).setTint(0x223322).setAlpha(0.35);
       const img = this.add.image(x, y, key).setOrigin(0.5, 1);
       const base = MAP_MARK_H * mh * mk / img.height;
       img.setScale(base); halo.setScale(base);
       if (!open) img.setAlpha(0.92);
-      const done = n <= progress.best && !!LEVELS[n], icon = done ? "mapCheck" : open ? null : "mapLock";
-      const ly = y + 9 * k, lw = (icon ? 64 : 50) * k;
+      const done = !sp && n <= progress.best && !!LEVELS[n], icon = done ? "mapCheck" : open ? null : "mapLock";
+      const ly = y + 9 * k, lw = (icon ? 64 : 50) * k + (sp ? 22 * k : 0);
       const label = this.add.image(x, ly, "mapLabel").setScale(lw / 240 * 1.06, 25 * k / 84);
-      const text = this.add.text(x + (icon ? 8 * k : 0), ly - 1 * k, "Lv." + n,
+      const text = this.add.text(x + (icon ? 8 * k : 0), ly - 1 * k, sp ? "Special" : "Lv." + n,
         { fontFamily: "Trebuchet MS, Tahoma, sans-serif", fontStyle: "bold", fontSize: Math.round(13 * k) + "px", color: open ? "#24343a" : "#7b8588" }).setOrigin(0.5);
       const parts = [shadow, halo, img, label, text];
       if (icon) parts.push(this.add.image(x - lw / 2 + 11 * k, ly - 1 * k, icon).setScale(19 * k / 72));
@@ -978,6 +987,14 @@ class Game extends Phaser.Scene {
       }
     }
     this.titleTweens.push(this.mapBob);
+    if (n === SPECIAL) { // a trophy: played only through a level's portal
+      const found = progress.specials.length;
+      this.mapTitleText.setText("Special World · Misty Tea Hills");
+      this.levelInfo.setText(`${found}/${SPECIAL_FROM.length} found · all 5 Nvetz Mist in a level opens its portal`);
+      this.mapPlayImg.setTexture(this.mapTexture("mapPlay", "grey"));
+      this.mapPlayText.setText(found ? "Found" : "Locked");
+      return;
+    }
     const L = LEVELS[n], open = progress.open(n);
     const goal = !L ? "Coming soon" : L.type !== "platform" ? `Boss: ${L.boss.name}`
       : st ? `${st.stars ? "★".repeat(st.stars) + "☆".repeat(3 - st.stars) + " · " : ""}Best: ${st.coins} coins · ${st.flowers}/5 Nvetz Mist${st.score ? ` · ${st.score}` : ""}`
@@ -1149,7 +1166,7 @@ class Game extends Phaser.Scene {
     if (this.titleView === "levels") {
       const step = (JD(k.RIGHT) || JD(k.D) || down ? 1 : 0) - (JD(k.LEFT) || JD(k.A) || up ? 1 : 0); // along the road
       const n = this.levelPick + step;
-      if (step && n >= 1 && n <= LEVEL_COUNT) { this.levelPick = n; this.paintLevels(); Sfx.tone(660, 660, 0.05, "square", 0.05); }
+      if (step && n >= 1 && n <= SPECIAL) { this.levelPick = n; this.paintLevels(); Sfx.tone(660, 660, 0.05, "square", 0.05); }
       if (back) { this.titleView = "select"; this.game.canvas.style.cursor = "default"; this.rebuildTitle(); Sfx.tone(660, 440, 0.06, "square", 0.06); }
       else if (ok && progress.open(this.levelPick)) { Sfx.tone(880, 1320, 0.1, "square", 0.08); this.playLevel(this.levelPick); }
       else if (ok) { // locked: buzz and shake the line that says why
@@ -1498,6 +1515,27 @@ class Game extends Phaser.Scene {
     this.drawHud();
   }
 
+  // a Nvetz Mist picked up: its drawn plate (goal-mist.png, build_goal_plates.py) with the count in the plate's round badge
+  showMist(n, total) {
+    const img = this.add.image(0, 0, "goalMist"), [bx, by] = MIST_BADGE;
+    const count = this.add.text((bx - 0.5) * img.width, (by - 0.5) * img.height, `${n}/${total}`, {
+      font: "bold 112px Tahoma", color: "#fff3c4", stroke: "#3b2410", strokeThickness: 16 }).setOrigin(0.5).setResolution(this.textRes || 1);
+    this.popPlate([img, count], 280, 1300); // small and high: Mochi is often up on a hill under it
+  }
+
+  // the 5th Nvetz Mist: SPECIAL WORLD OPEN! (goal-special.png), held while the camera shows the portal (openPortal)
+  showSpecial() { Sfx.flower(); this.popPlate([this.add.image(0, 0, "goalSpecial")], 340, 2400); }
+
+  // a drawn plate under the HUD, w px wide at most: pops in, holds ms, fades up. The banner waits while it shows (say)
+  popPlate(parts, w, ms) {
+    this.mistPlate?.destroy(); this.banner.setText("");
+    const plate = this.mistPlate = this.add.container(this.viewW() / 2, 124, parts).setScrollFactor(0).setDepth(11);
+    const scale = Math.min(this.viewW() * 0.42 * w / 280, w) / parts[0].width;
+    plate.setScale(scale * 0.6).setAlpha(0);
+    this.tweens.add({ targets: plate, scale, alpha: 1, duration: 240, ease: "Back.easeOut" });
+    this.tweens.add({ targets: plate, alpha: 0, y: 112, delay: ms, duration: 300, onComplete: () => plate.destroy() });
+  }
+
   // the goal shows when the boss wakes, then clears unless another message replaced it
   // levels 1-3 have a drawn plate (goal-N.png, build_goal_plates.py): it pops in, holds, fades; the rest say it in text
   showGoal() {
@@ -1533,7 +1571,7 @@ class Game extends Phaser.Scene {
 
   // a message in the banner for ms, then cleared unless another message replaced it
   say(text, ms) {
-    if (this.goalPlate?.active) return; // the boss's plate holds the banner's spot for its 2.7 s
+    if (this.goalPlate?.active || this.mistPlate?.active) return; // a drawn plate holds the banner's spot while it shows
     this.banner.setText(text);
     this.time.delayedCall(ms, () => { if (this.banner.text === text) this.banner.setText(""); });
   }

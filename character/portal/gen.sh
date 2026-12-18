@@ -1,0 +1,10 @@
+#!/bin/sh
+# the Special World portal (platformer.js makePortal), all on Nexabot (2026-12-18). Not a glowing sci-fi ring: a kampung
+# gateway the tea hills come through. still = the start frame (gen_nexavids, 16:9 on magenta); clip = only the mist moves
+cd "$(dirname "$0")/.."
+export NVETZ_API_KEY="$(powershell -NoProfile -c "[Environment]::GetEnvironmentVariable('NVETZ_API_KEY','User')" | tr -d '\r')"
+case $1 in
+still) python gen_nexavids.py "A single game prop for a hand-drawn 2D cartoon platformer, in exactly the art style, line work and colours of @image1: an old Malay kampung wooden gateway standing on its own, front view. Two square teak posts with carved awan larat leaf-scroll panels, a small curved attap palm-thatch roof on top with a carved wooden crest, a faded teal cloth ribbon tied round one post, a few tea bush sprigs and ferns at the foot of both posts. Inside the arch, instead of what is behind it, a thick swirl of soft white and pale mint morning mist turns slowly, and through a gap in the mist you can just see far-off rows of green tea terraces on a misty hill. Only a faint mint glow round the mist, no neon, no purple, no blue vortex, no lightning. The gateway is centred and fills about 70 percent of the picture's height with a wide margin all round. Flat solid pure magenta (#FF00FF) background everywhere outside the gateway, no ground, no shadow, no scenery, no text." portal/still.png --mode img --aspect 16:9 --ref map/refs/kp-fields.jpg --ref map/raw/special.png > portal/still.log 2>&1;;
+clip) python gen_nexabot.py "Locked-off camera, nothing moves except the mist. The wooden gateway, its roof, posts, ribbon and plants stay perfectly still and sharp. Inside the arch the white and pale mint mist swirls slowly round in a circle, curling and drifting, a few tiny pale sparkles float up. The flat magenta background stays exactly the same flat magenta in every frame. No camera move, no zoom, no new objects." portal/clip.mp4 --start-frame portal/still.png --ratio 1 --duration 5 > portal/clip.log 2>&1;;
+esac
+tail -n 1 portal/$1.log

@@ -8,7 +8,7 @@ const ARENA = { width: 7000, time: 180, start: 170, gate: 6850, sign: 420, arena
 const LEVELS = {
   1: {
     exit: 2600, // the secret room's way out: a short skip past the entrance (place_blocks.js)
-    hidden: [3510, 2620, 4760], // hidden blocks by hand: the first holds the 1UP, the others a coin
+    hidden: [3510, 3000, 4760], // hidden blocks by hand: the first holds the 1UP, the others a coin (not over the 2700 hill's run-up: Mochi could not jump it)
     rows: [[500, "cPc"], [1880, "cO"], [2380, "CPcO"], [4210, "P"], [5160, "CoC"]], // hit-block rows by hand: [x, pattern] (place_blocks.js); 120+ px clear of pit edges, 60+ of hills
     head: `// Level 1, Kampung Adventure: data only (platformer.js builds it). World px; y grows downwards, GROUND (324) is the
 // main floor. Every gap and pickup must stay inside Mochi's jump (platformer.js checkLevel(), open game.html?check).
@@ -82,7 +82,7 @@ const LEVELS = {
   },
   3: {
     exit: 3060, // the secret room's way out: a short skip past the entrance (place_blocks.js)
-    hidden: [1450, 3130, 4330], // hidden blocks by hand: the first holds the 1UP, the others a coin
+    hidden: [1450, 4600, 4330], // hidden blocks by hand: the first holds the 1UP, the others a coin (none in a hill's run-up: a bumped head cannot clear it)
     rows: [[500, "CPcOoc"], [1570, "P"], [2980, "cPc"], [3400, "O"]], // hit-block rows by hand: [x, pattern] (place_blocks.js); 120+ px clear of pit edges, 60+ of hills
     head: `// Level 3, Kampung Beach: data only (platformer.js builds it), the same fields as level1.js (see there).
 // Moving platforms over the sea (phase E): four wide stretches of water, crossed on sliding and rising platforms;

@@ -38,7 +38,7 @@ const LEVEL1 = {
     { x: 2380, top: 138, crate: true, item: "coin" }, { x: 2428, top: 138, item: "ketupat" }, { x: 2476, top: 138, crate: true }, { x: 2524, top: 138, item: "coins" },
     { x: 4210, top: 138, item: "ketupat" },
     { x: 5160, top: 138, crate: true, item: "coin" }, { x: 5208, top: 138 }, { x: 5256, top: 138, crate: true, item: "coin" },
-    { x: 3510, top: 138, hidden: true, item: "1up" }, { x: 2620, top: 138, hidden: true, item: "coin" }, { x: 4760, top: 138, hidden: true, item: "coin" }],
+    { x: 3510, top: 138, hidden: true, item: "1up" }, { x: 3000, top: 138, hidden: true, item: "coin" }, { x: 4760, top: 138, hidden: true, item: "coin" }],
   flowers: [
     [1510, 140], [2175, 150], [3270, 90], [4075, 110], [5350, 190],
   ],

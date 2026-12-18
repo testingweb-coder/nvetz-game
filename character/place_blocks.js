@@ -1,6 +1,6 @@
 // Spreads hit-block rows along levels 1-4 (phase B): over plain ground only, clear of hills, platforms, coins, pits,
 // flags, the sign, the gate and the boss arena; one row every ~SPACING px. Phase D: also the secret's entrance and
-// exit (a fifth of the way in, then 1500+ px on) and three hidden blocks (one a 1UP). Rewrites each level's
+// exit (a fifth of the way in, then 600+ px on: a short skip, not most of the level) and three hidden blocks (one a 1UP). Rewrites each level's
 // `secret:` and `blocks:` lines.
 // Usage: node place_blocks.js   (from character/), after build_layouts.js.
 const fs = require("fs"), LAYOUTS = require("./build_layouts.js"); // its rows: [x, pattern] by hand
@@ -28,10 +28,11 @@ for (const n of [1, 2, 3, 4]) {
     !L.hills.some(([h0, h1]) => h1 > x - 130 && h0 < x + 130) &&
     !L.platforms.some(p => { const dx = p.move?.dx || 0; return Math.max(p.x1, p.x1 + dx) > x - 100 && Math.min(p.x0, p.x0 + dx) < x + 100; }) &&
     !coins.some(([cx, cy]) => Math.abs(cx - x) < 30 && cy > 180) &&
-    !L.flowers.some(([fx]) => Math.abs(fx - x) < 90) && !marks.some(m => Math.abs(m - x) < 140) && !leaves.some(l => Math.abs(l - x) < 160) && x < L.arena - 400;
+    !L.flowers.some(([fx]) => Math.abs(fx - x) < 90) && !marks.some(m => Math.abs(m - x) < 140) && !leaves.some(l => Math.abs(l - x) < 160) && x < L.arena - 400 &&
+    (LAYOUTS[n]?.rows || []).every(([rx, p]) => x < rx - 120 || x > rx + p.length * S + 120); // not under a block row
   const scan = (from, ok) => { for (let x = Math.round(from / 10) * 10; x < L.arena; x += 10) if (ok(x)) return x; };
   const [prop, room, ladder, at] = SECRET[n];
-  const sx = at ?? scan(L.arena * 0.2, propClear), ex = scan(sx + 1500, propClear);
+  const sx = at ?? scan(L.arena * 0.2, propClear), ex = LAYOUTS[n]?.exit ?? scan(sx + 600, propClear);
   const secret = { x: sx, exit: ex, prop, room, ladder };
   const clear = (x0, x1, loose) =>
     Math.abs((x0 + x1) / 2 - sx) > 180 && Math.abs((x0 + x1) / 2 - ex) > 180 &&

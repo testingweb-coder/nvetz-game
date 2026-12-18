@@ -816,7 +816,7 @@ const PlatformMixin = {
   createHazards() {
     this.fruits = (this.LV.fruit || []).map(x => ({ x, next: 0, img: null, shadow: null }));
     this.leaves = (this.LV.leaves || []).map(x => {
-      const ground = this.surfaceTopAt(x, 0, true) ?? GROUND;
+      const ground = this.surfaceTopAt(x, 160, true) ?? GROUND; // on the floor or a hill, like the secret props
       const img = this.add.image(x, ground + 4, "krLeaf").setOrigin(0.5, 1).setScale(1 / ART).setDepth(1.6);
       return { x, top: ground + 4 - img.displayHeight + 10, img }; // the leaf's face is 10 px under the picture's top
     });
@@ -872,7 +872,8 @@ const PlatformMixin = {
     const S = this.LV.secret;
     if (!S) return;
     const rx = this.roomX = WORLD + 2000, W = PLAT.ROOM_W, f = x => rx + x * W / 782; // laid out on a 782-wide room
-    const prop = x => this.add.image(x, (this.surfaceTopAt(x, 0, true) ?? GROUND) + 6, S.prop).setOrigin(0.5, 1).setScale(1 / ART).setDepth(1);
+    // a prop stands on the floor or a hill (the highest surface top under 160), never on a block row or a platform
+    const prop = x => this.add.image(x, (this.surfaceTopAt(x, 160, true) ?? GROUND) + 6, S.prop).setOrigin(0.5, 1).setScale(1 / ART).setDepth(1);
     this.secretIn = prop(S.x); prop(S.exit);
     const bg = this.add.image(rx, H, S.room).setOrigin(0, 1).setDepth(-9);
     bg.setScale(Math.max(W / bg.width, H / bg.height));
@@ -926,7 +927,7 @@ const PlatformMixin = {
   },
 
   exitRoom() {
-    const h = this.hero, x = this.LV.secret.exit, top = this.surfaceTopAt(x, 0, true) ?? GROUND;
+    const h = this.hero, x = this.LV.secret.exit, top = this.surfaceTopAt(x, 160, true) ?? GROUND;
     Sfx.warpUp();
     this.warp({ y: h.y - 140, alpha: 0 }, () => {
       this.setRoom(false);

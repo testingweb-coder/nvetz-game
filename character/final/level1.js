@@ -31,7 +31,7 @@ const LEVEL1 = {
     { line: [4020, 4130, 130, 3] }, { arc: [4420, 4680, 290, 190, 5] }, { line: [4800, 5400, 290, 8] },
   ],
   // the secret: entrance prop at x, comes out at exit (platformer.js createSecret)
-  secret: { x: 1730, exit: 5010, prop: "puWell", room: "puRoom1", ladder: 0.865 },
+  secret: { x: 1730, exit: 2600, prop: "puWell", room: "puRoom1", ladder: 0.865 },
   blocks: [
     { x: 500, top: 138, crate: true }, { x: 548, top: 138, item: "fire" }, { x: 596, top: 138, crate: true },
     { x: 1880, top: 138, crate: true }, { x: 1928, top: 138, item: "coins" },

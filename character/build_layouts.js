@@ -7,6 +7,7 @@ const ARENA = { width: 7000, time: 180, start: 170, gate: 6850, sign: 420, arena
 
 const LEVELS = {
   1: {
+    exit: 2600, // the secret room's way out: a short skip past the entrance (place_blocks.js)
     hidden: [3510, 2620, 4760], // hidden blocks by hand: the first holds the 1UP, the others a coin
     rows: [[500, "cPc"], [1880, "cO"], [2380, "CPcO"], [4210, "P"], [5160, "CoC"]], // hit-block rows by hand: [x, pattern] (place_blocks.js); 120+ px clear of pit edges, 60+ of hills
     head: `// Level 1, Kampung Adventure: data only (platformer.js builds it). World px; y grows downwards, GROUND (324) is the
@@ -48,6 +49,7 @@ const LEVELS = {
     checkpoints: [2300, 3550, 4850, 5700],
   },
   2: {
+    exit: 2120, // the secret room's way out: a short skip past the entrance (place_blocks.js)
     hidden: [2430, 3620, 4320], // hidden blocks by hand: the first holds the 1UP, the others a coin
     rows: [[500, "cPc"], [1550, "oPo"], [1900, "cOc"], [4160, "O"], [5020, "CPcO"]], // hit-block rows by hand: [x, pattern] (place_blocks.js); 120+ px clear of pit edges, 60+ of hills
     head: `// Level 2, Kampung Orchard: data only (platformer.js builds it), the same fields as level1.js (see there).
@@ -79,6 +81,7 @@ const LEVELS = {
     checkpoints: [2450, 3650, 4750, 5700],
   },
   3: {
+    exit: 3060, // the secret room's way out: a short skip past the entrance (place_blocks.js)
     hidden: [1450, 3130, 4330], // hidden blocks by hand: the first holds the 1UP, the others a coin
     rows: [[500, "CPcOoc"], [1570, "P"], [2980, "cPc"], [3400, "O"]], // hit-block rows by hand: [x, pattern] (place_blocks.js); 120+ px clear of pit edges, 60+ of hills
     head: `// Level 3, Kampung Beach: data only (platformer.js builds it), the same fields as level1.js (see there).
@@ -113,9 +116,10 @@ const LEVELS = {
       { type: "turtle", x0: 4660, x1: 4880 },
       { type: "seagull", from: [5000, 220], to: [5250, 180] },
     ],
-    checkpoints: [1500, 2900, 4400, 5700],
+    checkpoints: [1500, 2860, 4400, 5700],
   },
   4: {
+    exit: 3300, // the secret room's way out: a short skip past the entrance (place_blocks.js)
     hidden: [2560, 4320, 4870], // hidden blocks by hand: the first holds the 1UP, the others a coin
     rows: [[450, "CPcO"], [1480, "oPo"], [2120, "O"], [2690, "CoC"]], // hit-block rows by hand: [x, pattern] (place_blocks.js); 120+ px clear of pit edges, 60+ of hills
     head: `// Level 4, Rainforest: data only (platformer.js builds it), the same fields as level1.js (see there).

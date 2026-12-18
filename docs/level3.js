@@ -25,7 +25,7 @@ const LEVEL3 = {
     { line: [5000, 5100, 130, 3] }, { line: [5300, 5480, 290, 3] },
   ],
   // the secret: entrance prop at x, comes out at exit (platformer.js createSecret)
-  secret: { x: 1990, exit: 4770, prop: "puRock", room: "puRoom3", ladder: 0.885 },
+  secret: { x: 1990, exit: 3060, prop: "puRock", room: "puRoom3", ladder: 0.885 },
   blocks: [
     { x: 500, top: 138, crate: true, item: "coin" }, { x: 548, top: 138, item: "ketupat" }, { x: 596, top: 138, crate: true }, { x: 644, top: 138, item: "coins" }, { x: 692, top: 138 }, { x: 740, top: 138, crate: true },
     { x: 1570, top: 138, item: "ketupat" },
@@ -48,5 +48,5 @@ const LEVEL3 = {
     { type: "turtle", x0: 4660, x1: 4880 },
     { type: "seagull", from: [5000, 220], to: [5250, 180] },
   ],
-  checkpoints: [1500, 2900, 4400, 5700],
+  checkpoints: [1500, 2860, 4400, 5700],
 };

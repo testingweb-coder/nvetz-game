@@ -747,14 +747,14 @@ const PlatformMixin = {
 
   fmtTime(s) { s = Math.ceil(s); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; },
 
-  // top centre: countdown; top right: coins and hibiscus beside the ⚙. Animated hudTimer / hudPill pieces (gold rims,
-  // teal glass, twinkling stars), the counters written over them
+  // top centre: countdown; top right: coins and hibiscus beside the ⚙. Animated hudTimer / hudPill pieces (plain
+  // capsules, a light sweep over the gold: build_hud3.py), the counters written over them
   createPlatHud() {
     const font = { font: "bold 14px Tahoma", color: "#ffffff", stroke: "#06121a", strokeThickness: 3 };
     this.timerPiece = this.hudPiece("hudTimer", 0, 0, ROW_S);
     this.coinPiece = this.hudPiece("hudPill", 0, 0, ROW_S);
     this.flowerPiece = this.hudPiece("hudPill", 0, 0, ROW_S);
-    this.timerText = this.add.text(0, 0, "", font).setOrigin(0, 0.5);
+    this.timerText = this.add.text(0, 0, "", font).setOrigin(0.5, 0.5);
     this.coinText = this.add.text(0, 0, "", font).setOrigin(0, 0.5);
     this.flowerText = this.add.text(0, 0, "", font).setOrigin(0, 0.5);
     this.coinIcon = this.add.image(0, 0, "kpCoin");
@@ -776,11 +776,11 @@ const PlatformMixin = {
     // a pill whose art ends at right: returns its icon socket's centre x (art 1..390 wide, socket at 86,113)
     const pill = (p, right) => { const x = right - 390 * S; p.setPosition(x, y - 113 * S); return x + 86 * S; };
     const fx = pill(this.flowerPiece, gearL - GAP), cx = pill(this.coinPiece, fx - 85 * S - GAP);
-    // the timer plaque (art 4..477 wide, its middle at 240; clock at 138,110, text from 183) centred on the view,
+    // the timer plaque (art 4..477 wide, its middle at 240; clock at 66,110, the time centred at 293 in the rest) centred on the view,
     // kept clear of the coin pill on narrow views
     const tc = Math.min(VW / 2, cx - 85 * S - GAP - 237 * S), tx = tc - 240 * S;
     this.timerPiece.setPosition(tx, y - 109 * S);
-    this.timerText.setPosition(tx + 183 * S, y + 1);
+    this.timerText.setPosition(tx + 293 * S, y + 1);
     this.scoreText.setPosition(tx + 240 * S, y + 25);
     this.livesText.setPosition(LIVES_X * HUD_S, LIVES_Y * HUD_S);
     this.powerIcon.setPosition(POWER_X * HUD_S, POWER_Y * HUD_S);
@@ -1033,11 +1033,13 @@ const PlatformMixin = {
     this.warping = true; h.body.moves = false;
     c.stopFollow();
     c.pan(x, H / 2, 700, "Sine.easeInOut", true, (cam, t) => {
+      this.scrollParallax(); // followupdate is silent while the camera pans
       if (t < 1) return;
       Sfx.warpUp();
       this.tweens.add({ targets: this.portal, scale: this.portal.full, duration: 500, ease: "Back.easeOut", onComplete: () => { this.portal.ready = true; } });
       for (let i = 0; i < 3; i++) this.time.delayedCall(i * 180, () => this.sparkle(x + Phaser.Math.Between(-40, 40), top - Phaser.Math.Between(30, 130), 0xd8fff0, 12));
       this.time.delayedCall(1300, () => c.pan(h.x, H / 2, 600, "Sine.easeInOut", true, (cam2, t2) => {
+        this.scrollParallax();
         if (t2 < 1) return;
         c.startFollow(h, true, 0.1, 0.3, this.lookX, 0);
         this.warping = false; h.body.moves = true;
@@ -1193,12 +1195,12 @@ const PlatformMixin = {
     this.sparkle(it.x, it.y, it.kind === "ketupat" || it.kind === "1up" ? 0x7dff8a : 0xffc04a, 12);
     if (it.kind === "1up") return this.oneUp(it.x, it.y - 30);
     Sfx.power(); this.addScore(PLAT.SCORE.power, it.x, it.y - 30);
-    if (it.kind === "ketupat") { if (this.heroHP < HERO_HP) { this.heroHP++; this.drawHud(); } this.plate("itemKetupat", "KETUPAT!  +1 PAW", 1500); }
-    else { this.setPower(it.kind); it.kind === "fire" ? this.plate("itemFire", "FIRE PAW!  CLAW TO THROW FIRE", 2200) : this.plate("itemWau", "WAU KITE!  JUMP AGAIN IN THE AIR TO GLIDE", 2200); }
+    if (it.kind === "ketupat") { if (this.heroHP < HERO_HP) { this.heroHP++; this.drawHud(); } this.itemPlate("itemKetupat", "KETUPAT!  +1 PAW", 1500); }
+    else { this.setPower(it.kind); it.kind === "fire" ? this.itemPlate("itemFire", "FIRE PAW!  CLAW TO THROW FIRE", 2200) : this.itemPlate("itemWau", "WAU KITE!  JUMP AGAIN IN THE AIR TO GLIDE", 2200); }
   },
 
   // a drawn plate under the HUD (game.html popPlate, build_goal_plates.py), or the words in the banner if it is missing
-  plate(key, text, ms) {
+  itemPlate(key, text, ms) {
     if (this.textures.exists(key)) this.popPlate([this.add.image(0, 0, key)], 300, ms); else if (text) this.say(text, ms);
   },
 
@@ -1271,7 +1273,7 @@ const PlatformMixin = {
   },
 
   oneUp(x, y) {
-    this.lives++; Sfx.life(); this.paintLives(true); this.plate("itemOneUp", null, 1200);
+    this.lives++; Sfx.life(); this.paintLives(true); this.itemPlate("itemOneUp", null, 1200);
     this.floatText(x, y, "1UP", "#7dff8a");
   },
 

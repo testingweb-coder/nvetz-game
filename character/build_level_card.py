@@ -21,6 +21,7 @@ from scipy.ndimage import grey_erosion
 
 from build_select import key_magenta
 
+SHOWN = 24  # loop frames kept: the card is up 2 s (levelCard, game.html)
 W, COLS, SHARP_W = 760, 4, 1300  # loop frame width (soft leaves); sharp layer width (~560 px on screen x zoom)
 # dir, still (the sharp picture the clip was filmed from), loop frames, the sign in clip pixels (every loop frame
 # inside), and the boxes (x0, y0, x1, y1; 1280 x 720) where the still parts are: plank band, house, pennant
@@ -40,7 +41,7 @@ def main(n=1):
     cfg = CARDS[n]
     D, LOOP, CROP = cfg["D"], cfg["loop"], cfg["crop"]
     W, COLS = cfg.get("w", 760), cfg.get("cols", 4)  # a taller sign: smaller frames, so the sheet fits 4096 px
-    fs = sorted(glob.glob(f"{D}/frames/*.png"))[LOOP]
+    fs = sorted(glob.glob(f"{D}/frames/*.png"))[LOOP][:SHOWN]
     frames = []
     for f in fs:
         a = key_magenta(f)

@@ -1,4 +1,7 @@
-"""Build the animated top HUD pieces: final/hud-<piece>-sharp.png (the piece, crisp, from the ms-flare kit) and
+"""(Superseded: the top HUD and boss plates now come from build_hud3.py; running main() here would bring back the old
+pieces. panel_front, key and light_loop are still used by it.)
+
+Build the animated top HUD pieces: final/hud-<piece>-sharp.png (the piece, crisp, from the ms-flare kit) and
 final/hud-<piece>-anim.png (an additive light loop drawn over it), hud2/pieces.json.
 
 hud2/kit.png is the ms-flare kit on magenta (from the user's reference hud2/ref.jpg): the Mochi panel, the timer
@@ -129,17 +132,17 @@ def main():
     panel_front()
 
 
-def panel_front():
+def panel_front(CX=151, CY=148, R=105):
     """final/hud-panel-front.png: the panel's ring, its top star and the paw badge, drawn over the portrait (which
     sits over the panel), so the badge is not covered. Everything round the ring but its dark inside."""
     a = np.asarray(Image.open("final/hud-panel-sharp.png")).copy()
     h, w = a.shape[:2]
-    CX, CY = 151, 148  # the ring's centre
+    # CX, CY: the ring's centre; R: how far round it the front reaches (its star and badge)
     y, x = np.mgrid[0:h, 0:w]
     d = np.hypot(x - CX, y - CY)
     lab, _ = ndimage.label((a[..., :3] @ [0.3, 0.55, 0.15] < 90) & (d < 90))
     inside = ndimage.binary_dilation(lab == lab[CY, CX], iterations=1)
-    a[..., 3] = np.where((d <= 105) & ~inside, a[..., 3], 0)
+    a[..., 3] = np.where((d <= R) & ~inside, a[..., 3], 0)
     Image.fromarray(a).save("final/hud-panel-front.png", optimize=True)
 
 

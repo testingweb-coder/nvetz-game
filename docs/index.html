@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1797585594">
-<link rel="apple-touch-icon" href="icon-180.png?v=1797585594">
+<link rel="manifest" href="manifest.webmanifest?v=1797997609">
+<link rel="apple-touch-icon" href="icon-180.png?v=1797997609">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -33,23 +33,23 @@
 <div id="loading">Loading…</div>
 <!-- after the loading note, so the note shows while Phaser downloads -->
 <script src="lib/phaser.min.js"></script>
-<script src="sfx.js"></script>
+<script src="sfx.js?v=1797997609"></script>
 <!-- platform levels: level data, then the platformer methods (copied onto the Game scene below) -->
-<script src="level1.js"></script>
-<script src="level2.js"></script>
-<script src="level3.js"></script>
-<script src="level4.js"></script>
-<script src="platformer.js"></script>
+<script src="level1.js?v=1797997609"></script>
+<script src="level2.js?v=1797997609"></script>
+<script src="level3.js?v=1797997609"></script>
+<script src="level4.js?v=1797997609"></script>
+<script src="platformer.js?v=1797997609"></script>
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
 {
-  "image": {"bg2": "world-2.webp", "bg3": "world-3.webp", "bg4": "world-4.webp", "bg5": "world-5.webp", "bg6": "world-6.webp", "bg7": "world-7.webp", "bg8": "world-8.webp", "bg9": "world-9.webp", "bg10": "world-10.webp", "logo": "logo.webp", "menuBg": "menu-plate.webp", "titleFront": "title-front.webp", "btnOn": "btn-on.webp", "btnOff": "btn-off.webp",
+  "image": {"bg5": "world-5.webp", "bg6": "world-6.webp", "bg7": "world-7.webp", "bg8": "world-8.webp", "bg9": "world-9.webp", "bg10": "world-10.webp", "logo": "logo.webp", "menuBg": "menu-plate.webp", "titleFront": "title-front.webp", "btnOn": "btn-on.webp", "btnOff": "btn-off.webp",
             "selectPanel": "select-panel.webp", "sel_capybara": "select-capybara.webp", "sel_cat": "select-cat.webp", "sel_bird": "select-bird.webp",
             "mapWorld": "map-world.webp", "mapLabel": "map-label.webp", "mapTitle": "map-title.webp", "mapCheck": "map-check.webp", "mapLock": "map-lock.webp", "mapGlow": "map-glow.webp",
             "mapBack": "map-back.webp", "mapClose": "map-close.webp", "mapPlay": "map-play.webp", "mapPanel": "map-panel.webp",
             "mapMochi1": "map-mochi-1.webp", "mapMochi2": "map-mochi-2.webp", "mapMochi3": "map-mochi-3.webp", "mapMochi4": "map-mochi-4.webp", "mapMochi5": "map-mochi-5.webp",
             "mapMochi6": "map-mochi-6.webp", "mapMochi7": "map-mochi-7.webp", "mapMochi8": "map-mochi-8.webp", "mapMochi9": "map-mochi-9.webp", "mapMochi10": "map-mochi-10.webp",
-            "hudPanelSharp": "hud-panel-sharp.webp", "hudTimerSharp": "hud-timer-sharp.webp", "hudPillSharp": "hud-pill-sharp.webp", "hudGearSharp": "hud-gear-sharp.webp", "hudBossSharp": "hud-boss-sharp.webp", "hudBossGooseSharp": "hud-boss-goose-sharp.webp", "hudBossOctopusSharp": "hud-boss-octopus-sharp.webp", "hudPanelFront": "hud-panel-front.webp",
+            "hudPanelSharp": "hud-panel-sharp.webp", "hudTimerSharp": "hud-timer-sharp.webp", "hudPillSharp": "hud-pill-sharp.webp", "hudGearSharp": "hud-gear-sharp.webp", "hudBossSharp": "hud-boss-sharp.webp", "hudBossGooseSharp": "hud-boss-goose-sharp.webp", "hudBossOctopusSharp": "hud-boss-octopus-sharp.webp", "hudBossFace": "hud-boss-face.webp", "hudBossGooseFace": "hud-boss-goose-face.webp", "hudBossOctopusFace": "hud-boss-octopus-face.webp", "hudBossGorillaSharp": "hud-boss-gorilla-sharp.webp", "hudBossGorillaFace": "hud-boss-gorilla-face.webp", "hudPanelFront": "hud-panel-front.webp",
             "clearSignSharp": "clear-sign-sharp.webp", "clearBarSharp": "clear-bar-sharp.webp", "clearBestSharp": "clear-best-sharp.webp", "clearNextSharp": "clear-next-sharp.webp", "clearAgainSharp": "clear-again-sharp.webp",
             "overSignSharp": "over-sign-sharp.webp", "overPlankSharp": "over-plank-sharp.webp", "overGoSharp": "over-go-sharp.webp", "overRestartSharp": "over-restart-sharp.webp",
             "kpSky": "kp-sky.webp", "kpMountains": "kp-mountains.webp", "kpFields": "kp-fields.webp", "kpFront": "kp-front.webp",
@@ -74,7 +74,7 @@
             "acorn": ["acorn.webp", "acorn-phaser.json"], "bee": ["bee.webp", "bee-phaser.json"],
             "buffalo": ["buffalo.webp", "buffalo-phaser.json"], "buffaloIdle": ["buffalo-idle.webp", "buffalo-idle-phaser.json"], "snake": ["snake.webp", "snake-phaser.json"]},
   "spritesheet": {"pad": ["pad.webp", 192], "kpCoinSpin": ["kp-coin-spin.webp", 192], "portalSheet": ["portal-sheet.webp", 372, 300], "level1Card": ["level1-card-anim.webp", 760, 272], "level2Card": ["level2-card-anim.webp", 600, 392], "level3Card": ["level3-card-anim.webp", 600, 389],
-                  "hudPanel": ["hud-panel-anim.webp", 668, 296], "hudTimer": ["hud-timer-anim.webp", 487, 194], "hudPill": ["hud-pill-anim.webp", 394, 180], "hudGear": ["hud-gear-anim.webp", 194, 188], "hudBoss": ["hud-boss-anim.webp", 352, 162], "hudBossGoose": ["hud-boss-goose-anim.webp", 352, 162], "hudBossOctopus": ["hud-boss-octopus-anim.webp", 352, 162], "hudPortrait": ["hud-portrait-anim.webp", 256, 306], "titleBird": ["title-bird.webp", 318, 265], "titleCapybara": ["title-capybara.webp", 295, 367], "titleMochi": ["title-mochi.webp", 378, 434], "titleMochi2": ["title-mochi-2.webp", 378, 434], "titleBulldog": ["title-bulldog.webp", 339, 338],
+                  "goal1Anim": ["goal-1-anim.webp", 528, 256], "goal2Anim": ["goal-2-anim.webp", 538, 330], "goal3Anim": ["goal-3-anim.webp", 510, 270], "goalCheckpointAnim": ["goal-checkpoint-anim.webp", 576, 341], "goalGateAnim": ["goal-gate-anim.webp", 480, 150], "goalGatekbAnim": ["goal-gate-kb-anim.webp", 548, 294], "goalGatekoAnim": ["goal-gate-ko-anim.webp", 576, 462], "goalGatekpAnim": ["goal-gate-kp-anim.webp", 532, 446], "goalGatekrAnim": ["goal-gate-kr-anim.webp", 480, 348], "goalMistAnim": ["goal-mist-anim.webp", 524, 270], "goalSpecialAnim": ["goal-special-anim.webp", 570, 266], "itemFireAnim": ["item-fire-anim.webp", 576, 339], "itemKetupatAnim": ["item-ketupat-anim.webp", 576, 231], "itemOneUpAnim": ["item-oneup-anim.webp", 514, 225], "itemWauAnim": ["item-wau-anim.webp", 516, 188], "hudPanel": ["hud-panel-anim.webp", 668, 304], "hudTimer": ["hud-timer-anim.webp", 487, 194], "hudPill": ["hud-pill-anim.webp", 394, 180], "hudGear": ["hud-gear-anim.webp", 194, 188], "hudBoss": ["hud-boss-anim.webp", 352, 162], "hudBossGoose": ["hud-boss-goose-anim.webp", 352, 162], "hudBossOctopus": ["hud-boss-octopus-anim.webp", 352, 162], "hudBossGorilla": ["hud-boss-gorilla-anim.webp", 352, 162], "hudPortrait": ["hud-portrait-anim.webp", 256, 306], "titleBird": ["title-bird.webp", 318, 265], "titleCapybara": ["title-capybara.webp", 295, 367], "titleMochi": ["title-mochi.webp", 378, 434], "titleMochi2": ["title-mochi-2.webp", 378, 434], "titleBulldog": ["title-bulldog.webp", 339, 338],
                   "clearSign": ["clear-sign-anim.webp", 580, 167], "clearBar": ["clear-bar-anim.webp", 579, 58], "clearBest": ["clear-best-anim.webp", 142, 48], "clearNext": ["clear-next-anim.webp", 260, 66], "clearAgain": ["clear-again-anim.webp", 245, 66],
                   "overSign": ["over-sign-anim.webp", 580, 170], "overPlank": ["over-plank-anim.webp", 568, 56], "overGo": ["over-go-anim.webp", 264, 67], "overRestart": ["over-restart-anim.webp", 264, 67]}
 }
@@ -118,18 +118,18 @@ const MONSTER_WAKE = 420; // a small monster this close to the cat (px between c
 // the arena at the end and the gate opens once it is down
 const LEVELS = {
   1: { place: "Kampung Adventure", type: "platform", data: LEVEL1, card: "level1Card",
-       boss: { atlas: "buffalo", name: "Buffalo", face: [315, 160, 0.36], cell: [440, 320], feet: 304, scale: 0.65, body: [190, 170],
+       boss: { atlas: "buffalo", name: "Buffalo", cell: [440, 320], feet: 304, scale: 0.65, body: [190, 170],
                hp: 3, dmg: 1, speed: 60, reach: 150, cooldown: 1400, wake: 420, strike: "attack_5", call: "moo" } },
   2: { place: "Kampung Orchard", type: "platform", data: LEVEL2, art: "ko", card: "level2Card",
-       boss: { atlas: "goose", name: "Goose", face: [290, 70, 0.45], cell: [440, 320], feet: 304, scale: 0.65, body: [120, 200],
+       boss: { atlas: "goose", name: "Goose", cell: [440, 320], feet: 304, scale: 0.65, body: [120, 200],
                hp: 4, dmg: 1, speed: 75, reach: 140, cooldown: 1250, wake: 440, strike: "attack_6", call: "honk", plate: "hudBossGoose" } },
   3: { place: "Kampung Beach", type: "platform", data: LEVEL3, art: "kb", card: "level3Card",
-       boss: { atlas: "octopus", name: "Giant Octopus", face: [200, 138, 0.31], cell: [440, 320], feet: 304, scale: 0.65, body: [180, 180],
+       boss: { atlas: "octopus", name: "Giant Octopus", cell: [440, 320], feet: 304, scale: 0.65, body: [180, 180],
                hp: 5, dmg: 1, speed: 80, reach: 150, cooldown: 1200, wake: 460, strike: "attack_6", call: "gurgle", plate: "hudBossOctopus", lie: 32 } },
   // shortcut: the Gorilla is a stand-in (its old arena art) until the Orangutan boss is made
   4: { place: "Rainforest", type: "platform", data: LEVEL4, art: "kr",
        boss: { atlas: "gorilla", name: "Gorilla", cell: [320, 320], feet: 304, scale: 0.6, body: [200, 190],
-               hp: 6, dmg: 1, speed: 75, reach: 145, cooldown: 1200, wake: 480, strike: "attack_1", call: "beat" } },
+               hp: 6, dmg: 1, speed: 75, reach: 145, cooldown: 1200, wake: 480, strike: "attack_1", call: "beat", plate: "hudBossGorilla" } },
   5: { place: "Mangrove River", bg: "bg5",
        boss: { atlas: "croc", name: "Crocodile", cell: [320, 320], feet: 304, scale: 0.62, body: [220, 130],
                hp: 7, dmg: 1, speed: 70, reach: 160, cooldown: 1250, wake: 480, strike: "attack_1", call: "snap" },
@@ -203,19 +203,22 @@ const progress = {
 const HUD_K = 0.8; // the whole top HUD at this size
 const HUD_S = 0.8 * HUD_K; // the Mochi panel is laid out at full size below, then drawn at this scale from the top-left corner
 const HUD_DX = 8.4, HUD_DY = 7.7; // screen px the panel is nudged in by, so the stars on its top-left stay on screen
-const PORTRAIT_X = 57.3 + HUD_DX / HUD_S, PORTRAIT_Y = 50 + HUD_DY / HUD_S, PAW_X = 134.6 + HUD_DX / HUD_S, PAW_Y = 65.8 + HUD_DY / HUD_S, PAW_GAP = 27.9;
+const PORTRAIT_X = 59.2 + HUD_DX / HUD_S, PORTRAIT_Y = 55.5 + HUD_DY / HUD_S, PAW_X = 134.6 + HUD_DX / HUD_S, PAW_Y = 65.8 + HUD_DY / HUD_S, PAW_GAP = 27.9;
 const POWER_X = 250, POWER_Y = 122; // the power-up's icon (platform levels), under the mana bar's end, in the panel's px
 const LIVES_X = 262, LIVES_Y = 43; // the lives count (platform levels): right edge on the name plate, in the panel's px
 const PANEL_X = -8.25 * HUD_K + HUD_DX, PANEL_Y = -14.5 * HUD_K + HUD_DY, PANEL_S = 0.373 * HUD_K;
 const GEAR_X = 28 * HUD_K, GEAR_Y = 36 * HUD_K + 8, GEAR_R = 19 * HUD_K; // the ⚙ settings button: centre (in from the right edge) and radius
 const GEAR_S = 0.28 * HUD_K, ROW_S = 0.36 * HUD_K; // hudGear piece scale (its centre is 98,98); timer and counter pills along the top
 const PAD_FRAME = { left: 0, right: 1, run: 2, jump: 3, claw: 4, gear: 5 }; // pad.png: one button per 192 px cell
-// the boss plate (build_boss_hud.py, hud-boss/piece.json), Mochi's panel mirrored: in its sharp image's pixels, the three
+// the boss plate (build_hud3.py; the older build_boss_hud.py kit is not used), Mochi's panel mirrored: in its sharp image's pixels, the three
 // HP sockets, the portrait ring's centre and inside radius, and the middle of the name half of the plate
 // the Nvetz Mist plate's (goal-mist.png) round badge, where the count goes: its middle as shares of the plate
 const MIST_BADGE = [0.846, 0.49];
-const BOSS_PLATE = { sockets: [[157.2, 194.4], [252, 194.4], [341.6, 194.4]], socketR: 32, ring: [537.6, 151.2], ringR: 82, name: [248.8, 112] };
+const BOSS_PLATE = { sockets: [[269.4, 179.5], [348.4, 179.5], [423.4, 179.5]], socketR: 27.7, ring: [589.6, 151.2], ringR: 82, name: [332, 112] }; // build_hud3.py (the three plates agree within 3 px)
 const BOSS_S = 31.5 * HUD_K / 88.8; // drawn so its ring is as big as Mochi's
+const BOSS_NAME_W = 236 * BOSS_S; // the name bar's clear width
+const PLATE_CELL_W = 480; // the plate's width in a <key>Anim cell; the cell is bigger, with room for what moves (build_pop3.py)
+const BOSS_FACE = [440, 0], BOSS_W = 773; // the face over the ring (hud-<plate>-face.png, build_hud3.py); the buffalo's horn ends at 773
 // mana: each X swipe costs MANA_ATTACK, refills MANA_REGEN per second
 const MANA_MAX = 100, MANA_ATTACK = 25, MANA_REGEN = 18;
 
@@ -394,32 +397,66 @@ class Game extends Phaser.Scene {
     this.lives = data.lives ?? LIVES;
     this.L = LEVELS[this.levelN]; this.BC = this.L.boss;
     this.plat = this.L.type === "platform"; this.over = false;
-    this.platHud = null; // the scene object is reused on restart: a boss level must not lay out level 1's destroyed HUD
+    this.titleCard = null; // reused scene object: back at the title, the first fitCams() must not rebuild the destroyed one
+    // the scene object is reused on restart: what the last scene drew is destroyed, fitCams() must not lay it out again
+    this.platHud = this.bossHud = this.gear = this.pauseCard = this.banner = this.boss = this.pad = this.padBox = null; this.inRoom = false;
   }
 
   preload() {
-    if (this.textures.exists("hero")) return; // scene restart: already loaded
-    const v = "1797585594"; // build stamp (build_web.py): cached until the next build
-    const note = document.getElementById("loading");
-    this.load.on("progress", f => { if (note) note.textContent = `Loading… ${Math.round(f * 100)}%`; });
+    this.dropUnused();
+    const v = "1797997609"; // build stamp (build_web.py): cached until the next build
+    const note = document.getElementById("loading"), want = this.wants(), missing = ([key]) => want(key) && !this.textures.exists(key);
+    this.load.on("start", () => { note.textContent = "Loading…"; note.style.display = ""; });
+    this.load.on("progress", f => { note.textContent = `Loading… ${Math.round(f * 100)}%`; });
     // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed
     const src = f => window.HERO_SRC ? HERO_SRC[f] : f + "?v=" + v;
-    for (const [key, f] of Object.entries(ASSETS.image)) this.load.image(key, src(f));
-    for (const [key, [png, json]] of Object.entries(ASSETS.atlas)) this.load.atlas(key, src(png), src(json));
-    for (const [key, [png, cell, cellH]] of Object.entries(ASSETS.spritesheet)) this.load.spritesheet(key, src(png), { frameWidth: cell, frameHeight: cellH ?? cell });
+    for (const [key, f] of Object.entries(ASSETS.image).filter(missing)) this.load.image(key, src(f));
+    for (const [key, [png, json]] of Object.entries(ASSETS.atlas).filter(missing)) this.load.atlas(key, src(png), src(json));
+    for (const [key, [png, cell, cellH]] of Object.entries(ASSETS.spritesheet).filter(missing)) this.load.spritesheet(key, src(png), { frameWidth: cell, frameHeight: cellH ?? cell });
+  }
+
+  // which pictures this scene uses: all of them at once were ~1.7 GB of graphics memory, too much for a phone. The
+  // title and the map use the menu's pictures alone; a level uses its own scenery, enemies, boss and plates.
+  // A picture that no rule here names is used in every level
+  wants() {
+    const menu = /^(title|menuBg|sel|map|logo)/; // its canvases (mapTexture, makeSelectFx) too
+    if (!this.started) return key => menu.test(key) || /^btn/.test(key); // the pause panel has the buttons too
+    const n = String(this.levelN), L = this.L, art = this.plat ? L.art || "kp" : null, plate = this.BC.plate ?? "hudBoss";
+    const cast = [this.BC.atlas, L.monster?.atlas, ...(L.data?.enemies || []).map(e => PLAT_ENEMY[e.type].atlas.find(a => a in ASSETS.atlas))];
+    const atlases = new Set(["hero", "heroIdle", ...cast, ...cast.map(a => a + "Idle")]);
+    return key => {
+      if (key in ASSETS.atlas) return atlases.has(key);
+      if (menu.test(key)) return false;
+      let m;
+      if (/^bg\d+$/.test(key)) return key === L.bg;
+      if ((m = /^(?:goal|level|puRoom)(\d+)/.exec(key))) return m[1] === n;
+      if ((m = /^goalGate(k[pobr])/.exec(key))) return m[1] === art;
+      if (/^goalGate/.test(key)) return !(`goalGate${art}` in ASSETS.image); // the shared plate: only for an art without its own
+      if ((m = /^(k[pobr])(?:Mountains|Fields|Front|Ground|Ledge|Platform|Gate|Leaf)/.exec(key))) return m[1] === art;
+      if ((m = /^(hudBoss.*?)(?:Sharp|Face)?$/.exec(key))) return m[1] === plate;
+      return true;
+    };
+  }
+
+  // the last scene's pictures that this one does not use go, with the animations made from them
+  dropUnused() {
+    const want = this.wants();
+    for (const key of this.textures.getTextureKeys()) if (!want(key)) this.textures.remove(key);
+    for (const a of this.anims.anims.getArray().slice()) if (a.frames.some(f => !this.textures.exists(f.textureKey))) this.anims.remove(a.key);
   }
 
   create() {
     // text is drawn at the camera zoom so it stays sharp when the game is scaled up
     this.textRes = Math.min(3, Math.ceil(this.scale.gameSize.height / H));
     this.events.on("addedtoscene", o => { if (o.type === "Text") o.setResolution(this.textRes); });
-    if (!this.anims.exists("wake")) this.createAnims(); // animations are global: made once, kept across restarts
+    if (this.started) this.createAnims();
     Sfx.music.play(this.started ? this.levelN : 0);
     Sfx.ambience(this.started ? "amb" + this.levelN : null); // the level's ambience; none on the title card
 
-    this.drawWorld();
-    this.buildScene();
-    document.getElementById("loading")?.remove();
+    this.touch = window.matchMedia("(pointer: coarse)").matches; // phone or tablet: tap wording and on-screen buttons
+    if (this.started) { this.drawWorld(); this.buildScene(); } else this.buildTitleScene();
+    window.gameScene = this; // for console inspection while testing
+    document.getElementById("loading").style.display = "none";
   }
 
   createAnims() {
@@ -427,20 +464,56 @@ class Game extends Phaser.Scene {
     // (and heroIdle's, her long idle in its own atlas) named as they are, the others "<atlas>_<name>" so they never
     // clash. Frames are names played at fps, or [name, ms]. A monster's long idle in its own atlas ("buffaloIdle",
     // build_monsters_asf.py OWN_IDLE) plays as its monster's: "buffalo_idle"
-    for (const atlas of Object.keys(ASSETS.atlas)) {
+    // Animations are global: kept across restarts while their atlas is
+    for (const atlas of Object.keys(ASSETS.atlas).filter(a => this.textures.exists(a))) {
       const base = atlas !== "heroIdle" && atlas.endsWith("Idle") ? atlas.slice(0, -4) : atlas;
       for (const [name, a] of Object.entries(this.textures.get(atlas).customData.meta.animations)) {
         const frames = a.frames.map(f => Array.isArray(f) ? { key: atlas, frame: f[0], duration: f[1] } : { key: atlas, frame: f });
-        this.anims.create({ key: atlas === "hero" || atlas === "heroIdle" ? name : `${base}_${name}`, frames, frameRate: a.fps || 1000, repeat: a.loop ? -1 : 0 });
+        const key = atlas === "hero" || atlas === "heroIdle" ? name : `${base}_${name}`;
+        if (!this.anims.exists(key)) this.anims.create({ key, frames, frameRate: a.fps || 1000, repeat: a.loop ? -1 : 0 });
       }
     }
+    if (this.anims.exists("wake")) return;
     const anims = this.textures.get("hero").customData.meta.animations;
     // no wake frames in the atlas: sleep holds the last knocked-out pose, so the faint played backwards gets the cat up
     this.anims.create({ key: "wake", frames: anims.faint.frames.slice().reverse().map(([frame, duration]) => ({ key: "hero", frame, duration })), frameRate: 1000, repeat: 0 });
   }
 
+  // the title, the character screen and the map: no level is built behind them
+  buildTitleScene() {
+    this.buildCams();
+    this.buildInput();
+    this.fitCams();
+    this.menuIndex = 0; this.titleView = "menu"; this.buildTitle();
+  }
+
+  // the HUD and overlays get a camera of their own; both follow the window's size
+  buildCams() {
+    this.uiCam = this.cameras.add(0, 0, 1, 1).setOrigin(0, 0); // HUD and overlays: scroll-fixed, drawn by this camera only
+    this.scale.on("resize", this.fitCams, this);
+    this.events.on("postupdate", this.splitCameras, this);
+  }
+
+  buildInput() {
+    this.keys = this.input.keyboard.addKeys("LEFT,RIGHT,UP,DOWN,SHIFT,SPACE,ENTER,ESC,X,Z,J,A,D,W,S,R,M");
+    this.input.keyboard.addCapture("LEFT,RIGHT,UP,DOWN,SPACE"); // keep the page from scrolling
+    this.input.keyboard.on("keydown", () => { this.lastInput = this.time.now; });
+    // X/J are kept by the time they went down: JustDown loses a tap released before the next frame reads it,
+    // and a tap made in the last moments of a punch must still throw the next one
+    this.attackAt = -Infinity;
+    for (const c of ["X", "J"]) this.input.keyboard.on("keydown-" + c, e => { if (!e.repeat) this.attackAt = this.time.now; });
+    // menus, the select screen and the win card answer taps and clicks; phones also get on-screen buttons in play
+    this.input.addPointer(2); // three fingers at once: walk, run and jump/claw together
+    this.input.on("pointerdown", p => { this.onTap(p); this.padPress(p); });
+    this.input.on("pointermove", p => {
+      if (p.isDown) this.padPress(p); // a thumb sliding from ◀ to ▶
+      if (!this.started && this.titleView === "levels" && this.mapStops) this.mapPointer(p);
+    });
+    this.input.on("pointerup", p => this.padRelease(p));
+    this.input.on("pointerupoutside", p => this.padRelease(p));
+  }
+
   buildScene() {
-    this.touch = window.matchMedia("(pointer: coarse)").matches; // phone or tablet: tap wording and on-screen buttons
     const floor = this.plat ? null : this.add.rectangle(WORLD / 2, GROUND + 20, WORLD, 40); // platform levels: their own terrain
     if (floor) this.physics.add.existing(floor, true);
 
@@ -453,7 +526,7 @@ class Game extends Phaser.Scene {
     this.physics.world.setBounds(40, 0, WORLD - 80, H); // 40px in from each edge: the lying faint pose is wider than the body and would be cut off by the screen edge
 
     this.cameras.main.setBounds(0, 0, WORLD, H).startFollow(this.hero, true, 0.12, 0.12).setRoundPixels(true);
-    this.uiCam = this.cameras.add(0, 0, 1, 1).setOrigin(0, 0); // HUD and overlays: scroll-fixed, drawn by this camera only
+    this.buildCams();
     // moveHero / landHero / stomp's state (platformer.js), for both kinds of level
     Object.assign(this, { lastGround: 0, jumpBuffer: 0, jumping: false, jumpCut: false, holdDir: 0, holdSince: 0, wasGround: true,
       airVy: 0, landUntil: 0, dropAt: 0, skidding: false, wasSkidding: false, skidDust: 0, stompChain: 0, stompSafe: 0 });
@@ -461,15 +534,11 @@ class Game extends Phaser.Scene {
     if (this.plat) this.createPlat();
     else { this.createBoss(floor); this.createMonsters(floor); }
     this.fitCams();
-    this.scale.on("resize", this.fitCams, this);
-    this.events.on("postupdate", this.splitCameras, this);
-
-    this.keys = this.input.keyboard.addKeys("LEFT,RIGHT,UP,DOWN,SHIFT,SPACE,ENTER,ESC,X,Z,J,A,D,W,S,R,M");
-    this.input.keyboard.addCapture("LEFT,RIGHT,UP,DOWN,SPACE"); // keep the page from scrolling
+    this.buildInput();
     this.busy = null;    // "attack" / "wave" / "hurt": one-shot that locks movement until it ends
     this.down = false;   // fainted: stays lying on the last faint frame until a key is pressed
     this.sleeping = false;
-    this.lastInput = this.started ? this.time.now : 0; // 0 = title card still up; on a restart the idle-to-sleep timer starts now
+    this.lastInput = this.time.now; // the idle-to-sleep timer starts now
     this.combo = 0; this.comboEnd = -Infinity; // which move of COMBO came last, and when it ended
     this.hero.on("animationcomplete", a => {
       if (COMBO.includes(a.key)) this.comboEnd = this.time.now;
@@ -488,26 +557,10 @@ class Game extends Phaser.Scene {
     // flight), so they keep time with the legs at any speed. Walk and run only play on the ground (updatePlat)
     const FOOTFALL = ["walk_4", "walk_19", "run_8", "run_19"];
     if (this.plat) this.hero.on("animationupdate", (a, f) => { if (FOOTFALL.includes(f.textureFrame)) Sfx.step(); });
-    this.input.keyboard.on("keydown", () => { this.lastInput = this.time.now; });
-    // X/J are kept by the time they went down: JustDown loses a tap released before the next frame reads it,
-    // and a tap made in the last moments of a punch must still throw the next one
-    this.attackAt = -Infinity;
-    for (const c of ["X", "J"]) this.input.keyboard.on("keydown-" + c, e => { if (!e.repeat) this.attackAt = this.time.now; });
-    // menus, the select screen and the win card answer taps and clicks; phones also get on-screen buttons in play
-    this.input.addPointer(2); // three fingers at once: walk, run and jump/claw together
-    this.input.on("pointerdown", p => { this.onTap(p); this.padPress(p); });
-    this.input.on("pointermove", p => {
-      if (p.isDown) this.padPress(p); // a thumb sliding from ◀ to ▶
-      if (!this.started && this.titleView === "levels" && this.mapStops) this.mapPointer(p);
-    });
-    this.input.on("pointerup", p => this.padRelease(p));
-    this.input.on("pointerupoutside", p => this.padRelease(p));
     if (this.touch) this.buildPad();
     this.hero.play("idle");
-    if (!this.started) { this.menuIndex = 0; this.titleView = "menu"; this.buildTitle(); this.setHudVisible(false); }
-    else if (this.L.card) this.levelCard(this.L.card);
+    if (this.L.card) this.levelCard(this.L.card);
     else this.say(`LEVEL ${this.levelN}  ·  ${this.L.place.toUpperCase()}`, 2200);
-    window.gameScene = this; // for console inspection while testing
   }
 
   // taps press the same Phaser keys the keyboard does, so every key check in the game works for touch unchanged
@@ -662,13 +715,11 @@ class Game extends Phaser.Scene {
 
   // the boss plate at the right, under the top row (timer, pills, ⚙), its right end in line with the ⚙'s
   layoutBossHud() {
-    const P = BOSS_PLATE, x = this.viewW() - 6 - 705 * BOSS_S, y = 54;
+    const P = BOSS_PLATE, x = this.viewW() - 6 - BOSS_W * BOSS_S, y = 54;
     const at = ([px, py]) => [x + px * BOSS_S, y + py * BOSS_S];
     this.bossPlate.setPosition(x, y);
     this.bossXY = at;
-    const [rx, ry] = at(P.ring);
-    this.bossFace.setPosition(rx, ry);
-    this.bossFaceMask.clear().fillStyle(0xffffff).fillCircle(rx, ry, P.ringR * BOSS_S);
+    this.bossFace.setPosition(...at(BOSS_FACE));
     this.bossLabel.setPosition(...at(P.name));
   }
 
@@ -838,7 +889,8 @@ class Game extends Phaser.Scene {
     const VW = this.viewW(), cx = VW / 2;
     const c = this.titleCard = this.add.container(0, 0).setScrollFactor(0).setDepth(30);
     this.titleTweens = [];
-    const back = this.add.rectangle(VW / 2, H / 2, VW, H, 0x061018, 0.35); // the world shows through, dimmed
+    const back = this.add.image(cx, H / 2, "menuBg").setTint(0x5a5a5a); // the title's art, dimmed
+    back.setScale(Math.max(VW / back.width, H / back.height));
     const bg = this.add.image(cx, H / 2, "selectPanel"), s = Math.min(VW * 0.9 / bg.width, H * 0.84 / bg.height);
     bg.setScale(s); // contain, with a margin (room below for the key hint): the whole panel shows on any window shape
     // art pixel (in the full 1672x941 mock-up) -> view; the panel image is the mock-up cropped to 220..1452 x 18..898
@@ -1358,15 +1410,12 @@ class Game extends Phaser.Scene {
   }
 
   update() {
+    if (!this.started) return this.updateTitle();
     const k = this.keys, h = this.hero, body = h.body;
     const onGround = body.blocked.down;
     const left = k.LEFT.isDown || k.A.isDown, right = k.RIGHT.isDown || k.D.isDown;
     const dir = (right ? 1 : 0) - (left ? 1 : 0);
     const JD = Phaser.Input.Keyboard.JustDown;
-    if (!this.started) { // title screen: the world waits while the menu is up
-      this.updateTitle();
-      if (!this.started) return this.updateShadow();
-    }
     if (this.paused) return this.updatePause();
     if (JD(k.ESC) && !this.won) return this.setPaused(true);
     if (JD(k.M)) Sfx.toggleMute();
@@ -1478,19 +1527,17 @@ class Game extends Phaser.Scene {
     const over = g => { g.fillRect(px - 2 * pr, py - 4 * pr, 4 * pr, 3.9 * pr); g.fillRect(px - 0.5 * pr, py - pr, 2.5 * pr, 1.2 * pr); };
     this.portrait = [[11, g => g.fillCircle(px, py, pr)], [12, over]].map(([d, m]) =>
       this.add.sprite(px, py, "hudPortrait").setOrigin(0.5, 178 / 306).setScale(ps).setScrollFactor(0).setDepth(d).setMask(mask(m)).play("hudPortrait"));
-    this.nameLabel = this.add.text(115 * HUD_S + HUD_DX, 37 * HUD_S + HUD_DY, "MOCHI", { font: "bold 13px Tahoma", color: "#ffffff", stroke: "#06121a", strokeThickness: 3 }).setOrigin(0, 0.5).setLetterSpacing(2).setScale(HUD_S).setScrollFactor(0).setDepth(11);
+    this.nameLabel = this.add.text(115 * HUD_S + HUD_DX, 37 * HUD_S + HUD_DY, "MOCHI", { font: "bold 13px Tahoma", color: "#ffffff", stroke: "#0b3d40", strokeThickness: 1.5 }).setOrigin(0, 0.5).setLetterSpacing(2).setScale(HUD_S).setScrollFactor(0).setDepth(11);
     this.gear = this.hudPiece("hudGear", 0, 0, GEAR_S).setDepth(11);
     this.drawGear();
     if (this.BC) {
       // the boss plate: its face in the ring (looking left, into the screen), its name, HP in the sockets (drawHud)
       this.bossPlate = this.hudPiece(this.BC.plate ?? "hudBoss", 0, 0, BOSS_S).setDepth(9.9); // under this.hud, which draws the HP gems
-      const [fx, fy, fs] = this.BC.face ?? [this.textures.getFrame(this.BC.atlas, "idle_0").width / 2, this.textures.getFrame(this.BC.atlas, "idle_0").height / 2, 0.2];
-      this.bossFaceMask = this.make.graphics().setScrollFactor(0);
-      this.bossFace = this.add.image(0, 0, this.BC.atlas, "idle_0").setFlipX(true).setScale(fs).setScrollFactor(0).setDepth(10.5)
-        .setMask(this.bossFaceMask.createGeometryMask());
-      this.bossFace.setOrigin(1 - fx / this.bossFace.width, fy / this.bossFace.height);
-      this.bossLabel = this.add.text(0, 0, this.BC.name.toUpperCase(), { font: "bold 13px Tahoma", color: "#ffffff", stroke: "#06121a", strokeThickness: 3 })
+      // its body in the ring, its head out over the rim, like Mochi's (baked: build_hud3.py FACES)
+      this.bossFace = this.add.image(0, 0, (this.BC.plate ?? "hudBoss") + "Face").setOrigin(0).setScale(BOSS_S).setScrollFactor(0).setDepth(10.5);
+      this.bossLabel = this.add.text(0, 0, this.BC.name.toUpperCase(), { font: "bold 13px Tahoma", color: "#ffffff", stroke: "#0b3d40", strokeThickness: 1.5 })
         .setOrigin(0.5).setLetterSpacing(2).setScale(HUD_S).setScrollFactor(0).setDepth(11);
+      this.bossLabel.setScale(Math.min(HUD_S, BOSS_NAME_W / this.bossLabel.width)); // a long name shrinks to fit
       this.bossHud = [this.bossPlate, this.bossFace, this.bossLabel];
       this.layoutBossHud();
     }
@@ -1526,9 +1573,20 @@ class Game extends Phaser.Scene {
   // the 5th Nvetz Mist: SPECIAL WORLD OPEN! (goal-special.png), held while the camera shows the portal (openPortal)
   showSpecial() { Sfx.flower(); this.popPlate([this.add.image(0, 0, "goalSpecial")], 340, 2400); }
 
+  // a plate's moving version (<key>Anim, build_pop3.py: its flames, flag, leaves), played once over it, in its size
+  plateAnim(img) {
+    const k = img.texture.key + "Anim";
+    if (!this.textures.exists(k)) return [];
+    if (!this.anims.exists(k)) this.anims.create({ key: k, frames: this.anims.generateFrameNumbers(k), frameRate: 12 });
+    const s = this.add.sprite(0, 0, k).play(k);
+    img.setVisible(false); // still there: popPlate sizes by it
+    return [s.setScale(img.width / PLATE_CELL_W)];
+  }
+
   // a drawn plate under the HUD, w px wide at most: pops in, holds ms, fades up. The banner waits while it shows (say)
   popPlate(parts, w, ms) {
     this.mistPlate?.destroy(); this.banner.setText("");
+    parts.splice(1, 0, ...this.plateAnim(parts[0]));
     const plate = this.mistPlate = this.add.container(this.viewW() / 2, 124, parts).setScrollFactor(0).setDepth(11);
     const scale = Math.min(this.viewW() * 0.42 * w / 280, w) / parts[0].width;
     plate.setScale(scale * 0.6).setAlpha(0);
@@ -1542,11 +1600,13 @@ class Game extends Phaser.Scene {
     const key = "goal" + this.levelN;
     if (!this.textures.exists(key)) return this.say(`DEFEAT THE ${this.BC.name.toUpperCase()}!`, 2500);
     this.goalPlate?.destroy(); this.banner.setText(""); // the plate takes the banner's place ("CHECKPOINT!" at the arena's flag)
-    const img = this.goalPlate = this.add.image(this.viewW() / 2, 160, key).setScrollFactor(0).setDepth(11); // under the HUD row
-    const scale = Math.min(this.viewW() * 0.6, 470) / img.width;
+    // low over the soil, between the touch buttons: higher up it hid the boss's head
+    const y = H - 58, plate = this.add.image(0, 0, key), img = this.goalPlate = this.add.container(this.viewW() / 2, y, [plate, ...this.plateAnim(plate)])
+      .setScrollFactor(0).setDepth(11);
+    const scale = Math.min(this.viewW() * 0.6 / plate.width, 360 / plate.width, 108 / plate.height);
     img.setScale(scale * 0.6).setAlpha(0);
     this.tweens.add({ targets: img, scale, alpha: 1, duration: 280, ease: "Back.easeOut" });
-    this.tweens.add({ targets: img, alpha: 0, y: 144, delay: 2400, duration: 350, onComplete: () => img.destroy() });
+    this.tweens.add({ targets: img, alpha: 0, y: y + 14, delay: 2400, duration: 350, onComplete: () => img.destroy() });
   }
 
   // the level's title sign (level-card/: ms-flare still, filmed on Nexabot so its leaves sway and a glint crosses it):
@@ -1790,18 +1850,38 @@ class Game extends Phaser.Scene {
   }
 
   // blue bar under the paws, redrawn every frame as it refills; red outline flashes when a swipe needs more mana
-  // one segment per swipe (MANA_ATTACK each), so the bar shows how many attacks are left
+  // one segment per swipe (MANA_ATTACK each), so the bar shows how many attacks are left. What changed shows itself:
+  // a spent chunk flashes white and shrinks away, the refilling segment shimmers, a segment that fills pops, and a
+  // swipe without mana shakes the bar red
   drawMana() {
-    const g = this.manaBar.clear().setScale(HUD_S), x = 121 + HUD_DX / HUD_S, y = 82.5 + HUD_DY / HUD_S, w = 123, h = 6.5; // over the panel's four mana slots
+    const now = this.time.now, g = this.manaBar.clear().setScale(HUD_S), w = 123, h = 6.5; // over the panel's four mana slots
     const n = MANA_MAX / MANA_ATTACK, gap = 2, sw = (w - gap * (n - 1)) / n;
+    const shake = now - this.manaFlash < 300 ? Math.sin(now / 18) * 2.5 * (1 - (now - this.manaFlash) / 300) : 0;
+    const x = 121 + HUD_DX / HUD_S + shake, y = 82.5 + HUD_DY / HUD_S;
+    const last = this.manaShown ?? this.mana;
+    if (this.mana < last - 1) this.manaLost = { from: this.mana, to: last, at: now }; // a swipe spent it
+    else if (Math.floor(this.mana / MANA_ATTACK) > Math.floor(last / MANA_ATTACK)) this.manaFull = { i: Math.floor(this.mana / MANA_ATTACK) - 1, at: now };
+    this.manaShown = this.mana;
+    const at = m => { const i = Math.min(n - 1, Math.floor(m / MANA_ATTACK)); return x + i * (sw + gap) + sw * Math.min(1, m / MANA_ATTACK - i); };
     for (let i = 0; i < n; i++) {
       const sx = x + i * (sw + gap), f = Phaser.Math.Clamp((this.mana - i * MANA_ATTACK) / MANA_ATTACK, 0, 1);
-      g.fillStyle(0x000000, 0.5).fillRect(sx, y, sw, h);
+      g.fillStyle(shake ? 0x4a0c0c : 0x041417, 0.95).fillRect(sx - 0.5, y - 0.5, sw + 1, h + 1); // dark, over the art's own bright slots: empty reads as empty
       if (f <= 0) continue;
       g.fillStyle(f >= 1 ? 0x2fe0ff : 0x1b6f80, 1).fillRect(sx, y, sw * f, h);
       if (f >= 1) g.fillStyle(0xc8f6ff, 1).fillRect(sx, y, sw, 2); // highlight on full segments
+      else { // refilling: a light runs along what has come back
+        const t = (now / 700) % 1, lx = sx + sw * f * t;
+        g.fillStyle(0x9feeff, 0.7).fillRect(Math.max(sx, lx - 3), y, Math.min(6, sx + sw * f - lx + 3), h);
+      }
     }
-    if (this.time.now - this.manaFlash < 300) g.lineStyle(2, 0xff5a4a, 1).strokeRect(x - 2, y - 2, w + 4, h + 4);
+    const pop = this.manaFull && now - this.manaFull.at < 260 ? 1 - (now - this.manaFull.at) / 260 : 0;
+    if (pop) { const sx = x + this.manaFull.i * (sw + gap); g.fillStyle(0xffffff, 0.8 * pop).fillRect(sx - 2 * pop, y - 2 * pop, sw + 4 * pop, h + 4 * pop); }
+    const lost = this.manaLost && now - this.manaLost.at < 320 ? 1 - (now - this.manaLost.at) / 320 : 0;
+    if (lost) { // the spent chunk, white, shrinking to its middle line
+      const x0 = at(this.manaLost.from), x1 = at(this.manaLost.to), hh = h * lost;
+      g.fillStyle(0xffffff, lost).fillRect(x0, y + (h - hh) / 2, x1 - x0, hh);
+    }
+    if (shake) g.lineStyle(2, 0xff5a4a, 1).strokeRect(x - 2, y - 2, w + 4, h + 4);
   }
 
   drawHud() {
@@ -1882,6 +1962,26 @@ if (matchMedia("(pointer: coarse)").matches) window.addEventListener("pointerup"
 // a 1x canvas stretched up by the browser looks blurred and broken. The world is always 440 tall, the width follows the window
 const DPR = Math.min(2, window.devicePixelRatio || 1);
 const canvasSize = () => [Math.round(innerWidth * DPR), Math.round(innerHeight * DPR)];
+
+// Much of the art is drawn 3-7 times smaller than its picture. On its way to the graphics card a picture is shrunk to
+// what this screen can show (a phone: under half the memory). Frames find their place by share of the picture, so
+// nothing else has to know; Phaser still reads the full size from the source.
+const ART_PX = [ // a picture's own pixels per world pixel where it is drawn largest (measured in play)
+  [/^kpCoinSpin$/, 6.8], [/^k[pobr]Front$/, 6], [/^hud(Gear|Portrait)$/, 4.4], [/^hud(Panel|Timer|Pill)$/, 3.3], [/^menuBg$/, 2.8],
+  [/^(k[pobr](Sky|Mountains|Fields)|puRoom\d+)$/, 3], [/^hero(Idle)?$/, 2.5], [/^bee$/, 2.3],
+];
+const SCREEN_PX = Math.min(screen.width, screen.height) * DPR / H * 1.15; // canvas pixels per world pixel at full screen, and a little over
+const texInit = Phaser.Textures.TextureSource.prototype.init;
+Phaser.Textures.TextureSource.prototype.init = function (game) {
+  const img = this.image, px = ART_PX.find(([re]) => re.test(this.texture.key))?.[1], k = px ? SCREEN_PX / px : 1;
+  if (k > 0.9 || !(img instanceof HTMLImageElement) || !game.renderer.gl) return texInit.call(this, game);
+  const c = document.createElement("canvas"), g = c.getContext("2d");
+  c.width = Math.ceil(img.width * k); c.height = Math.ceil(img.height * k);
+  g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, c.width, c.height);
+  this.image = c; texInit.call(this, game); this.image = img;
+  this.glTexture.pixels = img; // a lost graphics context is refilled from this
+  c.width = c.height = 0;
+};
 const start = () => {
   const [w, h] = canvasSize();
   const game = new Phaser.Game({
@@ -1889,6 +1989,7 @@ const start = () => {
     parent: "game",
     backgroundColor: "#343a42", // road colour: shows through any sub-pixel edge row instead of white
     pixelArt: false,
+    disablePreFX: true, disablePostFX: true, // unused, and they hold a dozen screen-sized pictures in graphics memory
     roundPixels: false, // the logo glow shader snaps to whole pixels when this is on, so the float stutters; the world camera sets its own
     // one physics step per drawn frame: a fixed 60 Hz step on a 120-144 Hz screen moved sprites on some frames and
     // not others while the camera eased every frame, so they shook (most when falling fast)

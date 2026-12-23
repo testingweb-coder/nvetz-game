@@ -44,7 +44,8 @@ def main():
         total += out.stat().st_size
         print(f"{name:22} {src.stat().st_size / 1e6:6.2f} MB -> {out.name:22} {out.stat().st_size / 1e6:6.2f} MB")
     # the home-screen icon too: iPhone keeps an icon by its URL, so a new icon needs a new URL
-    for link in ('href="manifest.webmanifest"', 'href="icon-180.png"'):
+    # and the game's scripts: a phone kept the old platformer.js after a push
+    for link in ('href="manifest.webmanifest"', 'href="icon-180.png"') + tuple(f'<script src="{js}"' for js in ("sfx.js", "level1.js", "level2.js", "level3.js", "level4.js", "platformer.js")):
         assert html.count(link) == 1, f"game.html no longer has {link}"
         html = html.replace(link, link[:-1] + f'?v={stamp}"')
     # home-screen app: Add to Home Screen opens it fullscreen and sideways. The icon file is used as it is, shrunk and

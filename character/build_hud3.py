@@ -1,0 +1,195 @@
+"""Build the simple top HUD pieces (hud3/): final/hud-<piece>-sharp.png + final/hud-<piece>-anim.png (light sweep loop).
+
+Each piece is its own KZMartMY clip (gen_kzmart.py, i2v from the old piece filling a 1920x1080 magenta frame,
+prompt hud3/prompt-big-<piece>.txt): the old piece is redrawn as a plain dark teal capsule with a polished gold rim
+(no wings, stars or glow) and then holds still. KZMart gives 720p, so the still is the median of ~2 s of the held
+frames (no compression noise, no drifting sparkle dust), keyed off magenta, then mapped onto the old piece's pixels:
+a scale and a shift that put one feature (a socket, the clock, the ring) where the game already draws over it, so
+the game's socket coordinates mostly hold (game.html notes the few that moved).
+
+    python build_hud3.py [piece ...]
+"""
+import json
+import sys
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+from build_hud2 import key, light_loop, N, FPS, panel_front
+
+D = "hud3"
+# piece: (clip, held from s, for s, crop box in the 1280x720 still, scale, a point in the still -> where it goes in
+# the piece, piece size). Points measured on the stills (see each comment)
+PIECES = {
+    # first paw socket's centre (rims 566/646 x, 356/436 y; sockets 100 px apart, the old 59.8) onto the old first
+    # socket, 310.6,180 (PAW_X/PAW_Y). The mana slots then land within 2 px of drawMana's
+    "panel": ("big-panel", 2.4, 2.2, (130, 150, 1120, 610), 0.598, (606, 396), (310.6, 180), (668, 304)),  # 8 px taller than the old piece: the badge reaches lower
+    # the counter capsule (168..1111 x 262..567 in the still): its socket's centre (ring 218..441 wide) onto the old
+    # pill's icon socket, 86,113 (layoutPlatHud); 117 px tall, ending at 386 of the old 390
+    "pill": ("big-pill", 2.4, 2.2, (150, 240, 1130, 590), 0.385, (330, 414), (86, 113), (394, 180)),
+    # the timer: the same capsule, 286 px longer (the timer clip came back with a bump on its top), with the timer
+    # clip's clock over the socket; spans 4..477 like the old plaque, the clock's centre at 66,110 (layoutPlatHud)
+    "timer": ("big-pill", 2.4, 2.2, (150, 240, 1420, 590), 0.385, (330, 414), (66.4, 110), (487, 194), "timer"),
+    # the gear button: its gold ring (391..894 x 141..599 in the still: the clip squashed it 9% flat) onto the old
+    # button's centre 98,98 (drawGear), outer radius 76 (its shadow fits the piece), round again
+    "gear": ("big-gear", 2.4, 2.2, (360, 110, 930, 640), (76 / 251.5, 76 / 229), (642.5, 370), (98, 98), (194, 188)),
+    # the boss plates: the portrait ring's centre (its top and right edge; inside radius 165..169) onto 589.6,151.2,
+    # at 0.532, so the inside is 88.8 like the old plate's (BOSS_S) and its right end where the old horns ended.
+    # Their HP sockets (Hough, hud3/circles.py) then land within 3 px of each other: game.html BOSS_PLATE
+    "boss": ("big-boss", 2.4, 2.2, (130, 130, 1160, 620), 0.532, (939.6, 355.4), (589.6, 151.2), (705, 323)),
+    "boss-goose": ("big-boss-goose", 2.4, 2.2, (130, 130, 1160, 620), 0.532, (934.1, 360.9), (589.6, 151.2), (705, 323)),
+    "boss-octopus": ("big-boss-octopus", 2.4, 2.2, (130, 130, 1160, 620), 0.532, (931.8, 357.2), (589.6, 151.2), (705, 323)),
+}
+HALF = {"boss", "boss-goose", "boss-octopus"}  # light loop made at half size (game.html: 352x162 cells), as before
+WIDEN, CLOCK = 286, ("big-timer", 1.5, (401, 380), 89)  # the clock: frame at 1.5 s, its centre and outer radius
+
+
+def timer(k):
+    """the counter capsule made WIDEN px longer (its even middle stretched), the clock over its socket"""
+    import subprocess, tempfile
+    l, m, r = k[:, :600], k[:, 600:800], k[:, 800:]
+    m = np.asarray(Image.fromarray(np.clip(m, 0, 255).astype(np.uint8)).resize((200 + WIDEN, k.shape[0]), Image.BICUBIC)).astype(np.float32)
+    k = np.concatenate([l, m, r], 1)  # WIDEN px wider than the still: the box reaches past 1280
+    clip, t, (cx, cy), cr = CLOCK
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(t), "-i", f"{D}/{clip}.mp4", "-frames:v", "1", f"{tmp}/c.png"], check=True)
+        f = np.asarray(Image.open(f"{tmp}/c.png").convert("RGB")).astype(np.float32)
+    c = key(f)[cy - cr - 2:cy + cr + 3, cx - cr - 2:cx + cr + 3]
+    yy, xx = np.mgrid[0:c.shape[0], 0:c.shape[1]]
+    c[..., 3] *= np.clip(cr + 0.5 - np.hypot(xx - cr - 2, yy - cr - 2), 0, 1)  # just the round clock
+    d = round(2 * 113)  # over the socket's ring (outer radius ~111)
+    c = np.asarray(Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)).resize((d, d), Image.LANCZOS)).astype(np.float32)
+    x0, y0 = 330 - d // 2, 414 - d // 2
+    under = k[y0:y0 + d, x0:x0 + d]
+    al = c[..., 3:] / 255
+    under[..., :3] = c[..., :3] * al + under[..., :3] * (1 - al)
+    under[..., 3:] = np.maximum(under[..., 3:], c[..., 3:])
+    return k
+
+
+def still(clip, t0, dur):
+    """median of the held frames: compression noise and passing sparkle dust drop out"""
+    import subprocess, tempfile, glob
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(t0), "-t", str(dur), "-i", f"{D}/{clip}.mp4",
+                        "-vf", "fps=10", f"{tmp}/%02d.png"], check=True)
+        st = np.stack([np.asarray(Image.open(f).convert("RGB")).astype(np.float32) for f in sorted(glob.glob(f"{tmp}/*.png"))])
+    return np.median(st, 0)
+
+
+def build(name):
+    clip, t0, dur, box, s, src, dst, (w, h), *fix = PIECES[name]
+    k = key(still(clip, t0, dur))
+    if fix:
+        k = globals()[fix[0]](k)
+    x0, y0, x1, y1 = box
+    k[:y0], k[y1:], k[:, :x0], k[:, x1:] = 0, 0, 0, 0  # only this piece (no stray sparkle)
+    lab, n = ndimage.label(k[..., 3] > 40)  # the piece, not specks
+    sizes = ndimage.sum(np.ones(lab.shape), lab, range(1, n + 1))
+    k[~ndimage.binary_dilation(lab == 1 + int(np.argmax(sizes)), iterations=3), 3] = 0
+    im = Image.fromarray(np.clip(k, 0, 255).astype(np.uint8))
+    # piece px p = s * (still px - src) + dst, so still px = p / s + (src - dst / s); s may be (across, down)
+    sx, sy = s if isinstance(s, tuple) else (s, s)
+    im = im.transform((w, h), Image.AFFINE, (1 / sx, 0, src[0] - dst[0] / sx, 0, 1 / sy, src[1] - dst[1] / sy), Image.BICUBIC)
+    a = np.asarray(im).copy()
+    assert a[0, :, 3].max() < 40 and a[-1, :, 3].max() < 40 and a[:, 0, 3].max() < 40 and a[:, -1, 3].max() < 40, f"{name} runs off its {w}x{h} piece"
+    Image.fromarray(a).save(f"final/hud-{name}-sharp.png", optimize=True)
+    if name in HALF:
+        w, h = round(w / 2), round(h / 2)
+        a = np.asarray(Image.fromarray(a).resize((w, h), Image.LANCZOS))
+    frames, _ = light_loop(a.astype(float))
+    cols = max(1, 2048 // w)
+    sheet = Image.new("RGBA", (w * cols, h * -(-N // cols)))
+    for i, f in enumerate(frames):
+        sheet.paste(Image.fromarray(f), (i % cols * w, i // cols * h))
+    sheet.save(f"final/hud-{name}-anim.png", optimize=True)
+    print(f"{name}: {w}x{h}, sheet {sheet.size}")
+
+
+def badge():
+    """the paw badge under the ring goes over the portrait too: hud-panel-front.png gets it from the sharp piece"""
+    f, p = np.asarray(Image.open("final/hud-panel-front.png")).copy(), np.asarray(Image.open("final/hud-panel-sharp.png"))
+    y0, x0, x1 = 240, 110, 190  # below the ring's inside, round its bottom
+    f[y0:, x0:x1] = p[y0:, x0:x1]
+    Image.fromarray(f).save("final/hud-panel-front.png", optimize=True)
+
+
+# the boss's portrait, like Mochi's: its body inside the ring, its head out over the rim. The boss's idle_0 frame,
+# looking left: (atlas, the frame point set on the ring's centre, its scale on screen (game.html), how far that point
+# sits above the centre in ring radii, the head as an ellipse in the frame: centre and radii)
+FACES = {
+    "boss": ("buffalo", (315, 160), 0.44, 0.45, (300, 126, 94, 48)),
+    "boss-goose": ("goose", (290, 70), 0.62, 0.65, (285, 54, 58, 36)),
+    "boss-octopus": ("octopus", (200, 138), 0.42, 0.5, (195, 125, 70, 55)),
+}
+FACES["boss-gorilla"] = ("gorilla", (232, 108), 0.5, 0.2, (230, 78, 52, 56))
+FACE_BOX = (440, 0, 780, 323)  # (the buffalo's horn reaches 773, past the plate's 705) where hud-<plate>-face.png sits on its plate (game.html: BOSS_FACE)
+RING, RING_R, BOSS_S = (589.6, 151.2), 82, 31.5 * 0.8 / 88.8  # game.html BOSS_PLATE, BOSS_S
+
+
+def face(name):
+    import json
+    from PIL import ImageDraw, ImageFilter
+    atlas, (fx, fy), fs, up, (hx, hy, hrx, hry) = FACES[name]
+    j = json.load(open(f"final/{atlas}-phaser.json"))
+    r = j["frames"]["idle_0"]["frame"]
+    im = Image.open("final/" + j["meta"]["image"]).convert("RGBA").crop((r["x"], r["y"], r["x"] + r["w"], r["y"] + r["h"]))
+    head = Image.new("L", im.size)
+    ImageDraw.Draw(head).ellipse((hx - hrx, hy - hry, hx + hrx, hy + hry), fill=255)
+    head = np.asarray(head.filter(ImageFilter.GaussianBlur(10)))
+    k = fs / BOSS_S  # frame px to plate px
+    im = im.transpose(Image.FLIP_LEFT_RIGHT).resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    head = np.asarray(Image.fromarray(head[:, ::-1]).resize(im.size, Image.LANCZOS))
+    x0, y0, x1, y1 = FACE_BOX
+    cx, cy = RING[0] - x0, RING[1] - y0  # the ring's centre in the face image
+    at = (round(cx - (im.width / k - fx) * k), round(cy - up * RING_R - fy * k))  # flipped: the point is fx from the right
+    body, top = Image.new("RGBA", (x1 - x0, y1 - y0)), Image.new("RGBA", (x1 - x0, y1 - y0))
+    body.paste(im, at, im)
+    a = np.asarray(im).copy(); a[..., 3] = (a[..., 3].astype(int) * head // 255).astype(np.uint8)
+    top.paste(Image.fromarray(a), at, Image.fromarray(a))
+    ring = Image.new("L", body.size)
+    ImageDraw.Draw(ring).ellipse((cx - RING_R, cy - RING_R, cx + RING_R, cy + RING_R), fill=255)
+    b = np.asarray(body).copy(); b[..., 3] = (b[..., 3].astype(int) * np.asarray(ring) // 255).astype(np.uint8)
+    out = Image.fromarray(b)
+    # the ring's lower rim and the badge go over the body, as hud-panel-front.png does Mochi's; the head over them
+    p = np.asarray(Image.open(f"final/hud-{name}-sharp.png").crop((x0, y0, x1, y1))).copy()
+    yy, xx = np.mgrid[0:p.shape[0], 0:p.shape[1]]
+    out_of = (yy < cy) | (np.hypot(xx - cx, yy - cy) < RING_R - 1) | (np.abs(xx - cx) > RING_R + 12)
+    if name == "boss-gorilla":  # it fills the ring: the badge's top edge goes over its chest
+        out_of &= (yy < 201 + 0.66 * np.abs(xx - cx + 3.6)) | (np.abs(xx - cx + 3.6) > 38)
+    p[out_of, 3] = 0
+    out.alpha_composite(Image.fromarray(p)); out.alpha_composite(top)
+    o = np.asarray(out)
+    print(name, "bbox in plate px", [v + d for v, d in zip(out.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox(), FACE_BOX[:2] * 2)])
+    assert o[0, :, 3].max() < 8 and o[:, 0, 3].max() < 8 and o[:, -1, 3].max() < 8, f"{name}'s face runs off its box"
+    out.save(f"final/hud-{name}-face.png", optimize=True)
+    print(f"{name} face: {out.size}")
+
+
+def gorilla():
+    """level 4's plate until its own boss is made: the buffalo's, with Mochi's plate's paw in the badge for the skull"""
+    for part, k in (("sharp", 1), ("anim", None)):
+        im = Image.open(f"final/hud-boss-{part}.png").convert("RGBA")
+        if k:
+            paw = Image.open("final/hud-panel-sharp.png").convert("RGBA").crop((124, 219, 178, 282))  # the badge's field
+            yy, xx = np.mgrid[0:63, 0:54]
+            a = np.asarray(paw.resize((58, 68), Image.LANCZOS)).copy()
+            yy, xx = np.mgrid[0:68, 0:58]
+            shield = np.minimum.reduce([yy + 0.45 * (29 - np.abs(xx - 28.5)) - 9, 61 - yy - 0.75 * np.abs(xx - 28.5), 28 - np.abs(xx - 28.5)])
+            a[..., 3] = (a[..., 3] * np.clip(shield, 0, 1)).astype(np.uint8)
+            im.alpha_composite(Image.fromarray(a), (556, 209))
+        im.save(f"final/hud-boss-gorilla-{part}.png", optimize=True)
+    face("boss-gorilla")
+
+
+if __name__ == "__main__":
+    for name in sys.argv[1:] or PIECES:
+        if name == "gorilla":
+            gorilla(); continue
+        if name.endswith("-face"):
+            face(name[:-5]); continue
+        build(name)
+        if name == "panel":
+            panel_front(149, 158, 112)  # the ring (336,359 in the still, outer radius 109 mapped), not the name bar
+            badge()

@@ -1,0 +1,96 @@
+"""The pop-up plates (item-*.png, goal-*.png) as short animated sheets: python build_pop3.py [name ...]
+
+Each plate was set on a 1920x1080 magenta frame (pop3/start-<name>.png, its place in pop3/meta.json) and moved by a
+KZMart clip (pop3/clip-<name>.mp4: flames, flags, leaves, blinks; the board itself still). The first SECS of the clip,
+keyed, back on the plate's own pixels at OUT_W wide. Wherever a frame matches the plate (the board, its letters) the
+sharp plate is kept, so the text stays crisp; only what moves comes from the clip.
+The cell is wider and taller than the plate by the room its flags and flames need (the same on both sides, so the
+plate stays centred), and fades out at its edge: nothing that moves is cut off in a straight line.
+-> final/<name>-anim.png, SHOWN cells of the size it prints (game.html's spritesheet table), played once by popPlate.
+"""
+import json, subprocess, sys, tempfile, glob
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+D, OUT_W, FPS, SECS = "pop3", 480, 12, 3.0
+FRAMES = round(FPS * SECS)
+# frames kept: as long as the plate shows (popPlate / showGoal: hold + fade, game.html and platformer.js), the rest were never seen
+SHOWN = {"goal-checkpoint": 18, "goal-mist": 21, "item-oneup": 19, "item-ketupat": 23, "item-fire": 31, "item-wau": 31, "goal-special": 34}
+SHOWN_GATE, SHOWN_GOAL = 27, 34
+ROOM = (48, 72)  # most px added on each side, across and down
+FEATHER = 10  # px over which a cell fades at its edge
+MARK = np.s_[572:628, 1132:1188]  # the clip maker's faint corner mark
+CLIP_K = 1280 / 1920  # the clip comes back 1280x720 for the 1920x1080 start frame
+
+
+def key(img):
+    """RGBA from a frame on magenta, by distance from the magenta alone: build_hud2's key also takes out any
+    (R+B)/2 over G, which made these plates' red hibiscus and purple tentacles half see-through. Edges unmixed"""
+    border = np.concatenate([img[:8].reshape(-1, 3), img[-8:].reshape(-1, 3)])
+    M = np.median(border, axis=0)
+    a = np.clip((np.linalg.norm(img - M, axis=-1) - 60) / 80, 0, 1)
+    f = (img - (1 - a[..., None]) * M) / np.maximum(a, 0.05)[..., None]
+    mark = a[MARK]
+    mark[mark < 0.4] = 0
+    return np.dstack([np.clip(f, 0, 255), a * 255])
+
+
+def frames(name):
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{D}/clip-{name}.mp4", "-t", str(SECS),
+                        "-vf", f"fps={FPS}", f"{tmp}/%03d.png"], check=True)
+        return [np.asarray(Image.open(f).convert("RGB")).astype(np.float32) for f in sorted(glob.glob(f"{tmp}/*.png"))[:FRAMES]]
+
+
+def room(keyed, x0, y0, x1, y1, c):
+    """px to add left and right, above and below: how far anything in the clip gets past the plate, up to ROOM"""
+    seen = ndimage.binary_opening(np.max([a[..., 3] for a in keyed], 0) > 90)
+    ys, xs = np.where(seen)
+    over = max(x0 - xs.min(), xs.max() - x1), max(y0 - ys.min(), ys.max() - y1)
+    return [0 if o * c < 2 else min(m, int(o * c) + FEATHER) for o, m in zip(over, ROOM)]
+
+
+def build(name):
+    m = json.load(open(f"{D}/meta.json"))[name]
+    plate = Image.open(f"final/{name}.png").convert("RGBA")
+    pw, ph = OUT_W, round(m["h"] * OUT_W / m["w"])
+    k = m["s"] * CLIP_K  # plate px -> clip px
+    x0, y0 = m["x"] * CLIP_K, m["y"] * CLIP_K
+    x1, y1 = x0 + m["w"] * k, y0 + m["h"] * k
+    keyed, c = [key(f) for f in frames(name)], pw / (x1 - x0)  # c: clip px -> cell px
+    rx, ry = room(keyed, x0, y0, x1, y1, c)
+    w, h = pw + 2 * rx, ph + 2 * ry
+    still = np.zeros((h, w, 4), np.float32)
+    still[ry:ry + ph, rx:rx + pw] = np.asarray(plate.resize((pw, ph), Image.LANCZOS))
+    M = 200  # empty clip px round the frame: a cell may reach past it
+    box = (x0 - rx / c + M, y0 - ry / c + M, x1 + rx / c + M, y1 + ry / c + M)
+    yy, xx = np.mgrid[0:h, 0:w]
+    # the fade: at the cell's edge or the clip's own, whichever comes first, never over the plate itself
+    L, T, R, B = max(0, rx - x0 * c), max(0, ry - y0 * c), min(w, rx + (1280 - x0) * c), min(h, ry + (720 - y0) * c)
+    fx = np.clip(np.minimum(xx - L, R - 1 - xx) / FEATHER, 0, 1) if rx else 1
+    fy = np.clip(np.minimum(yy - T, B - 1 - yy) / FEATHER, 0, 1) if ry else 1
+    fade = np.broadcast_to(fx * fy, (h, w)).copy()
+    fade[ry:ry + ph, rx:rx + pw] = 1
+    cells = []
+    for a in keyed[:SHOWN.get(name, SHOWN_GATE if name.startswith("goal-gate") else SHOWN_GOAL)]:
+        a = np.pad(a, ((M, M), (M, M), (0, 0)))
+        a = np.asarray(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((w, h), Image.LANCZOS, box=box)).astype(np.float32)
+        # where the clip moved away from the plate: colour or coverage changed (blurred, so edges blend)
+        diff = np.maximum(np.abs(a[..., :3] - still[..., :3]).max(2) * (still[..., 3] / 255), np.abs(a[..., 3] - still[..., 3]))
+        mv = np.clip((ndimage.gaussian_filter(diff, 1.5) - 28) / 30, 0, 1)
+        mv = ndimage.gaussian_filter(ndimage.maximum_filter(mv, 3), 1)[..., None]
+        out = still * (1 - mv) + a * mv
+        out[..., 3] *= fade
+        cells.append(np.clip(out, 0, 255).astype(np.uint8))
+    cols = next(n for n in range(max(1, 2048 // w), 4096 // w + 1) if h * -(-len(cells) // n) <= 4096)
+    sheet = Image.new("RGBA", (w * cols, h * -(-len(cells) // cols)))
+    for i, c in enumerate(cells):
+        sheet.paste(Image.fromarray(c), (i % cols * w, i // cols * h))
+    sheet.save(f"final/{name}-anim.png", optimize=True)
+    print(f'"{name}": [{w}, {h}], {len(cells)} frames, sheet {sheet.size}')
+
+
+if __name__ == "__main__":
+    for n in sys.argv[1:] or [p[len(D) + 6:-4] for p in sorted(glob.glob(f"{D}/clip-*.mp4"))]:
+        build(n)

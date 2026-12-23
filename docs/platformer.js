@@ -63,7 +63,7 @@ const ART = 3;
 const KP = { TOP: 22, H: 128, LEDGE: 122, LIP: 12, TILE: 540, PLAT_TOP: 28, PLAT_W: 180, PLAT_X: 4 };
 // a level's terrain and scenery art (LEVELS[n].art): key prefix, grass surface row of its ground (KP.TOP for kp).
 // The sky, coin, mist, flags and sign are kp's in every level; ko-platform is drawn on kp-platform's frame.
-const PLAT_ART = { kp: { TOP: 22 }, ko: { TOP: 38, behind: true, mirror: ["Mountains"] }, kb: { TOP: 41, mirror: ["Mountains"] },
+const PLAT_ART = { kp: { TOP: 22 }, ko: { TOP: 26, behind: true, mirror: ["Mountains"] }, kb: { TOP: 41, mirror: ["Mountains"] },
   kr: { TOP: 61, behind: true, mirror: ["Mountains", "Fields"] } }; // TOP: build_terrain.py prints ko's and kr's (straw and ferns stand above the feet)
 // behind: raised blocks stand behind the floor, whose straw or moss covers their foot (kp's and kb's are drawn over it)
 

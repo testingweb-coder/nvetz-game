@@ -20,7 +20,7 @@ PLAT_TOP = 84  # the row feet stand on in kp-platform.png (platformer.js KP.PLAT
 # k: art px per clip px. feet: the row feet stand on; top: first row kept; left end: x0..cut; tile: cut..end, its last
 # `over` px laid over its start
 ART = {
-    "ko": dict(k=1.3, feet=284, top=196, x0=40, cut=304, end=903, over=54, plat_feet=280),
+    "ko": dict(k=1.3, feet=301, top=196, blades=288, x0=40, cut=304, end=903, over=54, plat_feet=292),
     "kr": dict(k=1.06, feet=278, top=106, x0=40, cut=222, end=1066, over=60, plat_feet=300),
 }
 
@@ -45,7 +45,7 @@ def still(name):
     else:  # straw and bamboo: at the edges only, the fallen leaves are red
         edge = bk.ndimage.binary_dilation(a < 0.5, iterations=5)
         if name == "ko-terrain":  # and all through the straw
-            edge[:ART["ko"]["feet"] + 4] |= (f[..., 0] < f[..., 1] * 1.75)[:ART["ko"]["feet"] + 4]
+            edge[:ART["ko"]["blades"]] |= (f[..., 0] < f[..., 1] * 1.75)[:ART["ko"]["blades"]]
         f[..., 0] = np.where(edge, np.minimum(f[..., 0], f[..., 1] * 1.3), f[..., 0])
     out = np.dstack([f, a * 255]).astype(np.uint8)
     lab, n = bk.ndimage.label(a > 0.3)
@@ -71,10 +71,16 @@ def ground(P):
     A = ART[P]
     a = still(f"{P}-terrain")
     if P == "ko":
-        m = np.zeros(a.shape[:2], np.float32); m[:A["feet"] + 8] = 1
+        m = np.zeros(a.shape[:2], np.float32); m[:A["blades"] + 4] = 1
         a = green(a, m * np.clip((a[..., 0].astype(np.float32) - a[..., 1]) / 30, 0, 1))  # the leaf strip is green already
-    K = A["k"]
-    a = a[A["top"]:A["feet"] + round(BELOW / K)]
+    K, top, bottom = A["k"], A["top"], A["feet"] + round(BELOW / A["k"])
+    if P == "ko":  # the grass all stands behind Mochi: at its full height the feet looked to hang in front of it
+        im = Image.fromarray(a[top:A["blades"]], "RGBA")
+        short = np.asarray(im.resize((im.width, round(im.height * 0.5)), Image.LANCZOS))
+        a = np.concatenate([short, a[A["blades"]:bottom]])
+        top += im.height - len(short)
+    else:
+        a = a[top:bottom]
     k, cut, end = A["over"], A["cut"], A["end"]
     tile = a[:, cut:end - k].copy()
     tile[:, :k] = bk.join(a[:, end - k:end], a[:, cut:cut + k]).astype(np.uint8)
@@ -91,7 +97,7 @@ def ground(P):
     for img, n in ((left, "ledge-l"), (right, "ledge-r"), (tile, "ground")):
         im = Image.fromarray(img.copy(), "RGBA")
         bk.save(im.resize((round(im.width * K), round(im.height * K)), Image.LANCZOS), f"{P}-{n}.png")
-    print(f"{P} TOP {(A['feet'] - A['top']) * K / 3:.0f}, tile {tile.shape[1] * K / 3:.0f}, ledge {left.shape[1] * K / 3:.0f} world px")
+    print(f"{P} TOP {(A['feet'] - top) * K / 3:.0f}, tile {tile.shape[1] * K / 3:.0f}, ledge {left.shape[1] * K / 3:.0f} world px")
 
 
 def platform(P):

@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1798012143">
-<link rel="apple-touch-icon" href="icon-180.png?v=1798012143">
+<link rel="manifest" href="manifest.webmanifest?v=1798012587">
+<link rel="apple-touch-icon" href="icon-180.png?v=1798012587">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -33,13 +33,13 @@
 <div id="loading">Loading…</div>
 <!-- after the loading note, so the note shows while Phaser downloads -->
 <script src="lib/phaser.min.js"></script>
-<script src="sfx.js?v=1798012143"></script>
+<script src="sfx.js?v=1798012587"></script>
 <!-- platform levels: level data, then the platformer methods (copied onto the Game scene below) -->
-<script src="level1.js?v=1798012143"></script>
-<script src="level2.js?v=1798012143"></script>
-<script src="level3.js?v=1798012143"></script>
-<script src="level4.js?v=1798012143"></script>
-<script src="platformer.js?v=1798012143"></script>
+<script src="level1.js?v=1798012587"></script>
+<script src="level2.js?v=1798012587"></script>
+<script src="level3.js?v=1798012587"></script>
+<script src="level4.js?v=1798012587"></script>
+<script src="platformer.js?v=1798012587"></script>
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
 {
@@ -405,7 +405,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     this.dropUnused();
-    const v = "1798012143"; // build stamp (build_web.py): cached until the next build
+    const v = "1798012587"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading"), want = this.wants(), missing = ([key]) => want(key) && !this.textures.exists(key);
     this.load.on("start", () => { note.textContent = "Loading…"; note.style.display = ""; });
     this.load.on("progress", f => { note.textContent = `Loading… ${Math.round(f * 100)}%`; });

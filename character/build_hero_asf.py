@@ -38,8 +38,10 @@ PICK = {"attack": ([16, 24, 32, 36, 44, 48, 52, 60, 68, 76, 84, 92], [60] * 4 + 
         "faint": (list(range(16, 80, 4)), [125] * 16),  # dizzy wobble, then the fall onto her back
         # the fist pump: from 24, the fist on its way up (12-22 crouch and turn her side-on, and 6 frames at 150 ms jerked)
         "wave": (list(range(24, 62, 2)), [55] * 19),
-        # the game shows one pose at a time by vertical speed: crouch (eyes open), rise, tucked apex, fall
-        "jump": ([15, 30, 45, 66], [125] * 4)}
+        # game.html jumpPose: 0 the crouch (eyes open), RISE and FALL poses picked by vertical speed (legs trailing, tucked,
+        # reaching down), then the landing, played in order: the crouch from touchdown and back up
+        "jump": ([15, 28, 30, 32, 34, 36, 38, 42, 46, 50, 54, 58, 61, 64, 67, 70, 74, 80, 82, 92, 96], [50] * 21)}
+JUMP_AIR = range(1, 17)  # the airborne ones of "jump"
 
 
 def n_frames(anim):
@@ -115,9 +117,10 @@ def main():
             # the clip hops forward: each jump pose keeps its head where frame 0's head is, so she does not slide
             c = cx + head_x(a) - head_x(load(anim, 0)) if anim == "jump" else cx
             cells.append(place(a, c, ground, S, own_feet=anim == "jump")); names.append(f"{anim}_{k}")
-        if anim == "jump":  # in the air the head stays level and only the legs move: raise the air poses' tops to jump_1's
-            top = bbox(np.asarray(cells[-3]))[1]
-            for j in (-2, -1):
+        if anim == "jump":  # in the air the head stays level and only the legs move: the air poses' tops go to jump_1's
+            first = len(cells) - len(imgs)
+            top = bbox(np.asarray(cells[first + JUMP_AIR[0]]))[1]
+            for j in (first + i for i in JUMP_AIR[1:]):
                 dy = bbox(np.asarray(cells[j]))[1] - top
                 cells[j] = cells[j].transform(cells[j].size, Image.AFFINE, (1, 0, 0, 0, 1, dy))
         anims[anim] = {"frames": [[f"{anim}_{k}", round(m)] for k, m in enumerate(ms)], "loop": loop}

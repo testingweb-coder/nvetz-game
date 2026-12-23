@@ -36,7 +36,7 @@ const LEVEL4 = {
     [935, 76], [3360, 86], [4110, 120], [4745, 65], [5390, 66],
   ],
   enemies: [
-    { type: "pangolin", x0: 300, x1: 600 },
+    { type: "pangolin", x0: 420, x1: 660 },
     { type: "hornbill", from: [1150, 220], to: [1300, 170] },
     { type: "monkey", x: 1500 },
     { type: "pangolin", x0: 2100, x1: 2290 },

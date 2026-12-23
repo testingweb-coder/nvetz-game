@@ -1,35 +1,43 @@
 """Build final/game-standalone.html: game.html with Phaser and every file it loads inlined, so it runs by
 double-clicking (file://) with no web server. Run after any change to game.html or the assets in final/
-(build_final.py and build_boss.py also call it).
+(build_boss.py also calls it).
 
 The files come from game.html's asset list (<script id="assets">): pictures become WebP data URLs, JSON files are
 embedded parsed, all in window.HERO_SRC keyed by file name; game.html's loader reads them from there.
+
+    python build_standalone.py [--unlock]    --unlock: a copy for testing, every level open on the map from the start
 """
 import base64
 import hashlib
 import io
 import json
 import re
+import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from PIL import Image
 
+from pack_atlas import pack
+
 FIN = Path(__file__).resolve().parent / "final"
 CACHE = FIN.parent / ".webp-cache"  # encoded WebP per picture, reused while the source is unchanged (not in git)
+LOCK = "return !!LEVELS[n] && (builtLevels.filter(m => m < n).pop() || 0) <= this.best;"  # game.html progress.open
 PHASER_TAG = '<script src="lib/phaser.min.js"></script>'
 SFX_TAG = '<script src="sfx.js"></script>'  # the recorded sound clips (audio-gen/pack_sfx.py)
-# picture -> WebP quality (pictures not named: 90); None = lossless (the title logo is shown unaltered)
-QUALITY = {"world-1.jpeg": 85, "menu-bg.jpg": 85, "menu-plate.jpg": 85, "logo.png": None}
+# picture -> WebP quality (pictures not named: 82, side by side the same to the eye as 90 and a fifth smaller);
+# None = lossless (the title logo is shown unaltered)
+QUALITY = {"logo.png": None}
 
 
-def webp_bytes(name):
-    """final/<name> as WebP bytes (build_web.py writes these as files, this build embeds them).
+def webp_bytes(name, src=None):
+    """final/<name> (or src, a picture's bytes) as WebP bytes (build_web.py writes these as files, this build embeds them).
 
     Encoding at method=6 is slow, so each result is kept in .webp-cache/ under a hash of the source bytes and
     quality: an unchanged picture is reused, a changed one (or a new quality) is encoded again."""
-    src = (FIN / name).read_bytes()
-    q = QUALITY.get(name, 90)
-    key = hashlib.sha256(src + f"|q={q}|m=6".encode()).hexdigest()[:24]
+    src = src or (FIN / name).read_bytes()
+    q = QUALITY.get(name, 82)
+    key = hashlib.sha256(src + f"|q={q}|a=85|sharp|m=6".encode()).hexdigest()[:24]
     cached = CACHE / f"{name}.{key}.webp"
     if cached.exists():
         return cached.read_bytes()
@@ -39,7 +47,7 @@ def webp_bytes(name):
     if q is None:
         img.save(buf, "WEBP", lossless=True, method=6)
     else:
-        img.save(buf, "WEBP", quality=q, method=6)
+        img.save(buf, "WEBP", quality=q, alpha_quality=85, method=6, use_sharp_yuv=True)
     CACHE.mkdir(exist_ok=True)
     for stale in CACHE.glob(f"{name}.*.webp"):  # one entry per picture (full name: kp-coin vs kp-coin-spin)
         stale.unlink()
@@ -47,8 +55,27 @@ def webp_bytes(name):
     return buf.getvalue()
 
 
+def build_assets(html):
+    """{file name: WebP bytes, or an atlas's JSON} for every file in game.html's asset list, atlases packed tight."""
+    files, packed = asset_files(html), {}
+    atlases = [(f, files[i + 1]) for i, f in enumerate(files[:-1]) if files[i + 1].endswith(".json")]
+    with ProcessPoolExecutor(6) as ex:
+        for (png, js), (data, meta) in zip(atlases, ex.map(packed_png, atlases)):
+            packed[png], packed[js] = data, meta
+        jobs = [f for f in files if not f.endswith(".json")]
+        done = dict(zip(jobs, ex.map(webp_bytes, jobs, [packed.get(f) for f in jobs])))
+    return {f: packed[f] if f.endswith(".json") else done[f] for f in files}
+
+
+def packed_png(pair):
+    im, meta = pack(*pair)
+    buf = io.BytesIO()
+    im.save(buf, "PNG", compress_level=1)
+    return buf.getvalue(), meta
+
+
 def asset_files(html):
-    """Every file named in game.html's asset list (build_web.py uses this too)."""
+    """Every file named in game.html's asset list."""
     m = re.search(r'<script type="application/json" id="assets">(.*?)</script>', html, re.S)
     assert m, "game.html has no asset list"
     a = json.loads(m.group(1))
@@ -61,18 +88,17 @@ def asset_files(html):
 
 def main():
     html = (FIN / "game.html").read_text(encoding="utf-8")
+    if "--unlock" in sys.argv:
+        assert html.count(LOCK) == 1, "game.html no longer locks its levels the expected way"
+        html = html.replace(LOCK, "return !!LEVELS[n];")
     phaser = (FIN / "lib" / "phaser.min.js").read_text(encoding="utf-8")
     assert html.count(PHASER_TAG) == 1, "game.html no longer loads lib/phaser.min.js the expected way"
     assert "</script" not in phaser.lower(), "phaser.min.js would close the inline <script> early"
     assert html.count(SFX_TAG) == 1, "game.html no longer loads sfx.js the expected way"
     sfx = (FIN / "sfx.js").read_text(encoding="utf-8")
     src = {}
-    for f in asset_files(html):
-        p = FIN / f
-        if p.suffix == ".json":
-            src[f] = json.loads(p.read_text(encoding="utf-8"))
-        else:
-            src[f] = "data:image/webp;base64," + base64.b64encode(webp_bytes(f)).decode("ascii")
+    for f, data in build_assets(html).items():
+        src[f] = data if f.endswith(".json") else "data:image/webp;base64," + base64.b64encode(data).decode("ascii")
     # "</" escaped so no string in the JSON can end the <script> element
     data = json.dumps(src, separators=(",", ":")).replace("</", "<\\/")
     inline = f"<script>{phaser}</script>\n<script>window.HERO_SRC = {data};</script>"

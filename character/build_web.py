@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
-from build_standalone import asset_files, webp_bytes
+from build_standalone import build_assets
 
 ROOT = Path(__file__).resolve().parent
 FIN = ROOT / "final"
@@ -30,19 +30,23 @@ def main():
     html = html.replace(STAMP_FROM, f'const v = "{stamp}"; // build stamp (build_web.py): cached until the next build')
     (DOCS / "lib").mkdir(parents=True, exist_ok=True)
     total = 0
-    # every file in game.html's asset list: pictures become WebP (renamed in the list), JSON files are copied
-    for name in asset_files(html) + ["lib/phaser.min.js", "sfx.js", "level1.js", "level2.js", "level3.js", "level4.js", "platformer.js"]:
-        src = FIN / name
-        if src.suffix in (".json", ".js"):
-            shutil.copyfile(src, DOCS / name)
-            total += (DOCS / name).stat().st_size
-            continue
-        out = DOCS / (src.stem + ".webp")
-        out.write_bytes(webp_bytes(name))
+    # every file in game.html's asset list: pictures become WebP (renamed in the list), JSON files are written small
+    kept = {f"icon-{n}.png" for n in (180, 192, 512)} | {"index.html", "manifest.webmanifest"}
+    for name, data in build_assets(html).items():
+        out = DOCS / (name if name.endswith(".json") else Path(name).stem + ".webp")
+        out.write_bytes(json.dumps(data, separators=(",", ":")).encode() if name.endswith(".json") else data)
         assert html.count(f'"{name}"') == 1, f"game.html names {name} more than once"
         html = html.replace(f'"{name}"', f'"{out.name}"')
+        kept.add(out.name)
         total += out.stat().st_size
-        print(f"{name:22} {src.stat().st_size / 1e6:6.2f} MB -> {out.name:22} {out.stat().st_size / 1e6:6.2f} MB")
+    for name in ("lib/phaser.min.js", "sfx.js", "level1.js", "level2.js", "level3.js", "level4.js", "platformer.js"):
+        shutil.copyfile(FIN / name, DOCS / name)
+        kept.add(name)
+        total += (DOCS / name).stat().st_size
+    for f in DOCS.iterdir():  # a picture the game no longer names (.nojekyll and the like stay)
+        if f.suffix in (".webp", ".json") and f.name not in kept:
+            print("removed", f.name)
+            f.unlink()
     # the home-screen icon too: iPhone keeps an icon by its URL, so a new icon needs a new URL
     # and the game's scripts: a phone kept the old platformer.js after a push
     for link in ('href="manifest.webmanifest"', 'href="icon-180.png"') + tuple(f'<script src="{js}"' for js in ("sfx.js", "level1.js", "level2.js", "level3.js", "level4.js", "platformer.js")):

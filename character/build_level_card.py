@@ -6,7 +6,7 @@ the loop from the sharp still. Those parts are found as pixels that stay within 
 limited to the plank band, the house and the pennant (and not leaf green). The sharp layer's outer edge is the
 still's own anti-aliased alpha: its mask is grown past the outline first, so the 1280 px mask never shows as steps.
 
-    python build_level_card.py [1|2|3]   (needs <dir>/frames: ffmpeg -i clip.mp4 -vf fps=12 frames/f%03d.png)
+    python build_level_card.py [1|2|3|4]   (needs <dir>/frames: ffmpeg -i clip.mp4 -vf fps=12 frames/f%03d.png)
 
 Level 2's card (level2-card/v2: still.png, ms-flare's 2K redraw of the first sign, its clip filmed from that)
 goes the same way with its own loop, crop and still-part boxes (CARDS).
@@ -34,7 +34,18 @@ CARDS = {
     # Higgsfield's Nano Banana 2 redrew level 2's sign for the beach (2K); start.png and still.png are it resized
     3: dict(D="level3-card", still="still.png", canvas="start.png", out="level3", loop=slice(0, 57),  # frame 0 matches 57: 4.75 s
             w=600, cols=6, crop=(110, 20, 1190, 720), parts=[(0, 455, 1280, 605), (490, 215, 795, 475), (560, 580, 720, 660)]),
+    # KZMart redrew level 3's sign (mon/l4/plates.sh); its tree house turns into a beach hut after 4 s, so 2 to 4 s only
+    4: dict(D="level4-card", still="start.png", canvas="start.png", out="level4", loop=slice(0, 24),
+            w=600, cols=6, despill=True, crop=(140, 40, 1140, 700), parts=[(0, 465, 1280, 620), (480, 85, 800, 480), (555, 585, 725, 680)]),
 }
+
+
+def despill(a):
+    """the magenta cast left on a sign's edges, for one with nothing pink or purple on it"""
+    f = a.astype(int)
+    over = np.clip(np.minimum(f[..., 0], f[..., 2]) - f[..., 1], 0, None)
+    f[..., 0] -= over; f[..., 2] -= over
+    a[..., :3] = f[..., :3]
 
 
 def main(n=1):
@@ -46,6 +57,7 @@ def main(n=1):
     for f in fs:
         a = key_magenta(f)
         a[..., 3] = grey_erosion(a[..., 3], size=3)
+        if cfg.get("despill"): despill(a)
         lab, n = ndimage.label(a[..., 3] > 40)  # keep the sign, drop the leaves it lets fall
         big = 1 + int(np.argmax(ndimage.sum(np.ones(lab.shape), lab, range(1, n + 1))))
         a[~ndimage.binary_dilation(lab == big, iterations=4), 3] = 0
@@ -76,6 +88,7 @@ def main(n=1):
     m = ndimage.binary_dilation(m, iterations=3)  # past the outline: the still's own alpha draws the outer edge
 
     src = key_magenta(f"{D}/{cfg['still']}")
+    if cfg.get("despill"): despill(src)
     k = src.shape[1] / 1280
     mk = Image.fromarray((m * 255).astype(np.uint8)).resize((src.shape[1], src.shape[0]), Image.BILINEAR)
     mk = np.asarray(mk.filter(ImageFilter.GaussianBlur(1.5))).astype(float) / 255

@@ -1,5 +1,6 @@
 """Build the platform levels' monster and boss atlases from Agent Sprite Forge sets: level 1 (final/snake, bee,
-squirrel, buffalo .png + -phaser.json), level 2 (duckling, rooster, turkey, goose), level 3 (crab, seagull, turtle, octopus).
+squirrel, buffalo .png + -phaser.json), level 2 (duckling, rooster, turkey, goose), level 3 (crab, seagull, turtle, octopus),
+level 4 (monkey, pangolin, hornbill, orangutan: stills and clips from KZMart, mon/l4/plan.sh and film.sh).
 
 Every monster went through ASF's full flow, as Mochi did: master_still.py approve (mon/asf/<name>-m, from the Nano
 Banana 2.1 still mon/<name>-master.png), sprite_set.py plan, one Nexabot clip per action filmed from ASF's own job input
@@ -28,7 +29,7 @@ MON, FIN, ASF = ROOT / "mon", ROOT / "final", ROOT / "mon" / "asf"
 CELL, CH, FEET, COLS = 192, 192, 180, 8  # cell width, height, feet line; build() switches them to SIZE[name]
 # level 1's boss: game.html LEVELS[1].boss cell and feet. Wider than its old 320 px square: the lunge and the fallen
 # pose are longer than the standing buffalo
-SIZE = {"buffalo": (440, 320, 304), "goose": (440, 320, 304), "octopus": (440, 320, 304)}  # levels 2 and 3's bosses the same
+SIZE = {"buffalo": (440, 320, 304), "goose": (440, 320, 304), "octopus": (440, 320, 304), "orangutan": (440, 320, 304)}  # levels 2 to 4's bosses the same
 
 # game action: (ASF set/action, how to cut, ms each). Cuts: ("loop", shortest, longest cycle) or
 # ("shot", frames) for a move that returns to the master pose, ("fall", frames) for a defeat
@@ -80,19 +81,37 @@ SRC = {
                 "attack": ("octopus-w/attack", ("shot", 12), 60),
                 "hurt": ("octopus-w/hurt", ("shot", 8), 70),
                 "faint": ("octopus-w/defeat", ("fall", 14), 90)},
+    # level 4
+    "monkey": {"idle": ("monkey-w/idle", ("loop", 36, 100), 1000 / 24),
+               "hurt": ("monkey-w/hurt", ("shot", 7), 70),
+               "faint": ("monkey-w/defeat", ("fall", 12), 80)},
+    "pangolin": {"walk": ("pangolin-w/walk", ("loop", 12, 48), 1000 / 24),
+                 "hurt": ("pangolin-w/hurt", ("shot", 7), 70),
+                 "faint": ("pangolin-w/defeat", ("fall", 12), 80)},
+    "hornbill": {"fly": ("hornbill-w/walk", ("loop", 8, 40), 1000 / 24),
+                 "hurt": ("hornbill-w/hurt", ("shot", 7), 70),
+                 "faint": ("hornbill-w/defeat", ("fall", 12), 80)},
+    "orangutan": {"idle": ("orangutan-w/idle", ("loop", 48, 107), 1000 / 24),
+                  "walk": ("orangutan-w/walk", ("loop", 20, 40), 1000 / 24),
+                  "roar": ("orangutan-w/cast", ("shot", 15), 80),
+                  "attack": ("orangutan-w/attack", ("shot", 12), 60),
+                  "hurt": ("orangutan-w/defeat", ("shot", 8), 70),
+                  "faint": ("orangutan-w/defeat", ("fall", 14), 90)},
 }
-OWN_IDLE = {"buffalo": ("idle",), "goose": ("idle",), "octopus": ("idle",)}  # these in final/<name>-idle.png (atlas "<name>Idle" in game.html): no room in the main one
+OWN_IDLE = {"buffalo": ("idle",), "goose": ("idle",), "octopus": ("idle",), "orangutan": ("idle",)}  # these in final/<name>-idle.png (atlas "<name>Idle" in game.html): no room in the main one
 # the squirrel's hop poses (platformer.js sets them by name) from its jump: crouch, leap (highest), land
-HOP = {"squirrel": "squirrel-w/jump", "rooster": "rooster-w/jump"}
+HOP = {"squirrel": "squirrel-w/jump", "rooster": "rooster-w/jump", "monkey": "monkey-w/jump"}
 # level 2 has no old atlas to match: the master pose's width in cell px (heights ~120, 150, 140, 270)
-WANT = {"duckling": 75, "rooster": 116, "turkey": 123, "goose": 193, "crab": 110, "turtle": 130, "seagull": 110, "octopus": 210}
+WANT = {"duckling": 75, "rooster": 116, "turkey": 123, "goose": 193, "crab": 110, "turtle": 130, "seagull": 110, "octopus": 210,
+        "monkey": 128, "pangolin": 175, "hornbill": 125, "orangutan": 162}
 STEADY = {("buffalo", "walk")}  # the clip walks in place but sways back and forth: each frame shifted so its torso stays put
 # area grows for real here (wings spread), not a generator zoom: frames are not scaled back. (The defeats are zooms:
 # the goose's grew 2x, like the buffalo's, and drew it lying twice its size.)
-NOZOOM = {("goose", "roar")}
-# a shot cut by hand: (first, last) frame. rooster hurt: a second rooster runs in at 23-32; the squawk after is the hurt
-RANGE = {("rooster", "hurt"): (33, 50), ("crab", "hurt"): (27, 49)}  # crab hurt: frame 26 has an orange flame swoosh
-MID = {"bee": 0.6, "seagull": 0.6}  # flyers: the body's middle on this fraction of the cell, not the feet on FEET
+NOZOOM = {("goose", "roar"), ("orangutan", "roar"), ("hornbill", "fly"), ("hornbill", "hurt"), ("hornbill", "faint")}
+# a shot cut by hand: (first, last) frame, or the frames in order. rooster hurt: a second rooster runs in at 23-32; the squawk after is the hurt
+RANGE = {("rooster", "hurt"): (33, 50), ("crab", "hurt"): (27, 49), ("monkey", "hurt"): (21, 32), ("hornbill", "hurt"): (8, 30),
+         ("orangutan", "attack"): [7, 12, 16, 20, 24, 26, 30, 36, 44, 51, 58, 65], ("orangutan", "hurt"): [22, 27, 31, 35, 37, 33, 28, 23]}  # monkey: a fist and a burst before 21; crab: frame 26 has an orange flame swoosh; orangutan: 27-29 of its swing have a pink smear; KZMart refused its hurt clip, so the dizzy stagger of its faint, down and up again
+MID = {"bee": 0.6, "seagull": 0.6, "hornbill": 0.6}  # flyers: the body's middle on this fraction of the cell, not the feet on FEET
 BAD_GATES = ("edge", "turn", "extra")  # not "background": a few off-key backdrop pixels, the keyed body is fine
 
 
@@ -111,6 +130,8 @@ class Take:
         self.files = reg or sorted((t / "keyed" / "frames-clean").glob("clean_*.png"))
         qc = json.loads((t / "qc.json").read_text(encoding="utf-8"))
         self.bad = {f for g in BAD_GATES if qc["gates"].get(g, {}).get("status") == "fail" for f in qc["gates"][g].get("frames", [])}
+        if src == "orangutan-w/idle":  # flagged "edge" for green dust at the frame's edge, which __getitem__ drops: the body is clear of it
+            self.bad.clear()
         # Nexabot's watermark (a sparkle, bottom right of a 16:9 frame) counts as an extra object to ASF on a small body:
         # a frame flagged "extra" stays bad only if something else besides it is detached from the body
         ex = qc["gates"].get("extra", {})
@@ -122,7 +143,7 @@ class Take:
         # feet drift: the generator's camera moved, so each frame's feet go on the ground line, not frame 0's offset
         self.drift = qc["gates"].get("feet", {}).get("status") == "fail"
         self.n, self.cache, self.small, self.fxs = len(self.files), {}, {}, {}
-        self.white = s.startswith(("goose", "seagull", "octopus"))  # white or pink bodies: fx() would take the creature itself for a flash
+        self.white = s.startswith(("goose", "seagull", "octopus", "hornbill"))  # white or pink bodies: fx() would take the creature itself for a flash
         self.green = s.startswith("octopus")  # keyed on green: its shadow on the ground came out a darker green the key left
 
     def bad_other(self, qc, f):
@@ -291,9 +312,10 @@ def build(name):
     for action, (src, cut, ms) in acts.items():
         t = takes[action]
         if (name, action) in RANGE:
-            a0, a1 = RANGE[name, action]
-            ok = [i for i in range(a0, a1 + 1) if t.usable(i)]
-            idx = sorted({ok[round(k * (len(ok) - 1) / (cut[1] - 1))] for k in range(cut[1])})
+            idx = RANGE[name, action]
+            if isinstance(idx, tuple):
+                ok = [i for i in range(idx[0], idx[1] + 1) if t.usable(i)]
+                idx = sorted({ok[round(k * (len(ok) - 1) / (cut[1] - 1))] for k in range(cut[1])})
         else:
             idx = loop_cut(t, *cut[1:]) if cut[0] == "loop" else shot_cut(t, cut[1], cut[0] == "fall")
         print(f"  {name} {action}: {src} frames {idx[0]}..{idx[-1]} ({len(idx)})")
@@ -335,7 +357,28 @@ def write(fname, cells, anims, meta):
     print(f"wrote {fname}.png {out.size}, strike {anims.get('attack', {}).get('strike')}: " + ", ".join(f"{a} {len(v['frames'])}" for a, v in anims.items()))
 
 
+def ball():
+    """The curled pangolin (platformer.js krBall, krBallPeek): the end of its guard clip, and the frame before the tail
+    closes over its face. Both at one scale, 3 art px a world px; prints the ball's width as a share of the atlas cell"""
+    t = Take("pangolin-w/guard")
+    shut, peek = t[t.n - 6], t[BALL_PEEK]
+    f0 = bbox(t[0])
+    s = WANT["pangolin"] / (f0[2] - f0[0])  # take px to cell px
+    k = s * 0.7 * 3  # platformer.js draws the cell at 0.7
+    w = 0
+    for a, out in ((shut, "kr-ball"), (peek, "kr-ball-peek")):
+        x0, y0, x1, y1 = bbox(a)
+        im = Image.fromarray(a).crop((x0, y0, x1, y1))
+        w = w or im.width * s / CELL
+        im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS).save(FIN / f"{out}.png", optimize=True)
+        print(f"wrote {out}.png {round(im.width * k)}x{round(im.height * k)}")
+    print(f"ball: {w:.3f}")
+
+
+BALL_PEEK = 36  # 1.5 s: the ball is round, the tail not yet over the snout
+
+
 if __name__ == "__main__":
     import sys
-    for name in sys.argv[1:] or SRC:  # python build_monsters_asf.py buffalo: just that one
-        build(name)
+    for name in sys.argv[1:] or [*SRC, "ball"]:  # python build_monsters_asf.py buffalo: just that one; ball: the curled pangolin
+        ball() if name == "ball" else build(name)

@@ -80,7 +80,9 @@ def layers():
 
 
 def terrain():
-    """build_kampung.terrain with this level's names."""
+    """build_kampung.terrain with this level's names (the beach's: the others' grounds are build_terrain.py's)."""
+    if P != "kb":
+        return
     block = bk.trim(keyed("terrain-wide"))
     h, w = block.shape[:2]
     end = round(h * 0.95)
@@ -101,7 +103,8 @@ def props():
     top = rgba[:rgba.shape[0] // 2] if "props" in ART[P]["stacked"] else rgba
     gate, platform = [img for _, img in sorted(bk.pieces(top, 2), key=lambda q: q[0][0])]
     bk.save(bk.fit(gate, 320 * bk.RES, 256 * bk.RES), f"{P}-gate.png")
-    bk.save(like_kp(platform), f"{P}-platform.png")
+    if P == "kb":
+        bk.save(like_kp(platform), f"{P}-platform.png")
 
 
 def full_row(a):

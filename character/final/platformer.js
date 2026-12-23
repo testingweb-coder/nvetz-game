@@ -48,12 +48,12 @@ const PLAT_ENEMY = {
   turkey: { kind: "walk", atlas: ["turkey"], scale: 0.62, body: [130, 120], hp: 2, speed: 115 },
   rooster: { kind: "hop", atlas: ["rooster"], scale: 0.6, body: [100, 120], hp: 2, speed: 230, jump: 480, wake: 420 },
   crab: { kind: "walk", atlas: ["crab"], scale: 0.5, body: [120, 90], hp: 1, speed: 95 },
-  turtle: { kind: "walk", atlas: ["turtle"], scale: 0.62, body: [150, 100], hp: 3, speed: 55, shell: true },
+  turtle: { kind: "walk", atlas: ["turtle"], scale: 0.62, body: [150, 100], hp: 3, speed: 55, shell: "puShell" },
   seagull: { kind: "fly", atlas: ["seagull"], scale: 0.65, body: [110, 80], hp: 1, speed: 0 },
-  // level 4: until their own art is made, the old arena monkey and level 3's seagull and turtle stand in
-  monkey: { kind: "hop", atlas: ["monkey"], scale: 0.7, body: [90, 110], hp: 2, speed: 200, jump: 450, wake: 400 },
-  hornbill: { kind: "fly", atlas: ["hornbill", "seagull"], scale: 0.65, body: [110, 80], hp: 1, speed: 0 },
-  pangolin: { kind: "walk", atlas: ["pangolin", "turtle"], scale: 0.62, body: [150, 100], hp: 3, speed: 55, shell: true },
+  monkey: { kind: "hop", atlas: ["monkey"], scale: 0.62, body: [90, 110], hp: 2, speed: 200, jump: 450, wake: 400 },
+  hornbill: { kind: "fly", atlas: ["hornbill"], scale: 0.72, body: [110, 80], hp: 1, speed: 0 },
+  // curls up instead of hiding in a shell; ball: the curled picture's width as a share of its frame, and it turns as it rolls
+  pangolin: { kind: "walk", atlas: ["pangolin"], scale: 0.7, body: [120, 75], hp: 3, speed: 55, shell: "krBall", ball: 0.52 },
 };
 // terrain art (character/build_kampung.py): the grass surface's row in kp-ground / kp-ledge-*, their size, the ledge's
 // lip past the block edge, the tile's width; kp-platform's grass surface row and grass width. The surface rows sit ~10
@@ -63,8 +63,69 @@ const ART = 3;
 const KP = { TOP: 22, H: 128, LEDGE: 122, LIP: 12, TILE: 540, PLAT_TOP: 28, PLAT_W: 180, PLAT_X: 4 };
 // a level's terrain and scenery art (LEVELS[n].art): key prefix, grass surface row of its ground (KP.TOP for kp).
 // The sky, coin, mist, flags and sign are kp's in every level; ko-platform is drawn on kp-platform's frame.
-const PLAT_ART = { kp: { TOP: 22 }, ko: { TOP: 31, mirror: ["Mountains"] }, kb: { TOP: 41, mirror: ["Mountains"] },
-  kr: { TOP: 25, mirror: ["Mountains", "Fields"] } }; // ko-ground's grass sits 26 art px lower than kp-ground's, kb-ground's sand 57, kr-ground's moss 8
+const PLAT_ART = { kp: { TOP: 22 }, ko: { TOP: 38, behind: true, mirror: ["Mountains"] }, kb: { TOP: 41, mirror: ["Mountains"] },
+  kr: { TOP: 61, behind: true, mirror: ["Mountains", "Fields"] } }; // TOP: build_terrain.py prints ko's and kr's (straw and ferns stand above the feet)
+// behind: raised blocks stand behind the floor, whose straw or moss covers their foot (kp's and kb's are drawn over it)
+
+// the scenery moves: the sky drifts (px/s), leaves sway and water glints. Per layer picture: rows (share of its height)
+// the wind is full at and none below, its reach in art px; all: the whole picture bends, not only its greens (houses
+// and trunks stand still); water: glints and ripples from this row down, on every pixel there or (blue) only blue ones;
+// fall: a waterfall's box (x0, y0, x1, y1), light running down it
+const SKY_DRIFT = 5;
+const WIND = {
+  kpMountains: { top: 0.6, base: 1, amp: 2 }, kpFields: { top: 0.1, base: 0.8, amp: 9 }, kpFront: { top: 0.55, base: 0.95, amp: 16, all: true },
+  koMountains: { top: 0.4, base: 1, amp: 3, fall: [0.53, 0.38, 0.59, 0.82] }, koFields: { top: 0.35, base: 0.72, amp: 7 }, koFront: { top: 0.65, base: 0.9, amp: 14, all: true },
+  kbMountains: { top: 0.1, base: 0.55, amp: 4, water: 0.54 }, kbFields: { top: 0.4, base: 0.68, amp: 9 }, kbFront: { top: 0.55, base: 0.9, amp: 16, all: true },
+  krMountains: { top: 0.05, base: 1, amp: 4, fall: [0.735, 0.13, 0.765, 0.36] }, krFields: { top: 0.1, base: 0.65, amp: 8, water: 0.6, blue: true }, krFront: { top: 0.55, base: 0.95, amp: 16, all: true },
+};
+
+// small animals in the scenery (build_life.py), per art: move (how they go, see moveLife), n of them, w world px wide,
+// y, f the share of the camera's scroll they follow, depth between the layers. They are scenery: nothing touches them
+const LIFE = {
+  kp: { move: "flutter", n: 4, w: 24, y: 225, f: 0.55, d: -9.5 },
+  ko: { move: "flock", n: 3, w: 30, y: 118, f: 0.25, d: -10.5 },
+  kb: { move: "leap", n: 1, w: 100, y: 279, f: 0.18, d: -10.5, gap: 0.6 }, // y: the splash, on the sea behind the beach
+};
+
+// one small shader per layer picture, made the first time a level shows it. null where there is no WebGL: it stands still
+function windPipeline(game, key, w, h) {
+  const W = WIND[key], P = game.renderer.pipelines;
+  if (!W || !P) return null;
+  const name = "wind-" + key, f = v => Number(v).toFixed(4);
+  if (P.has(name)) return name;
+  const fragShader = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uMainSampler;
+uniform float uTime;
+varying vec2 outTexCoord;
+varying float outTintEffect;
+varying vec4 outTint;
+float green(vec4 c) { return smoothstep(0.02, 0.12, c.g - max(c.r, c.b)); }
+void main() {
+  vec2 uv = outTexCoord, size = vec2(${f(w)}, ${f(h)}), px = uv * size;
+  vec4 a = texture2D(uMainSampler, uv);
+  float reach = ${f(W.amp)} * (1.0 - smoothstep(${f(W.top)}, ${f(W.base)}, uv.y)) * smoothstep(0.0, 0.01, min(uv.x, 1.0 - uv.x));
+  float d = reach * (0.7 * sin(uTime * 1.3 + px.x * 0.008) + 0.3 * sin(uTime * 2.7 + px.x * 0.021 + px.y * 0.01));
+  vec4 b = texture2D(uMainSampler, uv + vec2(d / size.x, 0.0));
+  vec4 c = ${W.all ? "b" : "mix(a, b, max(green(a), green(b)))"}; // a leaf moving in or out of this spot
+${W.water ? `  float wet = smoothstep(${f(W.water)}, ${f(W.water + 0.03)}, uv.y)${W.blue ? " * smoothstep(0.08, 0.2, a.b - a.r)" : ""};
+  vec4 r = texture2D(uMainSampler, uv + vec2(sin(px.y * 0.09 + uTime * 1.7) * 5.0, sin(px.x * 0.015 + uTime) * 2.0) / size);
+  float glint = smoothstep(0.55, 0.9, r.r) * sin(uTime * 2.6 + px.x * 0.03 + px.y * 0.11);
+  c = mix(c, vec4(min(r.rgb * (1.0 + 0.22 * glint), r.aaa), r.a), wet);
+` : ""}${W.fall ? `  vec4 box = vec4(${W.fall.map(f).join(", ")});
+  float in_ = step(box.x, uv.x) * step(uv.x, box.z) * step(box.y, uv.y) * step(uv.y, box.w) * smoothstep(0.6, 0.85, a.r);
+  c.rgb = min(c.rgb * (1.0 - in_ * 0.13 * (0.5 + 0.5 * sin(px.y * 0.09 - uTime * 9.0 + sin(px.x * 0.25) * 3.0))), c.aaa);
+` : ""}  gl_FragColor = c * vec4(outTint.bgr * outTint.a, outTint.a);
+}`;
+  const pipe = new Phaser.Renderer.WebGL.Pipelines.SinglePipeline({ game, fragShader });
+  pipe.onPreRender = function () { this.set1f("uTime", (game.loop.time / 1000) % 3600); };
+  P.add(name, pipe);
+  return name;
+}
 
 const PlatformMixin = {
   drawPlatWorld() {
@@ -79,23 +140,66 @@ const PlatformMixin = {
     this.parallax = [["kpSky", 0.04, 0, -12, 1], [A + "Mountains", 0.18, 0.18, -11, 1], [A + "Fields", 0.42, 0.42, -10, 1], [A + "Front", 1.2, 1.2, 6, 0.5]].map(([key, f, fy, d, s]) => {
       const t = this.textures.get(key).getSourceImage(), sc = H * s / t.height;
       // mirror (PLAT_ART): a picture whose ends do not join: every other copy is drawn flipped, each end meets its mirror
-      return { key, f, fy, d, sc, y0: H - H * s, tw: t.width * sc, imgs: [], mirror: PLAT_ART[A].mirror?.includes(key.slice(A.length)) };
+      return { key, f, fy, d, sc, y0: H - H * s, tw: t.width * sc, imgs: [], pipe: windPipeline(this.game, key, t.width, t.height), mirror: PLAT_ART[A].mirror?.includes(key.slice(A.length)) };
     });
+    const C = LIFE[A], key = A + "Life";
+    this.life = [];
+    if (!C || !this.textures.exists(key)) return;
+    const leap = C.move === "leap";
+    if (!this.anims.exists(key)) this.anims.create({ key, frames: this.anims.generateFrameNumbers(key), frameRate: 24, repeat: leap ? 0 : -1 });
+    for (let i = 0; i < C.n; i++) {
+      const a = this.add.sprite(0, 0, key).setDepth(C.d).setOrigin(0.5, leap ? 1 : 0.5);
+      a.setScale(C.w * (1 - i * 0.12) / a.width);
+      if (!leap) a.play(key).anims.setProgress(i / C.n); // not all on the same beat
+      this.life.push(a);
+    }
   },
 
   // every frame, once the camera has its scroll (followupdate): the layers sit under it, their pictures scroll at f
   scrollParallax() {
     // the view's top left in the world: scroll is offset from it by the zoom (worldView is a frame behind here)
     const c = this.cameras.main, k = 1 - 1 / c.zoom;
+    const drift = this.time.now / 1000 * SKY_DRIFT;
     const x = c.scrollX + c.width * c.originX * k, y = c.scrollY + c.height * c.originY * k, w = c.width / c.zoom;
     for (const L of this.parallax) {
-      while (L.imgs.length < Math.ceil(w / L.tw) + 1) L.imgs.push(this.add.image(0, 0, L.key).setOrigin(0).setScale(L.sc).setDepth(L.d));
-      const m = ((x * L.f) % L.tw + L.tw) % L.tw, x0 = x - m; // the picture moves at f of the camera's scroll
+      while (L.imgs.length < Math.ceil(w / L.tw) + 1) {
+        const im = this.add.image(0, 0, L.key).setOrigin(0).setScale(L.sc).setDepth(L.d);
+        if (L.pipe) im.setPipeline(L.pipe);
+        L.imgs.push(im);
+      }
+      const at = x * L.f + (L.key === "kpSky" ? drift : 0);
+      const m = (at % L.tw + L.tw) % L.tw, x0 = x - m; // the picture moves at f of the camera's scroll
       // the first copy's number along the row: odd ones are flipped. From m, not floor(x*f/tw): at the start x is a
       // hair below 0, m rounds to 0 but floor gave -1, and the first copy showed flipped until Mochi moved
-      const n = Math.round((x * L.f - m) / L.tw);
+      const n = Math.round((at - m) / L.tw);
       L.imgs.forEach((im, i) => im.setPosition(x0 + i * L.tw, L.y0 + y * (1 - L.fy)).setFlipX(L.mirror && (n + i) % 2 !== 0).setVisible(!this.inRoom));
     }
+    this.moveLife(x, y, w);
+  },
+
+  // the scenery's animals, under a view whose left top is x, y and width w. They go round a strip wider than the view
+  moveLife(x, y, w) {
+    const C = LIFE[this.art], t = this.time.now / 1000, span = Math.max(1300, w + 200);
+    this.life.forEach((a, i) => {
+      let u, v = 0;
+      if (C.move === "flutter") { // each wanders about its own spot
+        const p = t * 0.45 + i * 2.1;
+        u = i * span / C.n + Math.sin(p) * 70 + Math.sin(p * 2.7) * 18;
+        v = Math.sin(p * 1.9) * 26 + Math.sin(t * 5 + i) * 4 - (i % 2) * 34;
+        a.setFlipX(Math.cos(p) * 70 + Math.cos(p * 2.7) * 48.6 < 0);
+      } else if (C.move === "flock") { // the first leads, the others behind it to either side
+        u = t * 42 - i * 36; v = Math.sin(t * 1.4 + i) * 5 + (i % 2 ? 18 : i * -7);
+      } else { // a jump every few seconds, where the sea shows between the beach's boats and huts (gap: a share of its picture)
+        const F = this.parallax[2], gaps = F.imgs.map(im => im.x + F.tw * C.gap - x).filter(g => g > 40 && g < w - 40);
+        if (!a.anims.isPlaying && t > (a.next || 0) && gaps.length) {
+          a.next = t + 2.5 + Math.random() * 2; a.u = x * C.f + 100 + Phaser.Utils.Array.GetRandom(gaps);
+          a.setFlipX(Math.random() < 0.5).play(this.art + "Life");
+        }
+        u = a.u || 0;
+      }
+      a.setPosition(x - 100 + (((u - x * C.f) % span) + span) % span, C.y + v + y * (1 - C.f));
+      a.setVisible(!this.inRoom && (C.move !== "leap" || a.anims.isPlaying));
+    });
   },
 
   // a block's grass top at top, x0..x1: rounded ends with whole ground tiles between, all stretched sideways to fit
@@ -115,22 +219,23 @@ const PlatformMixin = {
 
   drawBlock(x0, x1, top) {
     const A = this.art, tex = k => this.textures.get(A + k).getSourceImage().width / ART;
-    const ledge = tex("LedgeL"), TILE = tex("Ground"); // KP.LEDGE and KP.TILE, as exported
-    const w = x1 - x0 + 2 * KP.LIP, ends = 2 * ledge;
+    const ledge = tex("LedgeL"), TILE = tex("Ground"), d = PLAT_ART[A].behind && top < GROUND ? -0.5 : 0; // KP.LEDGE and KP.TILE, as exported
+    const w = x1 - x0 + 2 * KP.LIP, ends = ledge + tex("LedgeR");
     let n = Math.max(0, Math.round((w - ends) / TILE));
     if (n > 0 && w / (ends + n * TILE) < 0.75) n--; // squashing more than this crowds the rocks
-    const sx = w / (ends + n * TILE), y = top - PLAT_ART[A].TOP;
-    // the picture is 128 px deep: a hill taller than that (top 164) would end in mid-air over the flat fill, so it is
-    // drawn deeper, down to the floor's grass
-    const sy = Math.max(1, (GROUND - 4 - y) / (this.textures.get(A + "Ground").getSourceImage().height / ART));
+    const sx = w / (ends + n * TILE), TOP = PLAT_ART[A].TOP;
+    // kp's picture is 106 px deep under the feet: a hill taller than that (top 164) would end in mid-air over the flat
+    // fill, so it is drawn deeper, down to the floor's grass. A `behind` floor reaches the view's bottom the same way
+    const deep = this.textures.get(A + "Ground").getSourceImage().height / ART - TOP;
+    const sy = Math.max(1, ((top < GROUND ? GROUND - 4 : PLAT_ART[A].behind ? H : 0) - top) / deep), y = top - TOP * sy;
     let x = x0 - KP.LIP;
     // under the floor only: the picture stops 10 px short of the view's bottom; kept 30 px in from each end, where the
     // picture's bottom corners round off over a pit. Not behind a raised block, whose picture always reaches the
     // floor's grass: its rounded bottom corners showed the flat fill at the sides
-    if (top >= GROUND) this.add.graphics().setDepth(-1).fillStyle(this.floorFill(A), 1).fillRect(x0 + 30, top + 80, x1 - x0 - 60, H - top);
-    this.add.image(x, y, A + "LedgeL").setOrigin(0).setScale(sx / ART, sy / ART); x += ledge * sx;
-    for (let i = 0; i < n; i++, x += TILE * sx) this.add.image(x, y, A + "Ground").setOrigin(0).setScale(sx / ART, sy / ART);
-    this.add.image(x, y, A + "LedgeR").setOrigin(0).setScale(sx / ART, sy / ART);
+    if (top >= GROUND && !PLAT_ART[A].behind) this.add.graphics().setDepth(-1).fillStyle(this.floorFill(A), 1).fillRect(x0 + 30, top + 80, x1 - x0 - 60, H - top);
+    this.add.image(x, y, A + "LedgeL").setOrigin(0).setScale(sx / ART, sy / ART).setDepth(d); x += ledge * sx;
+    for (let i = 0; i < n; i++, x += TILE * sx) this.add.image(x, y, A + "Ground").setOrigin(0).setScale(sx / ART, sy / ART).setDepth(d);
+    this.add.image(x, y, A + "LedgeR").setOrigin(0).setScale(sx / ART, sy / ART).setDepth(d);
   },
 
   createPlat() {
@@ -288,17 +393,17 @@ const PlatformMixin = {
     m.mode = "shell"; m.shellAt = now; m.kickSafe = now + PLAT.SHELL_SAFE; m.hurtUntil = 0; m.hopAt = 0;
     m.body.setVelocityX(0);
     if (!m.shellImg) {
-      m.shellImg = this.add.image(m.x, m.body.bottom, "puShell").setOrigin(0.5, 0.97).setDepth(2);
-      m.shellImg.setScale(m.displayWidth * 0.5 / m.shellImg.width); // the shell on the walking turtle's back is half its frame
+      m.shellImg = this.add.image(m.x, m.body.bottom, m.C.shell).setOrigin(0.5, m.C.ball ? 0.5 : 0.97).setDepth(2);
+      m.shellImg.setScale(m.displayWidth * (m.C.ball || 0.5) / m.shellImg.width); // the shell on the walking turtle's back is half its frame
     }
-    m.shellImg.setTexture("puShell").setFlipX(m.flipX);
+    m.shellImg.setTexture(m.C.shell).setFlipX(m.flipX).setAngle(0);
     m.setVisible(false);
   },
 
   kickShell(m, dir) {
     const now = this.time.now;
     m.mode = "roll"; m.dir = dir; m.chain = 0; m.kickSafe = now + PLAT.SHELL_SAFE;
-    m.shellImg.setTexture("puShell");
+    m.shellImg.setTexture(m.C.shell);
     Sfx.kick(); this.dust(m.x, m.body.bottom, 4);
     this.addScore(PLAT.SCORE.kill, m.x, m.y - 50);
   },
@@ -312,17 +417,18 @@ const PlatformMixin = {
 
   updateShell(m, now, hb) {
     const b = m.body, img = m.shellImg, h = this.hero;
-    img.setPosition(b.center.x, b.bottom).setAngle(0);
+    img.setPosition(b.center.x, m.C.ball ? b.bottom - img.displayHeight / 2 : b.bottom);
     if (m.y > H + 100) { img.destroy(); m.shellImg = null; m.mode = "dead"; b.enable = false; return; } // slid into a pit
     if (m.mode === "shell") {
       b.setVelocityX(b.velocity.x * 0.8);
       const t = now - m.shellAt;
-      if (t > PLAT.SHELL_WAKE - 1200) { img.setTexture("puShellPeek"); img.x += Math.sin(now / 25) * 2; } // peeks out, shaking
+      if (t > PLAT.SHELL_WAKE - 1200) { img.setTexture(m.C.shell + "Peek"); img.x += Math.sin(now / 25) * 2; } // peeks out, shaking
       if (t > PLAT.SHELL_WAKE) return this.shellDown(m);
     } else {
       if (b.blocked.left || b.blocked.right) { m.dir = b.blocked.left ? 1 : -1; Sfx.clack(); this.dust(b.center.x, b.bottom, 3); }
       b.setVelocityX(m.dir * PLAT.SHELL_V);
-      img.setFlipX(m.dir < 0).setAngle(Math.sin(now / 35) * 5);
+      if (m.C.ball) img.rotation += m.dir * PLAT.SHELL_V * this.game.loop.delta / 1000 / (img.displayHeight / 2);
+      else img.setFlipX(m.dir < 0).setAngle(Math.sin(now / 35) * 5);
       // everything in its way is knocked out: the points double each time, past STOMP_MAX an extra life
       for (const o of this.enemies) if (o !== m && o.mode !== "dead" && this.overlaps(b, o.body)) {
         m.chain++;
@@ -369,7 +475,7 @@ const PlatformMixin = {
     for (const m of this.enemies) if (m.mode !== "dead" && this.overlaps(box, m.body)) {
       if (!m.C.shell) this.hitEnemy(m, dir);
       else if (m.shellImg) this.kickShell(m, dir); // a shell: sent the claw's way
-      else { this.impact(m, m.x - dir * 15, m.y - 25, 0xffe066, 0.004); Sfx.hit(); this.shellUp(m); }
+      else { this.impact(m, m.x - dir * 15, m.y - 25, 0.004); Sfx.hit(); this.shellUp(m); }
     }
     for (const b of this.blockGroup.getChildren().slice()) if (b.D.crate && this.overlaps(box, b.body)) this.breakCrate(b);
     for (const f of this.fruits) if (f.img && this.overlaps(box, { x: f.img.x - 22, y: f.img.y - 22, width: 44, height: 44 })) { this.addScore(PLAT.SCORE.crate, f.img.x, f.img.y - 30); this.smashFruit(f); }
@@ -451,7 +557,7 @@ const PlatformMixin = {
   landHero(onGround, now) {
     const h = this.hero;
     if (onGround) { this.lastGround = now; this.stompChain = 0; }
-    if (onGround && !this.wasGround && this.airVy > 250) { this.landUntil = now + 90; Sfx.land(); this.dust(h.x, h.y, 5); }
+    if (onGround && !this.wasGround && this.airVy > 250) { this.landUntil = now + LAND_MS; Sfx.land(); this.dust(h.x, h.y, 5); }
     if (!onGround) this.airVy = h.body.velocity.y;
     this.wasGround = onGround;
   },
@@ -460,7 +566,7 @@ const PlatformMixin = {
   hitEnemy(m, dir, stomped) {
     if (m.shellImg) { m.shellImg.destroy(); m.shellImg = null; m.setVisible(true); }
     m.hp--;
-    this.impact(m, m.x - dir * 15, m.y - 25, 0xffe066, 0.004);
+    this.impact(m, m.x - dir * 15, m.y - 25, 0.004);
     Sfx.hit();
     if (m.hp > 0) { m.hurtUntil = this.time.now + 350; m.hopAt = 0; m.play(`${m.atlas}_hurt`); m.body.setVelocity(dir * 180, m.C.kind === "fly" ? 0 : -120); return; }
     if (!stomped) this.addScore(PLAT.SCORE.kill, m.x, m.y - 50);
@@ -564,8 +670,8 @@ const PlatformMixin = {
       h.anims.timeScale = 1;
       // 80 ms grace: a platform moving down lifts the feet for a frame
       if (this.dropAt || crouch) { h.anims.stop(); h.setTexture("hero", "jump_0"); } // crouching, or about to hop off
-      else if (!onGround && now - this.lastGround > 80) { h.anims.stop(); const vy = body.velocity.y; h.setTexture("hero", vy < -200 ? "jump_1" : vy < 150 ? "jump_2" : "jump_3"); }
-      else if (now < this.landUntil || this.skidding) { h.anims.stop(); h.setTexture("hero", "jump_0"); } // landing, or braced in a skid
+      else if (!onGround && now - this.lastGround > 80) this.jumpPose(true, now);
+      else if (this.skidding || (now < this.landUntil && av < 15)) this.jumpPose(false, now); // a landing at a run runs on
       // the stride keeps pace with the ground speed, so the feet don't slide while speeding up or slowing down
       else if (av > 170) { this.playIf("run"); h.anims.timeScale = Phaser.Math.Clamp(av / RUN, 0.75, 1.2); }
       else if (av > 15) { this.playIf("walk"); h.anims.timeScale = Phaser.Math.Clamp(av / WALK, 0.55, 1.3); }
@@ -704,10 +810,7 @@ const PlatformMixin = {
     this.tweens.add({ targets: this.gate, scaleY: this.gate.scaleY * 1.08, duration: 160, yoyo: true });
     for (let i = 0; i < 3; i++) this.time.delayedCall(i * 200, () => this.sparkle(this.gate.x + Phaser.Math.Between(-50, 50), this.gate.y - Phaser.Math.Between(60, 180), 0xffe066, 12));
     Sfx.checkpoint();
-    // THE GATE IS OPEN!, drawn in each art's own look (goal-gate-kp.png ...), else the shared one
-    // (a roofed gate with its sign: taller than the shared plate, so narrower)
-    const own = this.textures.exists("goalGate" + this.art);
-    this.popPlate([this.add.image(0, 0, own ? "goalGate" + this.art : "goalGate")], own ? 230 : 340, 1800);
+    this.popPlate([this.add.image(0, 0, "goalGate" + this.art)], 230, 1800); // THE GATE IS OPEN!, drawn in each art's own look (goal-gate-kp.png ...)
   },
 
   winPlat() {
@@ -729,12 +832,9 @@ const PlatformMixin = {
       flowers: this.flowerCount, flowersTotal: this.flowers.length, time, best, next, score: this.score, bonus, stars }));
   },
 
-  // little round puffs at Mochi's feet (take-off, landing)
+  // the drawn puff on the ground at x, y: n 1 (a running step) to 6 (a big landing)
   dust(x, y, n) {
-    for (let i = 0; i < n; i++) {
-      const p = this.add.circle(x + Phaser.Math.Between(-18, 18), y - 4, Phaser.Math.Between(5, 9), 0xfff6e6, 0.9).setDepth(2);
-      this.tweens.add({ targets: p, x: p.x + Phaser.Math.Between(-30, 30), y: p.y - Phaser.Math.Between(6, 18), scale: 0.2, alpha: 0, duration: 380, onComplete: () => p.destroy() });
-    }
+    this.fx("fxDust", x, y + 5, 34 + n * 13).setOrigin(0.5, 1).setDepth(2).setFlipX(Math.random() < 0.5);
   },
 
   sparkle(x, y, color, n) {
@@ -1220,7 +1320,7 @@ const PlatformMixin = {
     const h = this.hero;
     this.invulnUntil = this.time.now + HERO_INVULN;
     h.body.setVelocity(dir * 260, -220); this.busy = "hurt"; h.play("hurt");
-    this.impact(h, (h.x + x) / 2, h.y - 70, 0xff5a4a, 0.012);
+    this.impact(h, (h.x + x) / 2, h.y - 70, 0.012);
     Sfx.yelp(); Sfx.powerDown();
     this.tweens.add({ targets: h, alpha: 0.35, duration: 90, yoyo: true, repeat: 7, onComplete: () => h.setAlpha(1) });
     this.setPower(null);

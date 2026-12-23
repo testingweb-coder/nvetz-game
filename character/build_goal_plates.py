@@ -30,9 +30,6 @@ def run():
     a[..., 0] -= over; a[..., 2] -= over
     plate = bk.Image.fromarray(bk.trim(a.astype(bk.np.uint8)), "RGBA")
     bk.save(bk.fit(plate, 420 * R, 140 * R), "goal-special.png")
-    # THE GATE IS OPEN! (openGate): plain key, like the boss plates (its red hibiscus would lose colour to the mist fix)
-    plate = bk.Image.fromarray(bk.trim(key_magenta_trim(GEN / "gate.png")), "RGBA")
-    bk.save(bk.fit(plate, 420 * R, 160 * R), "goal-gate.png")
     # CHECKPOINT! (updateCheckpoints), shown in every level so nothing on it belongs to one: a frame at 2 s of the
     # KZMart Omni clip (gen-checkpoint.sh), before its sparkle dust drifts in; cropped off the stray star at bottom right
     im = bk.Image.open(GEN / "checkpoint.png").convert("RGB").crop((100, 55, 1170, 585))
@@ -53,8 +50,9 @@ def run():
 # goal-gen name, final file, fit box (px at R 1)
 CLIPS = [("ketupat", "item-ketupat.png", 380, 170), ("fire", "item-fire.png", 400, 170), ("wau", "item-wau.png", 400, 170),
          ("oneup", "item-oneup.png", 300, 130), ("gate1", "goal-gate-kp.png", 320, 280), ("gate2", "goal-gate-ko.png", 320, 280),
-         ("gate3", "goal-gate-kb.png", 320, 280), ("gate4", "goal-gate-kr.png", 320, 280)]
-AT = {"ketupat": 5, "fire": 6, "wau": 3, "oneup": 2.5, "gate1": 5.5, "gate2": 5.5, "gate3": 1.5, "gate4": 5.5}  # seconds into each clip: a clean frame (no shine sweep, no dust)
+         ("gate3", "goal-gate-kb.png", 320, 280), ("gate4", "goal-gate-kr.png", 320, 280),
+         ("boss4", "goal-4.png", 470, 290)]  # boss4.mp4: mon/l4/plate-goal.mp4
+AT = {"ketupat": 5, "fire": 6, "wau": 3, "oneup": 2.5, "gate1": 5.5, "gate2": 5.5, "gate3": 1.5, "gate4": 5.5, "boss4": 11.0}  # seconds into each clip: a clean frame (no shine sweep, no dust)
 
 
 def clip_plate(name, out, w, h):

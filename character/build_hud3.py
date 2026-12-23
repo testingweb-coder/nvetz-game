@@ -40,8 +40,9 @@ PIECES = {
     "boss": ("big-boss", 2.4, 2.2, (130, 130, 1160, 620), 0.532, (939.6, 355.4), (589.6, 151.2), (705, 323)),
     "boss-goose": ("big-boss-goose", 2.4, 2.2, (130, 130, 1160, 620), 0.532, (934.1, 360.9), (589.6, 151.2), (705, 323)),
     "boss-octopus": ("big-boss-octopus", 2.4, 2.2, (130, 130, 1160, 620), 0.532, (931.8, 357.2), (589.6, 151.2), (705, 323)),
+    "boss-orangutan": ("big-boss-orangutan", 2.4, 2.2, (130, 130, 1160, 620), 0.532, (931.8, 357.2), (589.6, 151.2), (705, 323)),  # filmed from the octopus still: the same places
 }
-HALF = {"boss", "boss-goose", "boss-octopus"}  # light loop made at half size (game.html: 352x162 cells), as before
+HALF = {"boss", "boss-goose", "boss-octopus", "boss-orangutan"}  # light loop made at half size (game.html: 352x162 cells), as before
 WIDEN, CLOCK = 286, ("big-timer", 1.5, (401, 380), 89)  # the clock: frame at 1.5 s, its centre and outer radius
 
 
@@ -122,8 +123,8 @@ FACES = {
     "boss": ("buffalo", (315, 160), 0.44, 0.45, (300, 126, 94, 48)),
     "boss-goose": ("goose", (290, 70), 0.62, 0.65, (285, 54, 58, 36)),
     "boss-octopus": ("octopus", (200, 138), 0.42, 0.5, (195, 125, 70, 55)),
+    "boss-orangutan": ("orangutan", (241, 125), 0.47, 0.35, (244, 104, 58, 50)),
 }
-FACES["boss-gorilla"] = ("gorilla", (232, 108), 0.5, 0.2, (230, 78, 52, 56))
 FACE_BOX = (440, 0, 780, 323)  # (the buffalo's horn reaches 773, past the plate's 705) where hud-<plate>-face.png sits on its plate (game.html: BOSS_FACE)
 RING, RING_R, BOSS_S = (589.6, 151.2), 82, 31.5 * 0.8 / 88.8  # game.html BOSS_PLATE, BOSS_S
 
@@ -156,7 +157,7 @@ def face(name):
     p = np.asarray(Image.open(f"final/hud-{name}-sharp.png").crop((x0, y0, x1, y1))).copy()
     yy, xx = np.mgrid[0:p.shape[0], 0:p.shape[1]]
     out_of = (yy < cy) | (np.hypot(xx - cx, yy - cy) < RING_R - 1) | (np.abs(xx - cx) > RING_R + 12)
-    if name == "boss-gorilla":  # it fills the ring: the badge's top edge goes over its chest
+    if name == "boss-orangutan":  # it fills the ring: the badge's top edge goes over its chest
         out_of &= (yy < 201 + 0.66 * np.abs(xx - cx + 3.6)) | (np.abs(xx - cx + 3.6) > 38)
     p[out_of, 3] = 0
     out.alpha_composite(Image.fromarray(p)); out.alpha_composite(top)
@@ -167,26 +168,8 @@ def face(name):
     print(f"{name} face: {out.size}")
 
 
-def gorilla():
-    """level 4's plate until its own boss is made: the buffalo's, with Mochi's plate's paw in the badge for the skull"""
-    for part, k in (("sharp", 1), ("anim", None)):
-        im = Image.open(f"final/hud-boss-{part}.png").convert("RGBA")
-        if k:
-            paw = Image.open("final/hud-panel-sharp.png").convert("RGBA").crop((124, 219, 178, 282))  # the badge's field
-            yy, xx = np.mgrid[0:63, 0:54]
-            a = np.asarray(paw.resize((58, 68), Image.LANCZOS)).copy()
-            yy, xx = np.mgrid[0:68, 0:58]
-            shield = np.minimum.reduce([yy + 0.45 * (29 - np.abs(xx - 28.5)) - 9, 61 - yy - 0.75 * np.abs(xx - 28.5), 28 - np.abs(xx - 28.5)])
-            a[..., 3] = (a[..., 3] * np.clip(shield, 0, 1)).astype(np.uint8)
-            im.alpha_composite(Image.fromarray(a), (556, 209))
-        im.save(f"final/hud-boss-gorilla-{part}.png", optimize=True)
-    face("boss-gorilla")
-
-
 if __name__ == "__main__":
     for name in sys.argv[1:] or PIECES:
-        if name == "gorilla":
-            gorilla(); continue
         if name.endswith("-face"):
             face(name[:-5]); continue
         build(name)

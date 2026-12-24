@@ -1023,7 +1023,7 @@ const PlatformMixin = {
       { line: [f(744), f(936), 290, 5] },
       { line: [f(1066), f(1114), 226, 2] }, { line: [f(1166), f(1214), 196, 2] }, { line: [f(1266), f(1314), 166, 2] },
       { line: [f(1420), f(1660), 290, 6] }, { line: [f(1468), f(1612), 250, 4] }, { line: [f(1516), f(1564), 210, 2] }];
-    this.secretBlocks = [0, 1, 2, 3, 4].map(i => ({ x: f(720 + i * 48), top: 138, ...(i === 2 ? { item: "coins" } : { crate: true, ...(i % 2 ? { item: "coin" } : {}) }) }));
+    this.secretBlocks = [0, 1, 2, 3, 4].map(i => ({ x: f(720 + i * 48), top: 156, ...(i === 2 ? { item: "coins" } : { crate: true, ...(i % 2 ? { item: "coin" } : {}) }) }));
   },
 
   // the room is as long as its pictures, or the window if wider; called on entering and on a resize while inside

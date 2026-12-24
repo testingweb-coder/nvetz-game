@@ -3,7 +3,7 @@
 // crabs scuttle, turtles give shells, seagulls fly over the water.
 // Written by build_layouts.js; blocks and secret by place_blocks.js.
 const LEVEL3 = {
-  width: 7000, time: 180, start: 170, gate: 6850, sign: 420, arena: 5700, bossX: 6450,
+  width: 7000, time: 180, start: 270, gate: 6850, sign: 420, arena: 5700, bossX: 6450,
   ground: [
     [0, 1000], [1420, 2200], [2800, 3600], [4300, 4900], [5250, 5500], [5660, 7000],
   ],
@@ -28,11 +28,11 @@ const LEVEL3 = {
   // the secret: entrance prop at x, comes out at exit (platformer.js createSecret)
   secret: { x: 1990, exit: 3060, prop: "puRock", room: "puRoom3", ladder: 0.885 },
   blocks: [
-    { x: 500, top: 138, crate: true, item: "coin" }, { x: 548, top: 138, item: "ketupat" }, { x: 596, top: 138, crate: true }, { x: 644, top: 138, item: "coins" }, { x: 692, top: 138 }, { x: 740, top: 138, crate: true },
-    { x: 1570, top: 138, item: "ketupat" },
-    { x: 2960, top: 138, crate: true }, { x: 3008, top: 138, item: "fire" }, { x: 3056, top: 138, crate: true },
-    { x: 3420, top: 138, item: "coins" },
-    { x: 1450, top: 138, hidden: true, item: "1up" }, { x: 4720, top: 138, hidden: true, item: "coin" }, { x: 4330, top: 138, hidden: true, item: "coin" }],
+    { x: 500, top: 156, crate: true, item: "coin" }, { x: 548, top: 156, item: "ketupat" }, { x: 596, top: 156, crate: true }, { x: 644, top: 156, item: "coins" }, { x: 692, top: 156 }, { x: 740, top: 156, crate: true },
+    { x: 1570, top: 156, item: "ketupat" },
+    { x: 2960, top: 156, crate: true }, { x: 3008, top: 156, item: "fire" }, { x: 3056, top: 156, crate: true },
+    { x: 3420, top: 156, item: "coins" },
+    { x: 1450, top: 156, hidden: true, item: "1up" }, { x: 4720, top: 156, hidden: true, item: "coin" }, { x: 4330, top: 156, hidden: true, item: "coin" }],
   flowers: [
     [1300, 135], [2615, 186], [4015, 166], [4570, 220], [5045, 136],
   ],

@@ -5,7 +5,7 @@
 // Usage: node place_blocks.js   (from character/), after build_layouts.js.
 const fs = require("fs"), LAYOUTS = require("./build_layouts.js"); // its rows: [x, pattern] by hand
 global.GROUND = 324;
-const S = 48, TOP = 138, SPACING = 300, EDGE = 110;
+const S = 48, TOP = 156, SPACING = 300, EDGE = 110;
 // row patterns: c = crate, C = crate with a coin, o = coin block, O = coins block, P = this row's power
 const PATTERNS = ["CPcO", "oco", "cPc", "O", "ccCcc", "oPo", "cOc", "CoC"];
 // the secret's look per level: entrance prop, bonus room, the room picture's ladder (share of its width), and where

@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1798012587">
-<link rel="apple-touch-icon" href="icon-180.png?v=1798012587">
+<link rel="manifest" href="manifest.webmanifest?v=1798103441">
+<link rel="apple-touch-icon" href="icon-180.png?v=1798103441">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -33,13 +33,13 @@
 <div id="loading">Loading…</div>
 <!-- after the loading note, so the note shows while Phaser downloads -->
 <script src="lib/phaser.min.js"></script>
-<script src="sfx.js?v=1798012587"></script>
+<script src="sfx.js?v=1798103441"></script>
 <!-- platform levels: level data, then the platformer methods (copied onto the Game scene below) -->
-<script src="level1.js?v=1798012587"></script>
-<script src="level2.js?v=1798012587"></script>
-<script src="level3.js?v=1798012587"></script>
-<script src="level4.js?v=1798012587"></script>
-<script src="platformer.js?v=1798012587"></script>
+<script src="level1.js?v=1798103441"></script>
+<script src="level2.js?v=1798103441"></script>
+<script src="level3.js?v=1798103441"></script>
+<script src="level4.js?v=1798103441"></script>
+<script src="platformer.js?v=1798103441"></script>
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
 {
@@ -74,7 +74,7 @@
             "straycat": ["straycat.webp", "straycat-phaser.json"],
             "acorn": ["acorn.webp", "acorn-phaser.json"], "bee": ["bee.webp", "bee-phaser.json"],
             "buffalo": ["buffalo.webp", "buffalo-phaser.json"], "buffaloIdle": ["buffalo-idle.webp", "buffalo-idle-phaser.json"], "snake": ["snake.webp", "snake-phaser.json"]},
-  "spritesheet": {"pad": ["pad.webp", 192], "fxDust": ["fx-dust.webp", 300, 89], "fxHit": ["fx-hit.webp", 300, 245], "kpLife": ["kp-life.webp", 72, 77], "koLife": ["ko-life.webp", 104, 96], "kbLife": ["kb-life.webp", 200, 97], "kpCoinSpin": ["kp-coin-spin.webp", 192], "portalSheet": ["portal-sheet.webp", 372, 300], "level1Card": ["level1-card-anim.webp", 760, 272], "level2Card": ["level2-card-anim.webp", 600, 392], "level3Card": ["level3-card-anim.webp", 600, 389], "level4Card": ["level4-card-anim.webp", 600, 396],
+  "spritesheet": {"pad": ["pad.webp", 192], "padStick": ["pad-stick.webp", 288], "fxDust": ["fx-dust.webp", 300, 89], "fxHit": ["fx-hit.webp", 300, 245], "kpLife": ["kp-life.webp", 72, 77], "koLife": ["ko-life.webp", 104, 96], "kbLife": ["kb-life.webp", 200, 97], "kpCoinSpin": ["kp-coin-spin.webp", 192], "portalSheet": ["portal-sheet.webp", 372, 300], "level1Card": ["level1-card-anim.webp", 760, 272], "level2Card": ["level2-card-anim.webp", 600, 392], "level3Card": ["level3-card-anim.webp", 600, 389], "level4Card": ["level4-card-anim.webp", 600, 396],
                   "goal1Anim": ["goal-1-anim.webp", 528, 256], "goal2Anim": ["goal-2-anim.webp", 538, 330], "goal3Anim": ["goal-3-anim.webp", 510, 270], "goal4Anim": ["goal-4-anim.webp", 480, 281], "goalCheckpointAnim": ["goal-checkpoint-anim.webp", 576, 341], "goalGatekbAnim": ["goal-gate-kb-anim.webp", 548, 294], "goalGatekoAnim": ["goal-gate-ko-anim.webp", 576, 462], "goalGatekpAnim": ["goal-gate-kp-anim.webp", 532, 446], "goalGatekrAnim": ["goal-gate-kr-anim.webp", 480, 348], "goalMistAnim": ["goal-mist-anim.webp", 524, 270], "goalSpecialAnim": ["goal-special-anim.webp", 570, 266], "itemFireAnim": ["item-fire-anim.webp", 576, 339], "itemKetupatAnim": ["item-ketupat-anim.webp", 576, 231], "itemOneUpAnim": ["item-oneup-anim.webp", 514, 225], "itemWauAnim": ["item-wau-anim.webp", 516, 188], "hudPanel": ["hud-panel-anim.webp", 668, 304], "hudTimer": ["hud-timer-anim.webp", 487, 194], "hudPill": ["hud-pill-anim.webp", 394, 180], "hudGear": ["hud-gear-anim.webp", 194, 188], "hudBoss": ["hud-boss-anim.webp", 352, 162], "hudBossGoose": ["hud-boss-goose-anim.webp", 352, 162], "hudBossOctopus": ["hud-boss-octopus-anim.webp", 352, 162], "hudBossOrangutan": ["hud-boss-orangutan-anim.webp", 352, 162], "hudPortrait": ["hud-portrait-anim.webp", 256, 306], "titleBird": ["title-bird.webp", 318, 265], "titleCapybara": ["title-capybara.webp", 295, 367], "titleMochi": ["title-mochi.webp", 378, 434], "titleMochi2": ["title-mochi-2.webp", 378, 434], "titleBulldog": ["title-bulldog.webp", 339, 338],
                   "clearSign": ["clear-sign-anim.webp", 580, 167], "clearBar": ["clear-bar-anim.webp", 579, 58], "clearBest": ["clear-best-anim.webp", 142, 48], "clearNext": ["clear-next-anim.webp", 260, 66], "clearAgain": ["clear-again-anim.webp", 245, 66],
                   "overSign": ["over-sign-anim.webp", 580, 170], "overPlank": ["over-plank-anim.webp", 568, 56], "overGo": ["over-go-anim.webp", 264, 67], "overRestart": ["over-restart-anim.webp", 264, 67]}
@@ -405,7 +405,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     this.dropUnused();
-    const v = "1798012587"; // build stamp (build_web.py): cached until the next build
+    const v = "1798103441"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading"), want = this.wants(), missing = ([key]) => want(key) && !this.textures.exists(key);
     this.load.on("start", () => { note.textContent = "Loading…"; note.style.display = ""; });
     this.load.on("progress", f => { note.textContent = `Loading… ${Math.round(f * 100)}%`; });
@@ -638,94 +638,95 @@ class Game extends Phaser.Scene {
     else if (near(this.selectConfirm, 230 * s, 45 * s) || near(body(m), 160 * s, 170 * s)) this.tapKey("ENTER");
   }
 
-  // phones: round buttons over the road, fixed to the screen, shown only in play.
-  // hold: pressed while the finger stays on it (walk, run, jump: held for height); otherwise one tap per touch (claw)
+  // phones: laid out like Mobile Legends. Left: a joystick that comes to wherever the thumb lands. Right: jump and
+  // the big claw. See-through, in from the edges, fixed to the screen, shown only in play
+  // hold: pressed while the finger stays on it (jump: held for height); otherwise one tap per touch (claw)
   buildPad() {
-    // platform levels: a joystick (push far to run) and a held jump, so a short tap gives a short hop
-    this.pad = this.plat ? [
-      { key: "STICK", dx: 84, dy: 84, r: 54, stick: true, kx: 0, ky: 0 },
-      { key: "SPACE", dx: -158, dy: 58, r: 36, icon: "jump", label: "JUMP", hold: true },
-      { key: "X", dx: -64, dy: 74, r: 44, icon: "claw", label: "CLAW" },
-    ] : [
-      { key: "LEFT", dx: 62, dy: 58, r: 36, icon: "left", hold: true },
-      { key: "RIGHT", dx: 150, dy: 58, r: 36, icon: "right", hold: true },
-      { key: "SHIFT", dx: -250, dy: 48, r: 28, icon: "run", label: "RUN", hold: true },
-      { key: "SPACE", dx: -158, dy: 58, r: 36, icon: "jump", label: "JUMP", hold: true }, // held: a higher jump
-      { key: "X", dx: -64, dy: 74, r: 44, icon: "claw", label: "CLAW" },
+    this.pad = [
+      { key: "STICK", dx: 146, dy: 92, r: 60, stick: true, kx: 0, ky: 0 }, // in from the corner like Mobile Legends: clear of the notch, under a resting thumb
+      { key: "X", dx: -116, dy: 90, r: 48, icon: "claw" },
+      { key: "SPACE", dx: -230, dy: 70, r: 40, icon: "jump", hold: true }, // a short tap gives a short hop
     ];
     this.padTouch = new Map(); // pointer id -> the button under that finger
     this.stickHeld = new Set(); // keys the joystick is holding down
-    this.padG = this.add.graphics(); // shadows and the glow behind a held button
-    const font = { font: "bold 9px Tahoma", color: "#ffe066", stroke: "#06121a", strokeThickness: 3 };
-    this.pad.forEach(b => {
-      if (b.stick) return; // drawn in drawPad
-      b.img = this.add.image(0, 0, "pad", PAD_FRAME[b.icon]);
-      if (b.label) b.text = this.add.text(0, 0, b.label, font).setOrigin(0.5);
-    });
-    this.padBox = this.add.container(0, 0, [this.padG, ...this.pad.filter(b => b.img).map(b => b.img), ...this.pad.filter(b => b.text).map(b => b.text)]).setScrollFactor(0).setDepth(25);
+    this.padG = this.add.graphics(); // the glow round a held button
+    for (const b of this.pad) b.img = b.stick ? this.add.image(0, 0, "padStick", 0) : this.add.image(0, 0, "pad", PAD_FRAME[b.icon]);
+    this.pad[0].knob = this.add.image(0, 0, "padStick", 1);
+    this.padBox = this.add.container(0, 0, [this.padG, ...this.pad.map(b => b.img), this.pad[0].knob]).setScrollFactor(0).setDepth(25);
     this.padBox.setVisible(this.started);
     this.layoutPad();
   }
 
   layoutPad() { // anchored to the bottom corners: the view's width follows the window
     const VW = this.viewW();
-    for (const b of this.pad) { b.x = b.dx < 0 ? VW + b.dx : b.dx; b.y = H - b.dy; b.text?.setPosition(b.x, b.y + b.r + 5); } // label under the rim
+    for (const b of this.pad) { b.x = b.dx < 0 ? VW + b.dx : b.dx; b.y = H - b.dy; }
     this.drawPad();
   }
 
-  // the generated gold-rimmed gem buttons (pad.png); a held button glows teal, shrinks a little and sinks
+  // the generated gold-rimmed gem buttons (pad.png); see-through at rest; a held one is
+  // clearer, glows teal, shrinks a little and sinks
   drawPad() {
     const g = this.padG.clear(), held = new Set(this.padTouch.values());
     for (const b of this.pad) {
-      if (b.stick) { // dark teal well with a gold rim, the knob follows the thumb
-        g.fillStyle(0x000000, 0.3).fillCircle(b.x, b.y + 4, b.r);
-        g.fillStyle(0x0b2a30, 0.6).fillCircle(b.x, b.y, b.r).lineStyle(3, 0xf2c14e, 0.9).strokeCircle(b.x, b.y, b.r);
-        g.lineStyle(1, 0x3fd1c4, 0.5).strokeCircle(b.x, b.y, b.r - 6);
-        const kx = b.x + b.kx, ky = b.y + b.ky;
-        if (held.has(b)) g.fillStyle(0x3fffe8, 0.35).fillCircle(kx, ky, 30);
-        g.fillStyle(0x000000, 0.35).fillCircle(kx, ky + 3, 22);
-        g.fillStyle(0x1d8f86, 1).fillCircle(kx, ky, 22).lineStyle(3, 0xf2c14e, 1).strokeCircle(kx, ky, 22);
-        g.fillStyle(0x7ff5e6, 0.8).fillCircle(kx - 6, ky - 7, 7);
-        continue;
-      }
       const on = held.has(b), y = b.y + (on ? 2 : 0);
-      g.fillStyle(0x000000, 0.35).fillCircle(b.x, b.y + 4, b.r); // drop shadow
-      if (on) g.fillStyle(0x3fffe8, 0.45).fillCircle(b.x, y, b.r + 6);
-      b.img.setPosition(b.x, y).setDisplaySize(b.r * 2 * (on ? 0.93 : 1), b.r * 2 * (on ? 0.93 : 1)).setAlpha(on ? 1 : 0.9);
+      if (b.stick) { this.drawStick(g, b, on); continue; }
+      if (on) g.lineStyle(5, 0x3fffe8, 0.5).strokeCircle(b.x, y, b.r);
+      b.img.setPosition(b.x, y).setDisplaySize(b.r * 2 * (on ? 0.93 : 1), b.r * 2 * (on ? 0.93 : 1)).setAlpha(on ? 0.9 : 0.55);
     }
+  }
+
+  // pad-stick.png: the base, and the knob that follows the thumb. Fainter at rest
+  drawStick(g, b, on) {
+    if (on) g.lineStyle(5, 0x3fffe8, 0.5).strokeCircle(b.x, b.y, b.r);
+    b.img.setPosition(b.x, b.y).setDisplaySize(b.r * 2, b.r * 2).setAlpha(on ? 0.8 : 0.5);
+    b.knob.setPosition(b.x + b.kx, b.y + b.ky).setScale(b.img.scaleX * 0.64).setAlpha(on ? 0.9 : 0.6);
   }
 
   padPress(p) {
     if (!this.pad || !this.started || this.won || this.paused) return;
     const z = this.scale.gameSize.height / H, x = p.x / z, y = p.y / z;
-    const prev = this.padTouch.get(p.id) || null;
+    const prev = this.padTouch.get(p.id) || null, stick = this.pad[0];
     if (prev?.stick) return this.stickMove(prev, x, y); // the stick keeps its thumb wherever it slides
-    const b = this.pad.find(b => Math.hypot(x - b.x, y - b.y) < b.r * 1.25) || null; // a little slack around each button
-    if (b?.stick) { if (prev?.hold) this.keyUp(prev.key); this.padTouch.set(p.id, b); return this.stickMove(b, x, y); }
+    if (!prev && x < this.viewW() * 0.42 && y > 120) { // the left side, under the HUD: the stick comes to the thumb
+      if ([...this.padTouch.values()].includes(stick)) return; // a second finger there does nothing
+      stick.x = Math.max(stick.r + 6, x); stick.y = Math.min(H - stick.r - 6, y);
+      this.padTouch.set(p.id, stick);
+      return this.stickMove(stick, x, y);
+    }
+    const b = this.pad.find(b => !b.stick && Math.hypot(x - b.x, y - b.y) < b.r * 1.25) || null; // a little slack around each button
     if (b === prev) return;
-    if (prev?.hold) this.keyUp(prev.key);
-    if (b) { this.padTouch.set(p.id, b); if (b.hold) this.keyDown(b.key); else this.tapKey(b.key); }
-    else this.padTouch.delete(p.id);
+    if (prev) this.padLift(prev);
+    if (b) {
+      this.padTouch.set(p.id, b);
+      if (b.hold) this.keyDown(b.key); else this.tapKey(b.key);
+    } else this.padTouch.delete(p.id);
     this.drawPad();
+  }
+
+  // a held button let go: its key comes up unless another finger is still on it
+  padLift(b) {
+    if (b.hold && [...this.padTouch.values()].filter(o => o === b).length < 2) this.keyUp(b.key);
   }
 
   padRelease(p) {
     if (!this.pad) return;
     const prev = this.padTouch.get(p.id);
-    if (prev?.hold) this.keyUp(prev.key);
+    if (prev) this.padLift(prev);
     this.padTouch.delete(p.id);
-    if (prev?.stick) this.stickMove(prev, prev.x, prev.y); // back to centre: lets go of every key
+    if (prev?.stick) { this.stickMove(prev, prev.x, prev.y); this.layoutPad(); } // back to centre: lets go of every key; then home
     this.drawPad();
   }
 
-  // joystick: the knob follows the thumb inside the well; sideways past 30% walks, past 85% runs
+  // joystick: the knob follows the thumb inside the well; sideways past 30% walks, past 85% runs, pulled
+  // straight down it is the down key: off a platform, into a secret or a portal
   stickMove(b, x, y) {
     const max = b.r * 0.6, dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy), k = d > max ? max / d : 1;
     b.kx = dx * k; b.ky = dy * k;
     const nx = b.kx / max, want = new Set();
     if (nx > 0.3) want.add("RIGHT"); else if (nx < -0.3) want.add("LEFT");
     if (Math.abs(nx) > 0.85) want.add("SHIFT");
-    for (const key of ["LEFT", "RIGHT", "SHIFT"]) {
+    if (b.ky / max > 0.8) want.add("DOWN"); // past 0.8 down leaves at most 0.6 sideways: never while running
+    for (const key of ["LEFT", "RIGHT", "SHIFT", "DOWN"]) {
       if (want.has(key) && !this.stickHeld.has(key)) { this.stickHeld.add(key); this.keyDown(key); }
       else if (!want.has(key) && this.stickHeld.has(key)) { this.stickHeld.delete(key); this.keyUp(key); }
     }
@@ -1209,7 +1210,7 @@ class Game extends Phaser.Scene {
 
   // controls panel: one row per key, drawn as a keycap followed by its action
   buildControls(c, cx) {
-    const rows = this.touch ? [["Stick / ◀ ▶", "Walk, push far to run"], ["RUN", "Hold to run"], ["JUMP", "Jump"], ["CLAW", "Attack  (25 mana)"]]
+    const rows = this.touch ? [["Joystick", "Walk, push far to run"], ["↑", "Jump, hold to go higher"], ["Joystick ↓", "Drop down, enter secrets"], ["Claw", "Attack  (25 mana)"]]
       : [["A D / ← →", "Walk"], ["Shift", "Run"], ["Space", "Jump"], ["J / X", "Claw  (25 mana)"], ["Esc", "Pause"], ["M", "Sound on / off"]];
     const pw = 360, ph = 40 + rows.length * 28, px = cx - pw / 2, py = 196;
     const g = this.add.graphics().fillStyle(0x0b2a30, 0.92).fillRoundedRect(px, py, pw, ph, 14).lineStyle(3, 0xf2c14e, 1).strokeRoundedRect(px, py, pw, ph, 14)

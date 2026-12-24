@@ -11,7 +11,7 @@
 // The basics (phase E): short pits, hill steps, two floating platforms, a turtle whose shell clears the snakes behind it.
 // Written by build_layouts.js; blocks and secret by place_blocks.js.
 const LEVEL1 = {
-  width: 7000, time: 180, start: 170, gate: 6850, sign: 420, arena: 5700, bossX: 6450,
+  width: 7000, time: 180, start: 270, gate: 6850, sign: 420, arena: 5700, bossX: 6450,
   ground: [
     [0, 1100], [1230, 2100], [2250, 3300], [3460, 4400], [4700, 5500], [5660, 7000],
   ],
@@ -33,12 +33,12 @@ const LEVEL1 = {
   // the secret: entrance prop at x, comes out at exit (platformer.js createSecret)
   secret: { x: 1730, exit: 2600, prop: "puWell", room: "puRoom1", ladder: 0.865 },
   blocks: [
-    { x: 470, top: 138, crate: true }, { x: 518, top: 138, item: "fire" }, { x: 566, top: 138, crate: true },
-    { x: 1880, top: 138, crate: true }, { x: 1928, top: 138, item: "coins" },
-    { x: 2380, top: 138, crate: true, item: "coin" }, { x: 2428, top: 138, item: "ketupat" }, { x: 2476, top: 138, crate: true }, { x: 2524, top: 138, item: "coins" },
-    { x: 4232, top: 138, item: "ketupat" },
-    { x: 5160, top: 138, crate: true, item: "coin" }, { x: 5208, top: 138 }, { x: 5256, top: 138, crate: true, item: "coin" },
-    { x: 3510, top: 138, hidden: true, item: "1up" }, { x: 4950, top: 138, hidden: true, item: "coin" }, { x: 4760, top: 138, hidden: true, item: "coin" }],
+    { x: 470, top: 156, crate: true }, { x: 518, top: 156, item: "fire" }, { x: 566, top: 156, crate: true },
+    { x: 1880, top: 156, crate: true }, { x: 1928, top: 156, item: "coins" },
+    { x: 2380, top: 156, crate: true, item: "coin" }, { x: 2428, top: 156, item: "ketupat" }, { x: 2476, top: 156, crate: true }, { x: 2524, top: 156, item: "coins" },
+    { x: 4232, top: 156, item: "ketupat" },
+    { x: 5160, top: 156, crate: true, item: "coin" }, { x: 5208, top: 156 }, { x: 5256, top: 156, crate: true, item: "coin" },
+    { x: 3510, top: 156, hidden: true, item: "1up" }, { x: 4950, top: 156, hidden: true, item: "coin" }, { x: 4760, top: 156, hidden: true, item: "coin" }],
   flowers: [
     [1510, 180], [2175, 120], [3270, 116], [4075, 130], [5350, 190],
   ],

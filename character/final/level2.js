@@ -3,7 +3,7 @@
 // near, its shadow showing first; roosters charge, ducklings and turkeys walk, turtles give shells. Pits 160-180.
 // Written by build_layouts.js; blocks and secret by place_blocks.js.
 const LEVEL2 = {
-  width: 7000, time: 180, start: 170, gate: 6850, sign: 420, arena: 5700, bossX: 6450,
+  width: 7000, time: 180, start: 270, gate: 6850, sign: 420, arena: 5700, bossX: 6450,
   ground: [
     [0, 1000], [1160, 2200], [2380, 3400], [3580, 4500], [4680, 5500], [5660, 7000],
   ],
@@ -24,12 +24,12 @@ const LEVEL2 = {
   // the secret: entrance prop at x, comes out at exit (platformer.js createSecret)
   secret: { x: 1330, exit: 2120, prop: "puJar", room: "puRoom2", ladder: 0.91 },
   blocks: [
-    { x: 500, top: 138, crate: true }, { x: 548, top: 138, item: "wau" }, { x: 596, top: 138, crate: true },
-    { x: 1550, top: 138 }, { x: 1598, top: 138, item: "wau" }, { x: 1646, top: 138 },
-    { x: 1900, top: 138, crate: true }, { x: 1948, top: 138, item: "coins" }, { x: 1996, top: 138, crate: true },
-    { x: 4190, top: 138, item: "coins" },
-    { x: 5020, top: 138, crate: true, item: "coin" }, { x: 5068, top: 138, item: "fire" }, { x: 5116, top: 138, crate: true }, { x: 5164, top: 138, item: "coins" },
-    { x: 2430, top: 138, hidden: true, item: "1up" }, { x: 3620, top: 138, hidden: true, item: "coin" }, { x: 4320, top: 138, hidden: true, item: "coin" }],
+    { x: 500, top: 156, crate: true }, { x: 548, top: 156, item: "wau" }, { x: 596, top: 156, crate: true },
+    { x: 1550, top: 156 }, { x: 1598, top: 156, item: "wau" }, { x: 1646, top: 156 },
+    { x: 1900, top: 156, crate: true }, { x: 1948, top: 156, item: "coins" }, { x: 1996, top: 156, crate: true },
+    { x: 4190, top: 156, item: "coins" },
+    { x: 5020, top: 156, crate: true, item: "coin" }, { x: 5068, top: 156, item: "fire" }, { x: 5116, top: 156, crate: true }, { x: 5164, top: 156, item: "coins" },
+    { x: 2430, top: 156, hidden: true, item: "1up" }, { x: 3620, top: 156, hidden: true, item: "coin" }, { x: 4320, top: 156, hidden: true, item: "coin" }],
   flowers: [
     [855, 220], [2830, 126], [3490, 150], [4030, 170], [5050, 236],
   ],

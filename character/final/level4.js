@@ -4,7 +4,7 @@
 // curls into a shell), monkey (hops at Mochi), hornbill (flies over the paths and the gaps).
 // Written by build_layouts.js; blocks and secret by place_blocks.js.
 const LEVEL4 = {
-  width: 7000, time: 180, start: 170, gate: 6850, sign: 420, arena: 5700, bossX: 6450,
+  width: 7000, time: 180, start: 270, gate: 6850, sign: 420, arena: 5700, bossX: 6450,
   ground: [
     [0, 1100], [1320, 2300], [2530, 3500], [3720, 4600], [4840, 5500], [5660, 7000],
   ],
@@ -28,10 +28,10 @@ const LEVEL4 = {
   // the secret: entrance prop at x, comes out at exit (platformer.js createSecret)
   secret: { x: 1980, exit: 3300, prop: "puStump", room: "puRoom4", ladder: 0.85 },
   blocks: [
-    { x: 450, top: 138, crate: true, item: "coin" }, { x: 498, top: 138, item: "wau" }, { x: 546, top: 138, crate: true }, { x: 594, top: 138, item: "coins" },
-    { x: 1480, top: 138 }, { x: 1528, top: 138, item: "wau" }, { x: 1576, top: 138 },
-    { x: 2690, top: 138, crate: true, item: "coin" }, { x: 2738, top: 138 }, { x: 2786, top: 138, crate: true, item: "coin" }, { x: 2834, top: 138, item: "coins" },
-    { x: 2560, top: 138, hidden: true, item: "1up" }, { x: 4320, top: 138, hidden: true, item: "coin" }, { x: 4870, top: 138, hidden: true, item: "coin" }],
+    { x: 450, top: 156, crate: true, item: "coin" }, { x: 498, top: 156, item: "wau" }, { x: 546, top: 156, crate: true }, { x: 594, top: 156, item: "coins" },
+    { x: 1480, top: 156 }, { x: 1528, top: 156, item: "wau" }, { x: 1576, top: 156 },
+    { x: 2690, top: 156, crate: true, item: "coin" }, { x: 2738, top: 156 }, { x: 2786, top: 156, crate: true, item: "coin" }, { x: 2834, top: 156, item: "coins" },
+    { x: 2560, top: 156, hidden: true, item: "1up" }, { x: 4320, top: 156, hidden: true, item: "coin" }, { x: 4870, top: 156, hidden: true, item: "coin" }],
   flowers: [
     [935, 76], [3360, 86], [4110, 120], [4745, 65], [5390, 66],
   ],

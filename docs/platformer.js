@@ -3,10 +3,10 @@
 // game.html copies these methods onto its Game scene (Object.assign) and branches to them in buildScene/update.
 const PLAT = {
   // the jump's height is how long it is held: light gravity while rising with the button down, heavy the moment it is
-  // let go (the rest of the rise is short, so a tap is a hop), in between once falling. Full hold: apex ~141 px (one
-  // floating platform up, never two), as long in the air as the old single-gravity jump, so no gap got wider
-  JUMP_V: 610, G_HOLD: 1320, G_CUT: 4000, G_FALL: 2200, // px/s, px/s²: full jump ~141 px, quickest tap ~46 px
-  RUN_JUMP: 1.06, RUN_JUMP_AT: 190, // a take-off faster than this (px/s) jumps this much harder: ~159 px
+  // let go (the rest of the rise is short, so a tap is a hop), in between once falling. Full hold: apex ~172 px:
+  // up onto a hit-block from the ground (162 px) without a run. On a touch screen every jump is a full one (moveHero)
+  JUMP_V: 674, G_HOLD: 1320, G_CUT: 4000, G_FALL: 2200, // px/s, px/s²: full jump ~172 px, quickest tap ~56 px
+  RUN_JUMP: 1.03, RUN_JUMP_AT: 190, // a take-off faster than this (px/s) jumps this much harder: ~182 px
   ACC: 1500, DEC: 2100, AIR: 0.65, // px/s² speeding up, braking; share of both in the air
   AIR_DRAG: 150,   // px/s² lost in the air with no direction held: a jump keeps its momentum
   SKID: 150,       // px/s: reversing faster than this on the ground skids (dust, a scrape, a braced pose)
@@ -27,7 +27,7 @@ const PLAT = {
   SCORE: { coin: 10, mist: 500, kill: 100, stomp: 100, STOMP_MAX: 1600, boss: 2000, time: 10, power: 1000, crate: 50 },
   BLOCK: 48,        // hit-block size
   BLOCK_COINS: 6,   // a "coins" block: coins it gives, one a bump
-  FIRE_V: 430, FIRE_HOP: 300, FIRE_MAX: 2, FIRE_LIFE: 1500, // the fire paw's shot: speed, bounce, most at once, ms
+  FIRE_V: 430, FIRE_MAX: 2, FIRE_LIFE: 1500, // the fire paw's shot: speed, most at once, ms
   GLIDE_FALL: 105,  // the wau kite: fall speed with jump held
   // a shell enemy (PLAT_ENEMY shell) stomped or clawed hides in its shell; walked into, stomped or clawed it's kicked
   // and slides at SHELL_V, off walls, knocking out every enemy in its way; a still shell wakes after SHELL_WAKE ms
@@ -546,8 +546,9 @@ const PlatformMixin = {
     }
     // gravity by phase: rising with the button held, light; let go while rising, heavy for the rest of the rise (a tap
     // is a hop, and the arc stays smooth: no speed is cut); falling, in between. A rise that is no jump (a knock-back
-    // hop) falls by the falling rule. A stomp's bounce is a jump too (stomp)
-    if (this.jumping && body.velocity.y < 0 && !jumpHeld) { this.jumping = false; this.jumpCut = true; }
+    // hop) falls by the falling rule. A stomp's bounce is a jump too (stomp). A thumb taps rather than holds: on a touch
+    // screen a tap is the full jump
+    if (this.jumping && body.velocity.y < 0 && !jumpHeld && !this.touch) { this.jumping = false; this.jumpCut = true; }
     if (body.velocity.y >= 0 || this.busy === "hurt") { this.jumping = false; this.jumpCut = false; }
     body.setGravityY((this.jumping ? PLAT.G_HOLD : this.jumpCut ? PLAT.G_CUT : PLAT.G_FALL) - GRAVITY);
     if (body.velocity.y > PLAT.MAX_FALL) body.setVelocityY(PLAT.MAX_FALL);
@@ -927,11 +928,10 @@ const PlatformMixin = {
     // a head bump; several blocks touched at once: updateBlocks takes the one nearest Mochi's middle
     this.physics.add.collider(this.hero, this.blockGroup, (h, b) => { if (h.body.touching.up || h.body.blocked.up) this.bumped.push(b); },
       (h, b) => !b.hidden || (h.body.velocity.y < 0 && h.body.prev.y >= b.body.bottom - 6));
-    this.fireGroup = this.physics.add.group();
+    this.fireGroup = this.physics.add.group({ allowGravity: false }); // flies straight, past one-way platforms
     this.physics.add.collider(this.fireGroup, this.solids);
-    this.physics.add.collider(this.fireGroup, this.oneWays, null, (f, p) => f.body.velocity.y >= 0 && f.body.prev.y + f.body.height <= p.body.y + 8);
     this.physics.add.collider(this.fireGroup, this.blockGroup, (f, b) => {
-      if (!f.body.touching.left && !f.body.touching.right) return; // landed on top: it bounces on
+      if (!f.body.touching.left && !f.body.touching.right) return; // only skims its top or bottom: it flies on
       if (b.D.crate) this.breakCrate(b);
       f.dead = true;
     }, (f, b) => !b.hidden);
@@ -953,7 +953,7 @@ const PlatformMixin = {
   updateHazards(now, dt) {
     const h = this.hero, b = h.body, k = this.keys;
     for (const l of this.leaves) if (!this.down && b.velocity.y > 0 && Math.abs(h.x - l.x) < 62 && b.prev.y + b.height <= l.top + 10 && b.bottom >= l.top) {
-      const held = k.SPACE.isDown || k.UP.isDown || k.W.isDown;
+      const held = this.touch || k.SPACE.isDown || k.UP.isDown || k.W.isDown; // a touch screen: always the high fling
       b.y = l.top - b.height; b.setVelocityY(held ? -PLAT.LEAF_V : -PLAT.LEAF_TAP_V);
       this.jumping = held; this.jumpCut = false; this.lastGround = 0; this.stompChain = 0; this.jumpBuffer = 0;
       Sfx.boing(); this.dust(h.x, l.top, 4);
@@ -1023,7 +1023,7 @@ const PlatformMixin = {
       { line: [f(744), f(936), 290, 5] },
       { line: [f(1066), f(1114), 226, 2] }, { line: [f(1166), f(1214), 196, 2] }, { line: [f(1266), f(1314), 166, 2] },
       { line: [f(1420), f(1660), 290, 6] }, { line: [f(1468), f(1612), 250, 4] }, { line: [f(1516), f(1564), 210, 2] }];
-    this.secretBlocks = [0, 1, 2, 3, 4].map(i => ({ x: f(720 + i * 48), top: 156, ...(i === 2 ? { item: "coins" } : { crate: true, ...(i % 2 ? { item: "coin" } : {}) }) }));
+    this.secretBlocks = [0, 1, 2, 3, 4].map(i => ({ x: f(720 + i * 48), top: 162, ...(i === 2 ? { item: "coins" } : { crate: true, ...(i % 2 ? { item: "coin" } : {}) }) }));
   },
 
   // the room is as long as its pictures, or the window if wider; called on entering and on a resize while inside
@@ -1326,12 +1326,13 @@ const PlatformMixin = {
     this.setPower(null);
   },
 
-  // the fire paw's shot: from the claw, bouncing along the ground; walls and enemies put it out
+  // the fire paw's shot: from the claw, straight ahead, low enough for the smallest enemy (38 px); walls and
+  // enemies put it out
   shootFire() {
     if (this.fireGroup.countActive() >= PLAT.FIRE_MAX) return;
     const h = this.hero, dir = h.flipX ? -1 : 1;
-    const f = this.fireGroup.create(h.x + dir * 40, h.y - 50, "puFireball").setOrigin(0.775, 0.51).setScale(1 / ART).setDepth(3);
-    f.body.setCircle(20, 73, 18).setVelocity(dir * PLAT.FIRE_V, 120);
+    const f = this.fireGroup.create(h.x + dir * 40, h.y - 38, "puFireball").setOrigin(0.775, 0.51).setScale(1 / ART).setDepth(3).setRotation(dir < 0 ? Math.PI : 0);
+    f.body.setCircle(20, 73, 18).setVelocity(dir * PLAT.FIRE_V, 0);
     f.dir = dir; f.until = this.time.now + PLAT.FIRE_LIFE; f.dead = false;
     Sfx.fire();
   },
@@ -1345,10 +1346,8 @@ const PlatformMixin = {
     }
     for (const f of this.fireGroup.getChildren().slice()) {
       const b = f.body;
-      if (f.dead || b.blocked.left || b.blocked.right || now > f.until || f.y > H + 40) { this.fizzle(f); continue; }
-      if (b.blocked.down || b.touching.down) b.setVelocityY(-PLAT.FIRE_HOP);
-      b.setVelocityX(f.dir * PLAT.FIRE_V);
-      f.rotation = Math.atan2(b.velocity.y, b.velocity.x);
+      if (f.dead || b.blocked.left || b.blocked.right || now > f.until) { this.fizzle(f); continue; }
+      b.setVelocity(f.dir * PLAT.FIRE_V, 0);
       const box = { x: f.x - 12, y: f.y - 12, width: 24, height: 24 };
       const m = this.enemies.find(m => m.mode !== "dead" && this.overlaps(box, m.body));
       if (m) { if (m.C.shell) m.hp = 1; this.hitEnemy(m, f.dir); this.fizzle(f); continue; }

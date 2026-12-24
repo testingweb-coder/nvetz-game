@@ -643,9 +643,9 @@ class Game extends Phaser.Scene {
   // hold: pressed while the finger stays on it (jump: held for height); otherwise one tap per touch (claw)
   buildPad() {
     this.pad = [
-      { key: "STICK", dx: 146, dy: 92, r: 60, stick: true, kx: 0, ky: 0 }, // in from the corner like Mobile Legends: clear of the notch, under a resting thumb
+      { key: "STICK", dx: 152, dy: 96, r: 70, stick: true, kx: 0, ky: 0 }, // in from the corner like Mobile Legends: clear of the notch, under a resting thumb
       { key: "X", dx: -116, dy: 90, r: 48, icon: "claw" },
-      { key: "SPACE", dx: -230, dy: 70, r: 40, icon: "jump", hold: true }, // a short tap gives a short hop
+      { key: "SPACE", dx: -230, dy: 70, r: 40, icon: "jump", hold: true }, // held: the kite glides
     ];
     this.padTouch = new Map(); // pointer id -> the button under that finger
     this.stickHeld = new Set(); // keys the joystick is holding down
@@ -1210,7 +1210,7 @@ class Game extends Phaser.Scene {
 
   // controls panel: one row per key, drawn as a keycap followed by its action
   buildControls(c, cx) {
-    const rows = this.touch ? [["Joystick", "Walk, push far to run"], ["↑", "Jump, hold to go higher"], ["Joystick ↓", "Drop down, enter secrets"], ["Claw", "Attack  (25 mana)"]]
+    const rows = this.touch ? [["Joystick", "Walk, push far to run"], ["↑", "Jump"], ["Joystick ↓", "Drop down, enter secrets"], ["Claw", "Attack  (25 mana)"]]
       : [["A D / ← →", "Walk"], ["Shift", "Run"], ["Space", "Jump"], ["J / X", "Claw  (25 mana)"], ["Esc", "Pause"], ["M", "Sound on / off"]];
     const pw = 360, ph = 40 + rows.length * 28, px = cx - pw / 2, py = 196;
     const g = this.add.graphics().fillStyle(0x0b2a30, 0.92).fillRoundedRect(px, py, pw, ph, 14).lineStyle(3, 0xf2c14e, 1).strokeRoundedRect(px, py, pw, ph, 14)

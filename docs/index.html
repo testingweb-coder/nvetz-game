@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1798103441">
-<link rel="apple-touch-icon" href="icon-180.png?v=1798103441">
+<link rel="manifest" href="manifest.webmanifest?v=1798104424">
+<link rel="apple-touch-icon" href="icon-180.png?v=1798104424">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -33,13 +33,13 @@
 <div id="loading">Loading…</div>
 <!-- after the loading note, so the note shows while Phaser downloads -->
 <script src="lib/phaser.min.js"></script>
-<script src="sfx.js?v=1798103441"></script>
+<script src="sfx.js?v=1798104424"></script>
 <!-- platform levels: level data, then the platformer methods (copied onto the Game scene below) -->
-<script src="level1.js?v=1798103441"></script>
-<script src="level2.js?v=1798103441"></script>
-<script src="level3.js?v=1798103441"></script>
-<script src="level4.js?v=1798103441"></script>
-<script src="platformer.js?v=1798103441"></script>
+<script src="level1.js?v=1798104424"></script>
+<script src="level2.js?v=1798104424"></script>
+<script src="level3.js?v=1798104424"></script>
+<script src="level4.js?v=1798104424"></script>
+<script src="platformer.js?v=1798104424"></script>
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
 {
@@ -405,7 +405,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     this.dropUnused();
-    const v = "1798103441"; // build stamp (build_web.py): cached until the next build
+    const v = "1798104424"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading"), want = this.wants(), missing = ([key]) => want(key) && !this.textures.exists(key);
     this.load.on("start", () => { note.textContent = "Loading…"; note.style.display = ""; });
     this.load.on("progress", f => { note.textContent = `Loading… ${Math.round(f * 100)}%`; });
@@ -643,9 +643,9 @@ class Game extends Phaser.Scene {
   // hold: pressed while the finger stays on it (jump: held for height); otherwise one tap per touch (claw)
   buildPad() {
     this.pad = [
-      { key: "STICK", dx: 146, dy: 92, r: 60, stick: true, kx: 0, ky: 0 }, // in from the corner like Mobile Legends: clear of the notch, under a resting thumb
+      { key: "STICK", dx: 152, dy: 96, r: 70, stick: true, kx: 0, ky: 0 }, // in from the corner like Mobile Legends: clear of the notch, under a resting thumb
       { key: "X", dx: -116, dy: 90, r: 48, icon: "claw" },
-      { key: "SPACE", dx: -230, dy: 70, r: 40, icon: "jump", hold: true }, // a short tap gives a short hop
+      { key: "SPACE", dx: -230, dy: 70, r: 40, icon: "jump", hold: true }, // held: the kite glides
     ];
     this.padTouch = new Map(); // pointer id -> the button under that finger
     this.stickHeld = new Set(); // keys the joystick is holding down
@@ -1210,7 +1210,7 @@ class Game extends Phaser.Scene {
 
   // controls panel: one row per key, drawn as a keycap followed by its action
   buildControls(c, cx) {
-    const rows = this.touch ? [["Joystick", "Walk, push far to run"], ["↑", "Jump, hold to go higher"], ["Joystick ↓", "Drop down, enter secrets"], ["Claw", "Attack  (25 mana)"]]
+    const rows = this.touch ? [["Joystick", "Walk, push far to run"], ["↑", "Jump"], ["Joystick ↓", "Drop down, enter secrets"], ["Claw", "Attack  (25 mana)"]]
       : [["A D / ← →", "Walk"], ["Shift", "Run"], ["Space", "Jump"], ["J / X", "Claw  (25 mana)"], ["Esc", "Pause"], ["M", "Sound on / off"]];
     const pw = 360, ph = 40 + rows.length * 28, px = cx - pw / 2, py = 196;
     const g = this.add.graphics().fillStyle(0x0b2a30, 0.92).fillRoundedRect(px, py, pw, ph, 14).lineStyle(3, 0xf2c14e, 1).strokeRoundedRect(px, py, pw, ph, 14)

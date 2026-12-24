@@ -28,11 +28,11 @@ const LEVEL3 = {
   // the secret: entrance prop at x, comes out at exit (platformer.js createSecret)
   secret: { x: 1990, exit: 3060, prop: "puRock", room: "puRoom3", ladder: 0.885 },
   blocks: [
-    { x: 500, top: 156, crate: true, item: "coin" }, { x: 548, top: 156, item: "ketupat" }, { x: 596, top: 156, crate: true }, { x: 644, top: 156, item: "coins" }, { x: 692, top: 156 }, { x: 740, top: 156, crate: true },
-    { x: 1570, top: 156, item: "ketupat" },
-    { x: 2960, top: 156, crate: true }, { x: 3008, top: 156, item: "fire" }, { x: 3056, top: 156, crate: true },
-    { x: 3420, top: 156, item: "coins" },
-    { x: 1450, top: 156, hidden: true, item: "1up" }, { x: 4720, top: 156, hidden: true, item: "coin" }, { x: 4330, top: 156, hidden: true, item: "coin" }],
+    { x: 500, top: 162, crate: true, item: "coin" }, { x: 548, top: 162, item: "ketupat" }, { x: 596, top: 162, crate: true }, { x: 644, top: 162, item: "coins" }, { x: 692, top: 162 }, { x: 740, top: 162, crate: true },
+    { x: 1570, top: 162, item: "ketupat" },
+    { x: 2960, top: 162, crate: true }, { x: 3008, top: 162, item: "fire" }, { x: 3056, top: 162, crate: true },
+    { x: 3420, top: 162, item: "coins" },
+    { x: 5350, top: 162, hidden: true, item: "1up" }, { x: 4720, top: 162, hidden: true, item: "coin" }, { x: 4330, top: 162, hidden: true, item: "coin" }],
   flowers: [
     [1300, 135], [2615, 186], [4015, 166], [4570, 220], [5045, 136],
   ],

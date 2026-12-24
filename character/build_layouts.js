@@ -8,7 +8,7 @@ const ARENA = { width: 7000, time: 180, start: 170, gate: 6850, sign: 420, arena
 const LEVELS = {
   1: {
     exit: 2600, // the secret room's way out: a short skip past the entrance (place_blocks.js)
-    hidden: [3510, 4950, 4760], // hidden blocks by hand: the first holds the 1UP, the others a coin (audit_levels.js: none by a hill's or platform's edge)
+    hidden: [3510, 4920, 4760], // hidden blocks by hand: the first holds the 1UP, the others a coin (audit_levels.js: none by a hill's or platform's edge)
     rows: [[470, "cPc"], [1880, "cO"], [2380, "CPcO"], [4232, "P"], [5160, "CoC"]], // hit-block rows by hand: [x, pattern] (place_blocks.js); 120+ px clear of pit edges, 60+ of hills
     head: `// Level 1, Kampung Adventure: data only (platformer.js builds it). World px; y grows downwards, GROUND (324) is the
 // main floor. Every gap and pickup must stay inside Mochi's jump (platformer.js checkLevel(), open game.html?check).
@@ -87,7 +87,7 @@ const LEVELS = {
   },
   3: {
     exit: 3060, // the secret room's way out: a short skip past the entrance (place_blocks.js)
-    hidden: [1450, 4720, 4330], // hidden blocks by hand: the first holds the 1UP, the others a coin (audit_levels.js: none by a hill's or platform's edge)
+    hidden: [5350, 4720, 4330], // hidden blocks by hand: the first holds the 1UP, the others a coin (audit_levels.js: none by a hill's or platform's edge)
     rows: [[500, "CPcOoc"], [1570, "P"], [2960, "cPc"], [3420, "O"]], // hit-block rows by hand: [x, pattern] (place_blocks.js); 120+ px clear of pit edges, 60+ of hills
     head: `// Level 3, Kampung Beach: data only (platformer.js builds it), the same fields as level1.js (see there).
 // Moving platforms over the sea (phase E): four wide stretches of water, crossed on sliding and rising platforms;
@@ -129,7 +129,7 @@ const LEVELS = {
   },
   4: {
     exit: 3300, // the secret room's way out: a short skip past the entrance (place_blocks.js)
-    hidden: [2560, 4320, 4870], // hidden blocks by hand: the first holds the 1UP, the others a coin
+    hidden: [5050, 4320, 4870], // hidden blocks by hand: the first holds the 1UP, the others a coin
     rows: [[450, "CPcO"], [1480, "oPo"], [2690, "CoCO"]], // hit-block rows by hand: [x, pattern] (place_blocks.js); 120+ px clear of pit edges, 60+ of hills
     head: `// Level 4, Rainforest: data only (platformer.js builds it), the same fields as level1.js (see there).
 // Bouncy leaves (phase E, leaves: x): landing on one flings Mochi ~200 px up (jump held) to the high branches; the

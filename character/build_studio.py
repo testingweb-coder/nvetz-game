@@ -1,9 +1,9 @@
 """Build the two pictures of the studio intro (game.html #intro): final/studio-logo.webp, "logo studio/Venus LOGO.png"
 seen in 3D, with a flat black STUDIO under Venus in the logo's own letters, and final/studio-run.webp, every other frame
-of Mochi's run as one moving picture. (Not side by side in a strip slid along: on a phone that strip was a layer 7700
-pixels wide, and Mochi vanished while pieces of it were still being drawn.)
+of Mochi's run side by side, which game.html's dash() draws one at a time on a canvas. (Slid along by CSS, the strip
+was a layer 7700 pixels wide, and on a phone Mochi vanished while pieces of it were still being drawn.)
 
-    python build_studio.py    prints the sizes: game.html's #studio and .run aspect-ratio
+    python build_studio.py    prints the sizes: game.html's #studio aspect-ratio and dash()'s CELLS
 """
 import json
 from pathlib import Path
@@ -87,8 +87,8 @@ run = [frames[f"run_{i}"] for i in range(0, 22, 2)]
 at = [(f["spriteSourceSize"]["x"], f["spriteSourceSize"]["y"], f["frame"]) for f in run]
 x0, y0 = min(x for x, _, _ in at), min(y for _, y, _ in at)
 w, h = max(x + f["w"] for x, _, f in at) - x0, max(y + f["h"] for _, y, f in at) - y0
-cells = [Image.new("RGBA", (w, h)) for _ in run]
-for cell, (x, y, f) in zip(cells, at):
-    cell.paste(sheet.crop((f["x"], f["y"], f["x"] + f["w"], f["y"] + f["h"])), (x - x0, y - y0))
-cells[0].save(FIN / "studio-run.webp", save_all=True, append_images=cells[1:], duration=27, loop=0, quality=86, method=6)
-print(f"studio-run.webp: {len(run)} frames of {w}x{h}, {(FIN / 'studio-run.webp').stat().st_size // 1024} KB")
+strip = Image.new("RGBA", (w * len(run), h))
+for i, (x, y, f) in enumerate(at):
+    strip.paste(sheet.crop((f["x"], f["y"], f["x"] + f["w"], f["y"] + f["h"])), (i * w + x - x0, y - y0))
+strip.save(FIN / "studio-run.webp", quality=86, method=6)
+print(f"studio-run.webp: {len(run)} cells of {w}x{h}, {(FIN / 'studio-run.webp').stat().st_size // 1024} KB")

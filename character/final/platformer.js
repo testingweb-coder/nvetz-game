@@ -18,7 +18,8 @@ const PLAT = {
   LEDGE: 14,       // px: feet this little below a block's top while pressing into it: stepped up onto it
   STOMP_V: 520,    // px/s bounce off a stomped enemy: held ~102 px, tapped ~34 px (the jump's gravity rules)
   STOMP_DEPTH: 0.5, // a landing counts as a stomp while the feet are no lower than this share of the enemy's body
-  CAM_TURN: 280,   // ms of steady movement the other way before the camera's lead swaps sides
+  CAM_TURN: 80,    // ms of steady movement the other way before the camera's lead swaps sides
+  CAM_SWING: 6,    // how fast it swaps (1/s): over in about 5 / this, 0.8 s
   MAX_FALL: 900,
   REACH: 97,       // punch box: from 10 px behind Mochi's centre to just past the fist (77 px); 120 hit from afar
   LOOK: 0.2,       // camera leads by this share of the view: Mochi rides ~30% from the trailing edge
@@ -320,7 +321,7 @@ const PlatformMixin = {
     this.lastGround = 0; this.jumpBuffer = 0; this.jumping = false; this.holdDir = 0; this.holdSince = 0;
     this.wasGround = true; this.airVy = 0; this.landUntil = 0;
     this.jumpCut = false; this.stompChain = 0; this.stompSafe = 0; this.skidDust = 0; this.skidding = false;
-    this.leadDir = 1; this.leadTurn = 0; // the camera's lead: the way Mochi has been moving (right at the start)
+    this.leadDir = 1; this.leadTurn = 0; this.lookV = 0; // the camera's lead: the way Mochi has been moving (right at the start)
     this.lookX = -this.viewW() * PLAT.LOOK;
     // the camera may rise above the level when Mochi jumps high (followOffset y, set in aimCamera)
     this.cameras.main.setBounds(0, -PLAT.CAM_UP, WORLD, H + PLAT.CAM_UP).startFollow(h, true, 0.1, 0.3, this.lookX, 0);
@@ -700,14 +701,16 @@ const PlatformMixin = {
       else if (now > (this.gateNagAt || 0)) { this.say(`DEFEAT THE ${this.BC.name.toUpperCase()} FIRST!`, 1500); this.gateNagAt = now + 2500; }
     }
     // camera leads the way Mochi is moving, not facing: it swaps sides only after CAM_TURN of steady movement the other
-    // way, so turning round, a step back or a skid doesn't swing the view; eased so the swap doesn't jerk it
+    // way, so turning round, a step back or a skid doesn't swing the view. A spring that never overshoots: it starts the
+    // swap gently and is done in half the time of easing out, which began with a jerk and crept for two seconds
     const mv = Math.abs(vx) > 60 && !pushing ? Math.sign(vx) : 0;
     if (mv && mv !== this.leadDir) {
       if (!this.leadTurn) this.leadTurn = now;
       else if (now - this.leadTurn > PLAT.CAM_TURN) { this.leadDir = mv; this.leadTurn = 0; }
     } else this.leadTurn = 0;
     const lead = -this.leadDir * this.viewW() * PLAT.LOOK;
-    this.lookX += (lead - this.lookX) * Math.min(1, dt * 1.8);
+    this.lookV += ((lead - this.lookX) * PLAT.CAM_SWING - 2 * this.lookV) * PLAT.CAM_SWING * dt;
+    this.lookX += this.lookV * dt;
     this.updatePlatShadow();
   },
 

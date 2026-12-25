@@ -26,8 +26,8 @@
              background: #0d1a22; color: #ffe066; font: bold 20px Georgia, serif; }
   /* opening the game: the studio's intro, like a 16-bit console game's. On white Mochi dashes across and back,
      and the logo comes out of the white; light runs through its letters until the game is loaded. It plays while the game
-     loads, so only transforms and opacity move, and waits for its two pictures (.go). Sizes are shares of #intro (cqw,
-     cqh), which turns with the page. Later loads (a level) show the note alone */
+     loads, so the logo moves by transforms and opacity only, and waits for its two pictures (.go). Sizes are shares of
+     #intro (cqw, cqh), which turns with the page. Later loads (a level) show the note alone */
   #intro { display: none; }
   #loading.splash { background: #03050d; overflow: hidden; }
   .splash #intro { display: block; position: absolute; inset: 0; container-type: size; background: #fff; transition: opacity 0.5s; }
@@ -35,23 +35,15 @@
   #loading.splash.out { opacity: 0; transition: opacity 0.5s 0.6s; } /* to black, then the title comes out of it */
   .splash.out #intro { opacity: 0; }
   #intro:not(.go) *, #intro:not(.go) *::after { animation-play-state: paused !important; }
-  .run { position: absolute; left: 0; top: 17cqh; height: 64cqh; aspect-ratio: 280 / 298; translate: -50% 0; transform: translateX(200cqw); }
-  .run.there { animation: there 0.9s 0.2s linear both; }
-  .run.back { animation: back 1.1s 1s linear both; }
-  .run::before { content: ""; position: absolute; right: 45%; top: 16%; width: 75cqw; height: 66%; background-repeat: no-repeat; /* speed lines in Mochi's teal */
-    background-image: linear-gradient(90deg, transparent, #0b7f86), linear-gradient(90deg, transparent, #17b8b4), linear-gradient(90deg, transparent, #7ff0e4), linear-gradient(90deg, transparent, #0fa3a3), linear-gradient(90deg, transparent, #3fdccf);
-    background-size: 82% 9%, 100% 17%, 66% 7%, 92% 21%, 74% 9%; background-position: 100% 0, 100% 21%, 100% 47%, 100% 74%, 100% 100%; }
-  .run u { position: absolute; inset: 0; background: url(studio-run.webp?v=f14665236b) 0 0 / 100% 100%; will-change: transform; } /* a small layer of its own */
+  #dash { position: absolute; inset: 0; width: 100%; height: 100%; --strip: url(studio-run.webp?v=0aa9c8b779); } /* Mochi and the speed lines: dash() below */
   #studio { position: absolute; left: 50%; top: 50%; width: min(63.7cqw, 956px); aspect-ratio: 1920 / 522; translate: -50% -54%;
             background: url(studio-logo.webp?v=dd45e400a6) center / 100% 100%; animation: fade 1.2s 1.65s ease-in-out both; }
   #studio u { position: absolute; inset: 0; overflow: hidden; -webkit-mask: var(--logo) center / 100% 100%; mask: var(--logo) center / 100% 100%; }
   #studio u::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 34%; transform: translateX(-120%); animation: shine 2.4s 2.9s ease-in-out infinite both;
                      background: linear-gradient(105deg, rgba(120, 205, 255, 0) 8%, rgba(120, 205, 255, 0.95) 38%, #fff 50%, rgba(120, 205, 255, 0.95) 62%, rgba(120, 205, 255, 0) 92%); }
-  @keyframes there { from { transform: translateX(-40cqw); } to { transform: translateX(190cqw); } }
-  @keyframes back { from { transform: translateX(140cqw) scaleX(-1); } to { transform: translateX(-140cqw) scaleX(-1); } }
   @keyframes shine { 36%, to { transform: translateX(320%); } }
   @keyframes fade { from { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { #intro *, #intro *::after { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { #intro *, #intro *::after { animation: none !important; } #dash { display: none; } }
   /* dark while a phone held upright is turned to landscape by its first tap (see the end of this file) */
   #turn { position: fixed; inset: 0; z-index: 5; background: #03050d; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
   #turn.on { opacity: 1; pointer-events: auto; transition-duration: 0.1s; }
@@ -65,13 +57,71 @@
 <body>
 <div id="game"></div>
 <div id="turn"></div>
-<div id="loading" class="splash"><div id="intro" role="img" aria-label="Venus Biotech Studio"><div id="studio"><u></u></div><b class="run there"><u></u></b><b class="run back"><u></u></b></div><span>Loading…</span></div>
+<div id="loading" class="splash"><div id="intro" role="img" aria-label="Venus Biotech Studio"><div id="studio"><u></u></div><canvas id="dash"></canvas></div><span>Loading…</span></div>
 <script>
+// Mochi dashes across and back. Where she is and how her legs are go into one drawing: as a moving picture that CSS slid
+// along, a phone busy loading the game held the legs still while the slide went on. This is also the code of a worker, a
+// thread the loading does not hold up, so it uses nothing from outside
+function dash(canvas, strip, gone) { // gone: called as she leaves the screen for good
+  const g = canvas.getContext("2d"), W = canvas.width, H = canvas.height, CELLS = 11, w = strip.width / CELLS, h = strip.height;
+  const tall = H * 0.64, wide = tall * w / h, back = wide * 0.05;
+  const lines = [[0.82, 0.09, 0, "#0b7f86"], [1, 0.17, 0.21, "#17b8b4"], [0.66, 0.07, 0.47, "#7ff0e4"], [0.92, 0.21, 0.74, "#0fa3a3"], [0.74, 0.09, 1, "#3fdccf"]]
+    .map(([long, thick, at, color]) => { // speed lines in Mochi's teal: shares of 75% of the width and 66% of her height
+      const x = back - long * W * 0.75, fill = g.createLinearGradient(x, 0, back, 0);
+      fill.addColorStop(0, color + "00"); fill.addColorStop(1, color);
+      return [fill, x, tall * (0.16 + 0.66 * at * (1 - thick)), back - x, tall * 0.66 * thick];
+    });
+  let t = 0, last;
+  requestAnimationFrame(function draw(now) {
+    t += Math.min(50, now - (last ?? now)); last = now; // a late frame holds her up; she does not jump ahead
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+    for (const [start, ms, from, to] of [[200, 1000, -0.4, 1.9], [1000, 1100, 1.4, -1.4]]) {
+      const k = (t - start) / ms, way = Math.abs(to - from) * k * W;
+      if (k < 0 || k > 1) continue;
+      g.setTransform(Math.sign(to - from), 0, 0, 1, (from + (to - from) * k) * W, H * 0.17);
+      for (const [fill, ...box] of lines) { g.fillStyle = fill; g.fillRect(...box); }
+      // one round of the legs covers twice her height, as in the game: any less often and the feet slip
+      g.drawImage(strip, Math.floor(way / (2 * tall) * CELLS) % CELLS * w, 0, w, h, -wide / 2, 0, wide, tall);
+    }
+    if (t > 1650) { gone?.(); gone = null; }
+    if (t < 2200) requestAnimationFrame(draw);
+  });
+}
 { // the intro starts once both its pictures are here; the logo's also masks the light on it
-  const intro = document.getElementById("intro"), studio = document.getElementById("studio");
-  const url = el => getComputedStyle(el).backgroundImage, logo = url(studio);
+  const intro = document.getElementById("intro"), studio = document.getElementById("studio"), canvas = document.getElementById("dash");
+  const logo = getComputedStyle(studio).backgroundImage, strip = getComputedStyle(canvas).getPropertyValue("--strip");
   studio.style.setProperty("--logo", logo);
-  Promise.allSettled([logo, url(intro.querySelector(".run u"))].map(u => Object.assign(new Image(), { src: u.slice(5, -2) }).decode())).then(() => intro.classList.add("go"));
+  const here = u => { const img = Object.assign(new Image(), { src: u.trim().replace(/^url\(["']?|["']?\)$/g, "") }); return img.decode().then(() => img); };
+  const size = Math.min(devicePixelRatio, 900 / intro.clientHeight);
+  canvas.width = intro.clientWidth * size; canvas.height = intro.clientHeight * size;
+  // the worker gets the canvas once it runs, and two frames later the page shows what it draws. No worker (an older
+  // iPhone): the page draws it itself
+  const thread = new Promise(ready => {
+    setTimeout(ready, 1000);
+    if (!canvas.transferControlToOffscreen) return ready();
+    const code = `${dash}; let canvas; onmessage = ({ data }) => { if (canvas) dash(canvas, data); else (canvas = data).getContext("2d").clearRect(0, 0, 1, 1); }; if (self.requestAnimationFrame) postMessage(1);`;
+    try {
+      const w = new Worker(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+      w.onmessage = () => ready(w); w.onerror = () => ready();
+    } catch { ready(); }
+  }).then(async w => {
+    if (!w) return;
+    const far = canvas.transferControlToOffscreen();
+    w.postMessage(far, [far]);
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return w;
+  });
+  Promise.allSettled([here(strip).then(img => createImageBitmap(img)), thread, here(logo)]).then(([cat, { value: w }]) => {
+    const go = () => intro.classList.add("go");
+    if (cat.value && !w) return dash(canvas, cat.value, () => { // held up by the loading, so the logo (fade, 1.65 s in) waits for her
+      go();
+      for (const a of intro.getAnimations({ subtree: true })) a.currentTime = 1650;
+    });
+    go();
+    if (!w) return;
+    if (cat.value) w.postMessage(cat.value, [cat.value]);
+    setTimeout(() => w.terminate(), 5000);
+  });
 }
 </script>
 <!-- after the loading note, so the note shows while Phaser downloads -->
@@ -82,7 +132,7 @@
 <script src="level2.js?v=4d188b30d2"></script>
 <script src="level3.js?v=d31f62df2e"></script>
 <script src="level4.js?v=e279c8f89d"></script>
-<script src="platformer.js?v=9ac8407d6d"></script>
+<script src="platformer.js?v=6bb2059c55"></script>
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
 {

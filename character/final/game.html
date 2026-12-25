@@ -2315,7 +2315,8 @@ const start = () => {
 };
 
 // the web version without internet: sw.js keeps each file that passes through it. Sent through it here, once the title has
-// all its pictures: what was loaded before it ran, and for a game on the home screen every level's files too, once
+// all its pictures: what was loaded before it ran, and for a game on the home screen every level's files too, once: level by
+// level, so a line that drops halfway still leaves the first ones to play
 const ON_HOME = !!navigator.standalone || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches; // now: a tap's fullscreen matches as well
 let keeping = false;
 const keepOffline = async () => {
@@ -2326,7 +2327,8 @@ const keepOffline = async () => {
     if (!navigator.serviceWorker.controller) await new Promise(r => navigator.serviceWorker.addEventListener("controllerchange", r, { once: true }));
     const used = [...performance.getEntriesByType("resource").map(e => e.name), ...[...document.scripts].map(s => s.src)];
     const wants = builtLevels.map(n => Game.prototype.wants.call({ started: true, levelN: n, L: LEVELS[n], BC: LEVELS[n].boss, plat: LEVELS[n].type === "platform" }));
-    const rest = ON_HOME ? Object.values(ASSETS).flatMap(o => Object.entries(o)).filter(([key]) => wants.some(w => w(key))).flatMap(([, f]) => f).filter(f => typeof f === "string") : [];
+    const files = Object.values(ASSETS).flatMap(o => Object.entries(o));
+    const rest = ON_HOME ? wants.flatMap(w => files.filter(([key]) => w(key)).flatMap(([, f]) => f)).filter(f => typeof f === "string") : [];
     const cache = await caches.open("nvetz"); // KEEP in sw.js
     for (const url of new Set([".", ...used, ...rest].filter(Boolean).map(f => new URL(f, document.baseURI).href))) {
       if (url !== new URL(".", document.baseURI).href && !url.includes("?v=") || await cache.match(url)) continue;

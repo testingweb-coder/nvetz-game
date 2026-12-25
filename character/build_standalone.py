@@ -24,6 +24,7 @@ FIN = Path(__file__).resolve().parent / "final"
 CACHE = FIN.parent / ".webp-cache"  # encoded WebP per picture, reused while the source is unchanged (not in git)
 LOCK = "return !!LEVELS[n] && (builtLevels.filter(m => m < n).pop() || 0) <= this.best;"  # game.html progress.open
 PHASER_TAG = '<script src="lib/phaser.min.js"></script>'
+STUDIO = ("studio-logo.webp", "studio-run.webp")  # the studio intro's pictures, named in game.html's CSS (build_studio.py)
 SFX_TAG = '<script src="sfx.js"></script>'  # the recorded sound clips (audio-gen/pack_sfx.py)
 # picture -> WebP quality (pictures not named: 82, side by side the same to the eye as 90 and a fifth smaller);
 # None = lossless (the title logo is shown unaltered)
@@ -103,6 +104,9 @@ def main():
     data = json.dumps(src, separators=(",", ":")).replace("</", "<\\/")
     inline = f"<script>{phaser}</script>\n<script>window.HERO_SRC = {data};</script>"
     out = FIN / "game-standalone.html"
+    for name in STUDIO:
+        assert html.count(f"url({name})") == 1, f"game.html no longer shows {name} the expected way"
+        html = html.replace(f"url({name})", f"url(data:image/webp;base64,{base64.b64encode((FIN / name).read_bytes()).decode('ascii')})")
     html = html.replace(PHASER_TAG, inline).replace(SFX_TAG, f"<script>{sfx}</script>")
     for js in ("level1.js", "level2.js", "level3.js", "level4.js", "platformer.js"):  # the platform level's data and code
         tag, code = f'<script src="{js}"></script>', (FIN / js).read_text(encoding="utf-8")

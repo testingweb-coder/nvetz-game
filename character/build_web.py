@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
-from build_standalone import build_assets
+from build_standalone import STUDIO, build_assets
 
 ROOT = Path(__file__).resolve().parent
 FIN = ROOT / "final"
@@ -39,7 +39,7 @@ def main():
         html = html.replace(f'"{name}"', f'"{out.name}"')
         kept.add(out.name)
         total += out.stat().st_size
-    for name in ("lib/phaser.min.js", "sfx.js", "level1.js", "level2.js", "level3.js", "level4.js", "platformer.js"):
+    for name in (*STUDIO, "lib/phaser.min.js", "sfx.js", "level1.js", "level2.js", "level3.js", "level4.js", "platformer.js"):
         shutil.copyfile(FIN / name, DOCS / name)
         kept.add(name)
         total += (DOCS / name).stat().st_size
@@ -49,6 +49,8 @@ def main():
             f.unlink()
     # the home-screen icon too: iPhone keeps an icon by its URL, so a new icon needs a new URL
     # and the game's scripts: a phone kept the old platformer.js after a push
+    for name in STUDIO:
+        html = html.replace(f"url({name})", f"url({name}?v={stamp})")
     for link in ('href="manifest.webmanifest"', 'href="icon-180.png"') + tuple(f'<script src="{js}"' for js in ("sfx.js", "level1.js", "level2.js", "level3.js", "level4.js", "platformer.js")):
         assert html.count(link) == 1, f"game.html no longer has {link}"
         html = html.replace(link, link[:-1] + f'?v={stamp}"')

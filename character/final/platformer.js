@@ -2,11 +2,14 @@
 // moving platforms, coins, hibiscus, checkpoints, the finish gate, a countdown, parallax and look-ahead camera.
 // game.html copies these methods onto its Game scene (Object.assign) and branches to them in buildScene/update.
 const PLAT = {
-  // the jump's height is how long it is held: light gravity while rising with the button down, heavy the moment it is
-  // let go (the rest of the rise is short, so a tap is a hop), in between once falling. Full hold: apex ~172 px:
-  // up onto a hit-block from the ground (162 px) without a run. On a touch screen every jump is a full one (moveHero)
-  JUMP_V: 674, G_HOLD: 1320, G_CUT: 4000, G_FALL: 2200, // px/s, px/s²: full jump ~172 px, quickest tap ~56 px
-  RUN_JUMP: 1.03, RUN_JUMP_AT: 190, // a take-off faster than this (px/s) jumps this much harder: ~182 px
+  // the jump is low, and pressed again in the air it goes high. The first one's height is how long it is held: light
+  // gravity while rising with the button down, heavy the moment it is let go (the rest of the rise is short, so a tap
+  // is a hop), in between once falling. On a touch screen every jump is a full one (moveHero)
+  JUMP_V: 528, G_HOLD: 1320, G_CUT: 4000, G_FALL: 2200, // px/s, px/s²: the first jump, held: ~105 px
+  // the second jump rises to JUMP_TOP above the take-off whenever it is pressed, so up onto a hit-block from the ground
+  // (162 px), but by no less and no more than AIR_RISE: some lift at the very top, no rocket out of a pit
+  JUMP_TOP: 180, AIR_RISE: [70, 175], // px
+  RUN_JUMP: 1.03, RUN_JUMP_AT: 190, // a take-off faster than this (px/s) jumps this much harder: ~112 px
   ACC: 1500, DEC: 2100, AIR: 0.65, // px/s² speeding up, braking; share of both in the air
   AIR_DRAG: 150,   // px/s² lost in the air with no direction held: a jump keeps its momentum
   SKID: 150,       // px/s: reversing faster than this on the ground skids (dust, a scrape, a braced pose)
@@ -19,8 +22,11 @@ const PLAT = {
   MAX_FALL: 900,
   REACH: 97,       // punch box: from 10 px behind Mochi's centre to just past the fist (77 px); 120 hit from afar
   LOOK: 0.2,       // camera leads by this share of the view: Mochi rides ~30% from the trailing edge
-  CAM_FEET: 175,   // the camera rises with Mochi once the feet are higher than this on screen (the head stays in view)
-  CAM_UP: 200,     // how far above the level's top the camera may rise (a jump off the highest platform)
+  CAM_FEET: 142,   // the camera rises with Mochi once the feet are higher than this on screen (up to the ears it is 134 px,
+                   // the head stays in view): above the second jump off the ground (feet at ~144), or the whole background
+                   // hops with every jump
+  CAM_LAG: 0.06,   // s the camera trails a rising Mochi by: it aims this far ahead
+  CAM_UP: 260,     // how far above the level's top the camera may rise (a jump off the highest platform)
   INVULN: 1500,    // ms safe after a respawn
   // points: a coin, a Nvetz Mist, an enemy clawed down, the first stomp of a chain (each next one doubles, past
   // STOMP_MAX an extra life instead), the boss, each second left on the clock at the gate
@@ -67,16 +73,15 @@ const PLAT_ART = { kp: { TOP: 22 }, ko: { TOP: 26, behind: true, mirror: ["Mount
   kr: { TOP: 61, behind: true, mirror: ["Mountains", "Fields"] } }; // TOP: build_terrain.py prints ko's and kr's (straw and ferns stand above the feet)
 // behind: raised blocks stand behind the floor, whose straw or moss covers their foot (kp's and kb's are drawn over it)
 
-// the scenery moves: the sky drifts (px/s), leaves sway and water glints. Per layer picture: rows (share of its height)
-// the wind is full at and none below, its reach in art px; all: the whole picture bends, not only its greens (houses
-// and trunks stand still); water: glints and ripples from this row down, on every pixel there or (blue) only blue ones;
-// fall: a waterfall's box (x0, y0, x1, y1), light running down it
+// the scenery moves: the sky drifts (px/s), the front plants sway and water glints; hills, trees and houses stand still
+// (a wind over their greens made whole hillsides slide about behind their own trunks). Per layer picture: rows (share
+// of its height) the wind is full at and none below, its reach in art px; water: glints and ripples from this row down,
+// on every pixel there or (blue) only blue ones; fall: a waterfall's box (x0, y0, x1, y1), light running down it
 const SKY_DRIFT = 5;
 const WIND = {
-  kpMountains: { top: 0.6, base: 1, amp: 2 }, kpFields: { top: 0.1, base: 0.8, amp: 9 }, kpFront: { top: 0.55, base: 0.95, amp: 16, all: true },
-  koMountains: { top: 0.4, base: 1, amp: 3, fall: [0.53, 0.38, 0.59, 0.82] }, koFields: { top: 0.35, base: 0.72, amp: 7 }, koFront: { top: 0.65, base: 0.9, amp: 14, all: true },
-  kbMountains: { top: 0.1, base: 0.55, amp: 4, water: 0.54 }, kbFields: { top: 0.4, base: 0.68, amp: 9 }, kbFront: { top: 0.55, base: 0.9, amp: 16, all: true },
-  krMountains: { top: 0.05, base: 1, amp: 4, fall: [0.735, 0.13, 0.765, 0.36] }, krFields: { top: 0.1, base: 0.65, amp: 8, water: 0.6, blue: true }, krFront: { top: 0.55, base: 0.95, amp: 16, all: true },
+  kpFront: { top: 0.55, base: 0.95, amp: 7 }, koFront: { top: 0.65, base: 0.9, amp: 7 }, kbFront: { top: 0.55, base: 0.9, amp: 7 }, krFront: { top: 0.55, base: 0.95, amp: 7 },
+  koMountains: { fall: [0.53, 0.38, 0.59, 0.82] }, krMountains: { fall: [0.735, 0.42, 0.765, 0.59] },
+  kbMountains: { water: 0.54 }, krFields: { water: 0.6, blue: true },
 };
 
 // small animals in the scenery (build_life.py), per art: move (how they go, see moveLife), n of them, w world px wide,
@@ -104,15 +109,13 @@ uniform float uTime;
 varying vec2 outTexCoord;
 varying float outTintEffect;
 varying vec4 outTint;
-float green(vec4 c) { return smoothstep(0.02, 0.12, c.g - max(c.r, c.b)); }
 void main() {
   vec2 uv = outTexCoord, size = vec2(${f(w)}, ${f(h)}), px = uv * size;
   vec4 a = texture2D(uMainSampler, uv);
-  float reach = ${f(W.amp)} * (1.0 - smoothstep(${f(W.top)}, ${f(W.base)}, uv.y)) * smoothstep(0.0, 0.01, min(uv.x, 1.0 - uv.x));
-  float d = reach * (0.7 * sin(uTime * 1.3 + px.x * 0.008) + 0.3 * sin(uTime * 2.7 + px.x * 0.021 + px.y * 0.01));
-  vec4 b = texture2D(uMainSampler, uv + vec2(d / size.x, 0.0));
-  vec4 c = ${W.all ? "b" : "mix(a, b, max(green(a), green(b)))"}; // a leaf moving in or out of this spot
-${W.water ? `  float wet = smoothstep(${f(W.water)}, ${f(W.water + 0.03)}, uv.y)${W.blue ? " * smoothstep(0.08, 0.2, a.b - a.r)" : ""};
+  vec4 c = a;
+${W.amp ? `  float reach = ${f(W.amp)} * (1.0 - smoothstep(${f(W.top)}, ${f(W.base)}, uv.y)) * smoothstep(0.0, 0.03, min(uv.x, 1.0 - uv.x));
+  c = texture2D(uMainSampler, uv + vec2(reach * sin(uTime * 1.2 + px.x * 0.003) / size.x, 0.0)); // long waves: a leaf leans, it does not stretch
+` : ""}${W.water ? `  float wet = smoothstep(${f(W.water)}, ${f(W.water + 0.03)}, uv.y)${W.blue ? " * smoothstep(0.08, 0.2, a.b - a.r)" : ""};
   vec4 r = texture2D(uMainSampler, uv + vec2(sin(px.y * 0.09 + uTime * 1.7) * 5.0, sin(px.x * 0.015 + uTime) * 2.0) / size);
   float glint = smoothstep(0.55, 0.9, r.r) * sin(uTime * 2.6 + px.x * 0.03 + px.y * 0.11);
   c = mix(c, vec4(min(r.rgb * (1.0 + 0.22 * glint), r.aaa), r.a), wet);
@@ -319,9 +322,10 @@ const PlatformMixin = {
     this.jumpCut = false; this.stompChain = 0; this.stompSafe = 0; this.skidDust = 0; this.skidding = false;
     this.leadDir = 1; this.leadTurn = 0; // the camera's lead: the way Mochi has been moving (right at the start)
     this.lookX = -this.viewW() * PLAT.LOOK;
-    // the camera may rise above the level when Mochi jumps high (followOffset y, set in updatePlat)
+    // the camera may rise above the level when Mochi jumps high (followOffset y, set in aimCamera)
     this.cameras.main.setBounds(0, -PLAT.CAM_UP, WORLD, H + PLAT.CAM_UP).startFollow(h, true, 0.1, 0.3, this.lookX, 0);
     this.cameras.main.on("followupdate", this.scrollParallax, this);
+    this.events.on("postupdate", this.aimCamera, this).once("shutdown", () => this.events.off("postupdate", this.aimCamera, this));
     // no pixel snapping here: it rounds Mochi and a moving platform separately, so a rider flickered by a pixel
     this.cameras.main.setRoundPixels(false);
     this.cameras.main.setBackgroundColor(0x3494e1); // kp-sky's top colour: a rising camera can lead the sky by a pixel
@@ -490,6 +494,7 @@ const PlatformMixin = {
     this.stompChain++;
     h.body.setVelocityY(-PLAT.STOMP_V);
     this.jumping = true; this.jumpCut = false; this.lastGround = 0; this.dropAt = 0;
+    this.airJump = true; this.jumpFrom = h.y; // the bounce can be jumped off again
     this.stompSafe = now + 200;
     const f = 520 * Math.pow(2, Math.min(this.stompChain - 1, 8) / 6); // up a whole tone per stomp in the chain
     Sfx.tone(f, f * 1.6, 0.09, "square", 0.09); Sfx.noise(0.06, 0.25, 900);
@@ -515,7 +520,7 @@ const PlatformMixin = {
   // Speeds up towards the wanted speed and brakes harder; the air gives less of both and, with no direction held (or
   // already faster than the wanted speed that way), keeps the jump's momentum, losing only a little to drag. Reversing
   // fast on the ground skids. The jump: a buffered press, coyote time after a ledge, a fast take-off a little harder;
-  // its height is how long it is held (PLAT's three gravities)
+  // its height is how long it is held (PLAT's three gravities). Once more in the air: the second jump, the high one
   moveHero({ dt, now, onGround, dir, running, jumpHeld, steer, stop, canJump, jumpV }) {
     const h = this.hero, body = h.body;
     let vx = body.velocity.x;
@@ -543,21 +548,31 @@ const PlatformMixin = {
       this.jumpBuffer = 0; this.lastGround = 0; this.jumping = true; this.jumpCut = false; this.dropAt = 0;
       if (this.busy === "attack") this.busy = null;
       Sfx.jump(); this.dust(h.x, h.y, 3);
+    } else if (canJump && this.airJump && !onGround && this.jumpBuffer && now - this.jumpBuffer < PLAT.BUFFER) {
+      const rise = Phaser.Math.Clamp(PLAT.JUMP_TOP - (this.jumpFrom - h.y), ...PLAT.AIR_RISE);
+      body.setVelocityY(-Math.sqrt(2 * PLAT.G_HOLD * rise));
+      this.airJump = false; this.jumpBuffer = 0; this.jumping = "air"; this.jumpCut = false; this.dropAt = 0;
+      this.glideArmed = true; // the wau kite opens on the way down while this press is held
+      if (this.busy === "attack") this.busy = null;
+      Sfx.jump(); Sfx.tone(620, 990, 0.1, "square", 0.05); // no dust: nothing underfoot
     }
     // gravity by phase: rising with the button held, light; let go while rising, heavy for the rest of the rise (a tap
     // is a hop, and the arc stays smooth: no speed is cut); falling, in between. A rise that is no jump (a knock-back
     // hop) falls by the falling rule. A stomp's bounce is a jump too (stomp). A thumb taps rather than holds: on a touch
-    // screen a tap is the full jump
-    if (this.jumping && body.velocity.y < 0 && !jumpHeld && !this.touch) { this.jumping = false; this.jumpCut = true; }
+    // screen a tap is the full jump, and so is the second jump ("air") everywhere
+    if (this.jumping === true && body.velocity.y < 0 && !jumpHeld && !this.touch) { this.jumping = false; this.jumpCut = true; }
     if (body.velocity.y >= 0 || this.busy === "hurt") { this.jumping = false; this.jumpCut = false; }
     body.setGravityY((this.jumping ? PLAT.G_HOLD : this.jumpCut ? PLAT.G_CUT : PLAT.G_FALL) - GRAVITY);
     if (body.velocity.y > PLAT.MAX_FALL) body.setVelocityY(PLAT.MAX_FALL);
+    // no rise takes the head out of the view where the camera can rise no further (at once in a bonus room or a boss level)
+    const left = h.y - PLAT.CAM_FEET + (this.plat && !this.inRoom ? PLAT.CAM_UP : 0);
+    body.setVelocityY(Math.max(body.velocity.y, -Math.sqrt(2 * PLAT.G_HOLD * Math.max(0, left))));
   },
 
   // a landing after a real drop: a brief crouch, a thud and a puff of dust (both kinds of level); feeds coyote time
   landHero(onGround, now) {
     const h = this.hero;
-    if (onGround) { this.lastGround = now; this.stompChain = 0; }
+    if (onGround) { this.lastGround = now; this.stompChain = 0; this.airJump = true; this.jumpFrom = h.y; }
     if (onGround && !this.wasGround && this.airVy > 250) { this.landUntil = now + LAND_MS; Sfx.land(); this.dust(h.x, h.y, 5); }
     if (!onGround) this.airVy = h.body.velocity.y;
     this.wasGround = onGround;
@@ -651,7 +666,7 @@ const PlatformMixin = {
     this.moveHero({ dt, now, onGround, dir, running, jumpHeld, steer: this.busy !== "hurt",
       stop: this.busy === "attack" || this.dropAt || crouch, canJump: this.busy !== "hurt", jumpV: PLAT.JUMP_V });
     const vx = body.velocity.x;
-    // the wau kite: a second jump press in the air opens it, and it glides while jump stays held on the way down. Not
+    // the wau kite: a jump press in the air (the second jump's too) opens it, and it glides while jump stays held on the way down. Not
     // the held jump itself: that is every jump's, and the kite came out at the top of each (or on a head bump)
     if (onGround) this.glideArmed = false;
     else if (this.jumpBuffer && now - this.jumpBuffer < 100) this.glideArmed = true; // a press the jump did not use
@@ -693,9 +708,18 @@ const PlatformMixin = {
     } else this.leadTurn = 0;
     const lead = -this.leadDir * this.viewW() * PLAT.LOOK;
     this.lookX += (lead - this.lookX) * Math.min(1, dt * 1.8);
-    // vertical: the camera aims at scrollY 0 (the level's own view) until the feet pass CAM_FEET, then rises with them
-    this.cameras.main.setFollowOffset(this.lookX, Math.max(h.y - H / 2, PLAT.CAM_FEET - H / 2));
     this.updatePlatShadow();
+  },
+
+  // after the physics has moved Mochi, just before the camera follows: aimed in updatePlat, it was a frame behind and the
+  // background jerked at every take-off. Vertical: it stays at scrollY 0 (the level's own view) until the feet pass
+  // CAM_FEET, then rises with them. Catching up is by time, not by frame: a phone's uneven frames made it stutter
+  aimCamera(time, delta) {
+    const n = Math.min(50, delta) * 0.06; // 60ths of a second
+    const y = this.hero.y + Math.min(0, this.hero.body.velocity.y) * PLAT.CAM_LAG;
+    const c = this.cameras.main;
+    c.setFollowOffset(this.lookX, Math.max(y, PLAT.CAM_FEET) - H / 2).setLerp(1 - 0.9 ** n, 1 - 0.7 ** n);
+    c.scrollY = Math.min(c.scrollY, this.hero.y - PLAT.CAM_FEET + (H - c.height) / 2); // whatever is left of the lag: the head never leaves the view
   },
 
   // after each physics step (several can run in one frame): a rider moves exactly as far as its platform did, then
@@ -955,7 +979,7 @@ const PlatformMixin = {
     for (const l of this.leaves) if (!this.down && b.velocity.y > 0 && Math.abs(h.x - l.x) < 62 && b.prev.y + b.height <= l.top + 10 && b.bottom >= l.top) {
       const held = this.touch || k.SPACE.isDown || k.UP.isDown || k.W.isDown; // a touch screen: always the high fling
       b.y = l.top - b.height; b.setVelocityY(held ? -PLAT.LEAF_V : -PLAT.LEAF_TAP_V);
-      this.jumping = held; this.jumpCut = false; this.lastGround = 0; this.stompChain = 0; this.jumpBuffer = 0;
+      this.jumping = held; this.jumpCut = false; this.lastGround = 0; this.stompChain = 0; this.jumpBuffer = 0; this.airJump = true; this.jumpFrom = l.top;
       Sfx.boing(); this.dust(h.x, l.top, 4);
       this.tweens.killTweensOf(l.img); l.img.setScale(1 / ART);
       this.tweens.add({ targets: l.img, scaleY: 0.7 / ART, scaleX: 1.08 / ART, duration: 80, yoyo: true, ease: "Quad.easeOut" });
@@ -1400,10 +1424,10 @@ const PlatformMixin = {
   // ?check in the URL: every surface reachable from the start with the jump above, every pickup reachable from a
   // surface. Logs problems to the console and returns them.
   checkLevel() {
-    // the full held jump from a standstill's take-off speed (the run's harder take-off is a bonus, not counted on)
-    const LV = this.LV, g = PLAT.G_HOLD, v = PLAT.JUMP_V, APEX = v * v / (2 * g);
+    // both jumps, counted as one straight up to JUMP_TOP (in truth they stay up longer, so they also reach further)
+    const LV = this.LV, g = PLAT.G_HOLD, APEX = PLAT.JUMP_TOP, V = Math.sqrt(2 * g * APEX);
     // v: the take-off speed (a bouncy leaf's is its fling)
-    const reach = (up, v = PLAT.JUMP_V) => { const apex = v * v / (2 * g); return up > apex - 12 ? -1 : RUN * (v / g + Math.sqrt(2 * (apex - up) / PLAT.G_FALL)) + 40; }; // +40: the body hangs over edges
+    const reach = (up, v = V) => { const apex = v * v / (2 * g); return up > apex - 12 ? -1 : RUN * (v / g + Math.sqrt(2 * (apex - up) / PLAT.G_FALL)) + 40; }; // +40: the body hangs over edges
     const S = [...LV.ground.map(([x0, x1]) => ({ x0, x1, top: GROUND, name: `ground ${x0}` })),
       ...LV.hills.map(([x0, x1, top]) => ({ x0, x1, top, name: `hill ${x0}` }))];
     for (const p of LV.platforms) {

@@ -21,7 +21,7 @@ from build_select import key_magenta_trim
 ART = {"ko": dict(gen="orchard-gen", layers=(("mountains", 1.4, 1320), ("fields", 0.56, 1000), ("front", 1.0, 1320)),
                   stacked={"props": 0.5}, mirror={"mountains"}),
        "kb": dict(gen="beach-gen", layers=(("mountains", 1.4, 1320), ("fields", 0.45, 1000), ("front", 1.0, 1320)),
-                  stacked={"mountains": 0.54, "front": 0.63}, mirror={"mountains"}),
+                  stacked={"mountains": 0.45, "front": 0.63}, mirror={"mountains"}),
        # kr's fields reach the picture's bottom (a forest clearing with a stream, seen down the pits, as level 1's
        # rice fields are); mirrored, so the stream runs on from each copy into the next
        "kr": dict(gen="rainforest-gen", layers=(("mountains", 1.4, 1320), ("fields", 0.9, 1320), ("front", 1.0, 1320)),
@@ -35,13 +35,80 @@ def keyed(name):
     if name not in ART[P]["stacked"]:
         return a
     a = a[round(a.shape[0] * ART[P]["stacked"][name]):].copy()
-    # the seam left magenta-tinted haze and a flat cut through the far hills: drop the haze, fade the cut in
+    if (P, name) == ("kb", "mountains"):
+        return ridge(a)
+    # the seam left magenta-tinted haze: drop it, and fade in where the cut went through something
     rgb = a[..., :3].astype(int)
     a[(rgb[..., 0] - rgb[..., 1] > 25) & (rgb[..., 2] - rgb[..., 1] > 25), 3] = 0
     top = np.nonzero((a[..., 3] > 0).any(1))[0][0]
     fade = np.clip((np.arange(a.shape[0]) - top) / 90, 0, 1)[:, None]
     a[..., 3] = (a[..., 3] * fade).astype(np.uint8)
     return a
+
+
+def ridge(a):
+    """The beach's far view: every hill whole up to its skyline and clear of haze. The right-hand hill climbs into the
+    upper copy, where no magenta parts them: it is found as one area of light, un-pink colour, its painted outline round it."""
+    from scipy import ndimage
+    h, w = a.shape[:2]
+    rgb = a[..., :3].astype(np.float32)
+    pink = np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1]
+    sea = round(h * 0.587)  # the waterline
+    pale = (ndimage.uniform_filter(rgb, (3, 3, 1)).sum(2) > 345) & (pink < 5)
+    pale[:35] = pale[sea:] = False
+    lab, _ = ndimage.label(ndimage.binary_erosion(pale))
+    def at(y, x):
+        assert lab[y, x], "no hill there"
+        return ndimage.binary_dilation(lab == lab[y, x])
+    big, far = at(sea - 130, 2490), at(sea - 100, 760) | at(sea - 30, 1430)
+
+    # everything else by its key: what stands on the sea in one piece (not the haze the upper copy left in the sky)
+    solid, _ = ndimage.label((a[..., 3] > 128) & (pink < 25) & (np.arange(h)[:, None] > 100))
+    a[..., 3] *= ndimage.binary_dilation(solid == solid[-1, w // 2], iterations=2)
+    # the big hill by its skyline, smooth and sharp at once, under one dark outline all along
+    x0 = int(np.nonzero(big.any(0))[0][0]) + 40
+    top = ndimage.gaussian_filter1d(ndimage.median_filter(big.argmax(0)[x0:w - 2].astype(float), 9), 2)
+    top = np.concatenate([top, top[-1] - np.arange(1, 3) * 0.35]) - 1
+    d = np.arange(h)[:, None] - top  # rows below the skyline
+    under = np.clip(np.round(top + 5).astype(int), 0, h - 1)
+    rgb[:, x0:] = np.where((d < 5)[..., None], rgb[under, np.arange(x0, w)], rgb[:, x0:])
+
+    # haze: the hills' broad colour, which paled towards the sea, evened out to one green; light and shade stay
+    for hill, green in ((big, (112, 176, 116)), (far, (138, 196, 160))):
+        m = ndimage.binary_closing(hill, iterations=3) & (rgb[..., 1] - rgb[..., 0] > 6)
+        f = m.astype(np.float32)
+        low = np.dstack([ndimage.gaussian_filter(rgb[..., c] * f, 45) for c in range(3)]) / (ndimage.gaussian_filter(f, 45)[..., None] + 1e-3)
+        rgb += 0.8 * (np.array(green) - low) * ndimage.gaussian_filter(f, 0.8)[..., None]
+    rgb[:, w - 5:] = rgb[:, [w - 6]]  # the picture's own dim last columns: a line where the game mirrors it
+    line = (np.clip(2.6 - np.abs(d - 1), 0, 1) * 0.8)[..., None]
+    rgb[:, x0:] = rgb[:, x0:] * (1 - line) + np.array([38, 84, 70]) * line
+    a[..., :3] = rgb.clip(0, 255)
+    a[:, x0:, 3] = np.clip(d + 1.5, 0, 1) * 255
+    return a
+
+
+FALL = (0.742, 0.428, 0.762, 0.545)  # the waterfall in kr-mountains.png, shares of its size
+
+
+def clear_air(img):
+    """The rainforest's far ridges, which paled to the sky's own blue and seemed to dissolve in it: blue haze turned to
+    green of the same light and shade, and one dark outline along the skyline. The white mist and the waterfall stay."""
+    from scipy import ndimage
+    a = np.asarray(img).copy()
+    h, w = a.shape[:2]
+    rgb = a[..., :3].astype(np.float32)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    haze = np.clip((b - g * 0.72) / (g * 0.28 + 1), 0, 1) * (1 - np.clip((rgb.min(2) - 165) / 40, 0, 1)) * np.clip((g - r) / 25, 0, 1)
+    x0, y0, x1, y1 = (round(v * n) for v, n in zip(FALL, (w, h, w, h)))
+    fall = r[y0:y1, x0:x1] > 135
+    haze[y0:y1, x0:x1][ndimage.binary_dilation(fall, iterations=2)] = 0
+    haze = ndimage.gaussian_filter(haze, 1)[..., None] * 0.85
+    light = np.clip((rgb @ np.array([0.3, 0.59, 0.11], np.float32) - 60) * 0.95 + 46, 0, 255)[..., None]
+    rgb += (light * np.array([0.68, 1.16, 0.64], np.float32) - rgb) * haze
+    d = np.arange(h)[:, None] - ndimage.gaussian_filter1d((a[..., 3] > 128).argmax(0).astype(float), 1)
+    line = (np.clip(4.2 - np.abs(d - 2), 0, 1) * 0.7)[..., None]
+    a[..., :3] = (rgb * (1 - line) + np.array([38, 84, 70]) * line).clip(0, 255)
+    return Image.fromarray(a, "RGBA")
 
 
 def mass_top(img):
@@ -76,6 +143,8 @@ def layers():
             a[base:, :, :3] = grass * shade
             a[base:, :, 3] = 255
             out = Image.fromarray(a.astype(np.uint8), "RGBA")
+        if (P, name) == ("kr", "mountains"):
+            out = clear_air(out)
         bk.save(out, f"{P}-{name}.png")
 
 

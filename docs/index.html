@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1798163901">
-<link rel="apple-touch-icon" href="icon-180.png?v=1798163901">
+<link rel="manifest" href="manifest.webmanifest?v=1798170079">
+<link rel="apple-touch-icon" href="icon-180.png?v=1798170079">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,38 +16,40 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1a22; }
   /* phones: no pinch-zoom, scrolling or long-press menu while thumbs are on the on-screen buttons */
   body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  #rotate { display: none; position: fixed; inset: 0; z-index: 5; background: #0d1a22; color: #ffe066;
-            font: bold 22px Georgia, serif; align-items: center; justify-content: center; text-align: center; padding: 24px; }
-  @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } } /* the world is 440 high: upright it would be a sliver */
+  /* a phone held upright: the whole page is turned a quarter, so the game is sideways from the start (the world is 440
+     high: upright it would be a sliver). canvasSize and the pointers below turn with it (UPRIGHT) */
+  @media (orientation: portrait) and (pointer: coarse) {
+    body { position: fixed; left: 100%; top: 0; width: 100vh; width: 100dvh; height: 100vw; transform-origin: 0 0; transform: rotate(90deg); }
+  }
   /* shown until the scene is built: the page is otherwise blank while Phaser and the pictures download */
   #loading { position: fixed; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center;
              background: #0d1a22; color: #ffe066; font: bold 20px Georgia, serif; }
   /* opening the game: the studio's intro, like a 16-bit console game's. On white Mochi dashes across and back,
-     and the logo comes out of the white; light runs
-     through its letters until the game is loaded. It plays while the game loads, so only transforms and opacity
-     move, and waits for its two pictures (.go). Later loads (a level) show the note alone */
+     and the logo comes out of the white; light runs through its letters until the game is loaded. It plays while the game
+     loads, so only transforms and opacity move, and waits for its two pictures (.go). Sizes are shares of #intro (cqw,
+     cqh), which turns with the page. Later loads (a level) show the note alone */
   #intro { display: none; }
   #loading.splash { background: #03050d; overflow: hidden; }
-  .splash #intro { display: block; position: absolute; inset: 0; background: #fff; transition: opacity 0.5s; }
+  .splash #intro { display: block; position: absolute; inset: 0; container-type: size; background: #fff; transition: opacity 0.5s; }
   .splash span { display: none; } /* no "Loading…" over the intro */
   #loading.splash.out { opacity: 0; transition: opacity 0.5s 0.6s; } /* to black, then the title comes out of it */
   .splash.out #intro { opacity: 0; }
   #intro:not(.go) *, #intro:not(.go) *::after { animation-play-state: paused !important; }
-  .run { position: absolute; left: 0; top: 17vh; height: 64vh; aspect-ratio: 280 / 298; translate: -50% 0; transform: translateX(200vw); }
+  .run { position: absolute; left: 0; top: 17cqh; height: 64cqh; aspect-ratio: 280 / 298; translate: -50% 0; transform: translateX(200cqw); }
   .run.there { animation: there 0.9s 0.2s linear both; }
   .run.back { animation: back 1.1s 1s linear both; }
-  .run::before { content: ""; position: absolute; right: 45%; top: 16%; width: 75vw; height: 66%; background-repeat: no-repeat; /* speed lines in Mochi's teal */
+  .run::before { content: ""; position: absolute; right: 45%; top: 16%; width: 75cqw; height: 66%; background-repeat: no-repeat; /* speed lines in Mochi's teal */
     background-image: linear-gradient(90deg, transparent, #0b7f86), linear-gradient(90deg, transparent, #17b8b4), linear-gradient(90deg, transparent, #7ff0e4), linear-gradient(90deg, transparent, #0fa3a3), linear-gradient(90deg, transparent, #3fdccf);
     background-size: 82% 9%, 100% 17%, 66% 7%, 92% 21%, 74% 9%; background-position: 100% 0, 100% 21%, 100% 47%, 100% 74%, 100% 100%; }
   .run u { position: absolute; inset: 0; overflow: hidden; }
-  .run u::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 1100%; background: url(studio-run.webp?v=1798163901) 0 0 / 100% 100%; animation: feet 0.3s steps(11) infinite; }
-  #studio { position: absolute; left: 50%; top: 50%; width: min(63.7vw, 956px); aspect-ratio: 1920 / 522; translate: -50% -54%;
-            background: url(studio-logo.webp?v=1798163901) center / 100% 100%; animation: fade 1.2s 1.65s ease-in-out both; }
+  .run u::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 1100%; background: url(studio-run.webp?v=1798170079) 0 0 / 100% 100%; animation: feet 0.3s steps(11) infinite; }
+  #studio { position: absolute; left: 50%; top: 50%; width: min(63.7cqw, 956px); aspect-ratio: 1920 / 522; translate: -50% -54%;
+            background: url(studio-logo.webp?v=1798170079) center / 100% 100%; animation: fade 1.2s 1.65s ease-in-out both; }
   #studio u { position: absolute; inset: 0; overflow: hidden; -webkit-mask: var(--logo) center / 100% 100%; mask: var(--logo) center / 100% 100%; }
   #studio u::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 34%; transform: translateX(-120%); animation: shine 2.4s 2.9s ease-in-out infinite both;
                      background: linear-gradient(105deg, rgba(120, 205, 255, 0) 8%, rgba(120, 205, 255, 0.95) 38%, #fff 50%, rgba(120, 205, 255, 0.95) 62%, rgba(120, 205, 255, 0) 92%); }
-  @keyframes there { from { transform: translateX(-40vw); } to { transform: translateX(190vw); } }
-  @keyframes back { from { transform: translateX(140vw) scaleX(-1); } to { transform: translateX(-140vw) scaleX(-1); } }
+  @keyframes there { from { transform: translateX(-40cqw); } to { transform: translateX(190cqw); } }
+  @keyframes back { from { transform: translateX(140cqw) scaleX(-1); } to { transform: translateX(-140cqw) scaleX(-1); } }
   @keyframes feet { to { transform: translateX(-100%); } }
   @keyframes shine { 36%, to { transform: translateX(320%); } }
   @keyframes fade { from { opacity: 0; } }
@@ -59,7 +61,6 @@
 </head>
 <body>
 <div id="game"></div>
-<div id="rotate">Turn your phone sideways to play</div>
 <div id="loading" class="splash"><div id="intro" role="img" aria-label="Venus Biotech Studio"><div id="studio"><u></u></div><b class="run there"><u></u></b><b class="run back"><u></u></b></div><span>Loading…</span></div>
 <script>
 { // the intro starts once both its pictures are here; the logo's also masks the light on it
@@ -71,18 +72,18 @@
 </script>
 <!-- after the loading note, so the note shows while Phaser downloads -->
 <script src="lib/phaser.min.js"></script>
-<script src="sfx.js?v=1798163901"></script>
+<script src="sfx.js?v=1798170079"></script>
 <!-- platform levels: level data, then the platformer methods (copied onto the Game scene below) -->
-<script src="level1.js?v=1798163901"></script>
-<script src="level2.js?v=1798163901"></script>
-<script src="level3.js?v=1798163901"></script>
-<script src="level4.js?v=1798163901"></script>
-<script src="platformer.js?v=1798163901"></script>
+<script src="level1.js?v=1798170079"></script>
+<script src="level2.js?v=1798170079"></script>
+<script src="level3.js?v=1798170079"></script>
+<script src="level4.js?v=1798170079"></script>
+<script src="platformer.js?v=1798170079"></script>
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
 {
   "image": {"bg5": "world-5.webp", "bg6": "world-6.webp", "bg7": "world-7.webp", "bg8": "world-8.webp", "bg9": "world-9.webp", "bg10": "world-10.webp", "logo": "logo.webp", "menuBg": "menu-plate.webp", "titleFront": "title-front.webp", "btnOn": "btn-on.webp", "btnOff": "btn-off.webp",
-            "selectPanel": "select-panel.webp", "sel_capybara": "select-capybara.webp", "sel_cat": "select-cat.webp", "sel_bird": "select-bird.webp",
+            "selLand": "sel-land.webp", "selFloor": "sel-floor.webp", "selStand": "sel-stand.webp", "selPanel": "sel-panel.webp", "selBtn": "sel-btn.webp", "selFlower": "sel-flower.webp",
             "mapWorld": "map-world.webp", "mapLabel": "map-label.webp", "mapTitle": "map-title.webp", "mapCheck": "map-check.webp", "mapLock": "map-lock.webp", "mapGlow": "map-glow.webp",
             "mapBack": "map-back.webp", "mapClose": "map-close.webp", "mapPlay": "map-play.webp", "mapPanel": "map-panel.webp",
             "mapMochi1": "map-mochi-1.webp", "mapMochi2": "map-mochi-2.webp", "mapMochi3": "map-mochi-3.webp", "mapMochi4": "map-mochi-4.webp", "mapMochi5": "map-mochi-5.webp",
@@ -112,7 +113,8 @@
             "straycat": ["straycat.webp", "straycat-phaser.json"],
             "acorn": ["acorn.webp", "acorn-phaser.json"], "bee": ["bee.webp", "bee-phaser.json"],
             "buffalo": ["buffalo.webp", "buffalo-phaser.json"], "buffaloIdle": ["buffalo-idle.webp", "buffalo-idle-phaser.json"], "snake": ["snake.webp", "snake-phaser.json"]},
-  "spritesheet": {"pad": ["pad.webp", 192], "padStick": ["pad-stick.webp", 288], "fxDust": ["fx-dust.webp", 300, 89], "fxHit": ["fx-hit.webp", 300, 245], "kpLife": ["kp-life.webp", 72, 77], "koLife": ["ko-life.webp", 104, 96], "kbLife": ["kb-life.webp", 200, 97], "kpCoinSpin": ["kp-coin-spin.webp", 192], "portalSheet": ["portal-sheet.webp", 372, 300], "level1Card": ["level1-card-anim.webp", 760, 272], "level2Card": ["level2-card-anim.webp", 600, 392], "level3Card": ["level3-card-anim.webp", 600, 389], "level4Card": ["level4-card-anim.webp", 600, 396],
+  "spritesheet": {"selMochi": ["sel-mochi.webp", 317, 438], "selCheer": ["sel-cheer.webp", 395, 541], "selCapybara": ["sel-capybara.webp", 339, 364], "selBird": ["sel-bird.webp", 295, 359],
+                  "pad": ["pad.webp", 192], "padStick": ["pad-stick.webp", 288], "fxDust": ["fx-dust.webp", 300, 89], "fxHit": ["fx-hit.webp", 300, 245], "kpLife": ["kp-life.webp", 72, 77], "koLife": ["ko-life.webp", 104, 96], "kbLife": ["kb-life.webp", 200, 97], "kpCoinSpin": ["kp-coin-spin.webp", 192], "portalSheet": ["portal-sheet.webp", 372, 300], "level1Card": ["level1-card-anim.webp", 760, 272], "level2Card": ["level2-card-anim.webp", 600, 392], "level3Card": ["level3-card-anim.webp", 600, 389], "level4Card": ["level4-card-anim.webp", 600, 396],
                   "goal1Anim": ["goal-1-anim.webp", 528, 256], "goal2Anim": ["goal-2-anim.webp", 538, 330], "goal3Anim": ["goal-3-anim.webp", 510, 270], "goal4Anim": ["goal-4-anim.webp", 480, 281], "goalCheckpointAnim": ["goal-checkpoint-anim.webp", 576, 341], "goalGatekbAnim": ["goal-gate-kb-anim.webp", 548, 294], "goalGatekoAnim": ["goal-gate-ko-anim.webp", 576, 462], "goalGatekpAnim": ["goal-gate-kp-anim.webp", 532, 446], "goalGatekrAnim": ["goal-gate-kr-anim.webp", 480, 348], "goalMistAnim": ["goal-mist-anim.webp", 524, 270], "goalSpecialAnim": ["goal-special-anim.webp", 570, 266], "itemFireAnim": ["item-fire-anim.webp", 576, 339], "itemKetupatAnim": ["item-ketupat-anim.webp", 576, 231], "itemOneUpAnim": ["item-oneup-anim.webp", 514, 225], "itemWauAnim": ["item-wau-anim.webp", 516, 188], "hudPanel": ["hud-panel-anim.webp", 668, 304], "hudTimer": ["hud-timer-anim.webp", 487, 194], "hudPill": ["hud-pill-anim.webp", 394, 180], "hudGear": ["hud-gear-anim.webp", 194, 188], "hudBoss": ["hud-boss-anim.webp", 352, 162], "hudBossGoose": ["hud-boss-goose-anim.webp", 352, 162], "hudBossOctopus": ["hud-boss-octopus-anim.webp", 352, 162], "hudBossOrangutan": ["hud-boss-orangutan-anim.webp", 352, 162], "hudPortrait": ["hud-portrait-anim.webp", 256, 306], "titleBird": ["title-bird.webp", 318, 265], "titleCapybara": ["title-capybara.webp", 295, 367], "titleMochi": ["title-mochi.webp", 378, 434], "titleMochi2": ["title-mochi-2.webp", 378, 434], "titleBulldog": ["title-bulldog.webp", 339, 338],
                   "clearSign": ["clear-sign-anim.webp", 580, 167], "clearBar": ["clear-bar-anim.webp", 579, 58], "clearBest": ["clear-best-anim.webp", 142, 48], "clearNext": ["clear-next-anim.webp", 260, 66], "clearAgain": ["clear-again-anim.webp", 245, 66],
                   "overSign": ["over-sign-anim.webp", 580, 170], "overPlank": ["over-plank-anim.webp", 568, 56], "overGo": ["over-go-anim.webp", 264, 67], "overRestart": ["over-restart-anim.webp", 264, 67]}
@@ -436,6 +438,7 @@ class Game extends Phaser.Scene {
     this.lives = data.lives ?? LIVES;
     this.L = LEVELS[this.levelN]; this.BC = this.L.boss;
     this.plat = this.L.type === "platform"; this.over = false;
+    this.titleLife = this.titlePose = null;
     this.titleCard = null; // reused scene object: back at the title, the first fitCams() must not rebuild the destroyed one
     // the scene object is reused on restart: what the last scene drew is destroyed, fitCams() must not lay it out again
     this.platHud = this.bossHud = this.gear = this.pauseCard = this.banner = this.boss = this.pad = this.padBox = null; this.inRoom = false;
@@ -443,7 +446,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     this.dropUnused();
-    const v = "1798163901"; // build stamp (build_web.py): cached until the next build
+    const v = "1798170079"; // build stamp (build_web.py): cached until the next build
     const note = document.getElementById("loading"), text = note.lastElementChild, want = this.wants(), missing = ([key]) => want(key) && !this.textures.exists(key);
     this.load.on("start", () => { text.textContent = "Loading…"; note.style.display = ""; });
     this.load.on("progress", f => { text.textContent = `Loading… ${Math.round(f * 100)}%`; });
@@ -458,7 +461,7 @@ class Game extends Phaser.Scene {
   // title and the map use the menu's pictures alone; a level uses its own scenery, enemies, boss and plates.
   // A picture that no rule here names is used in every level
   wants() {
-    const menu = /^(title|menuBg|sel|map|logo)/; // its canvases (mapTexture, makeSelectFx) too
+    const menu = /^(title|menuBg|sel|map|logo|kpSky|kpLife)/; // its canvases (mapTexture, makeSelectFx) too
     if (!this.started) return key => menu.test(key) || /^btn/.test(key); // the pause panel has the buttons too
     const n = String(this.levelN), L = this.L, art = this.plat ? L.art || "kp" : null, plate = this.BC.plate ?? "hudBoss";
     const cast = [this.BC.atlas, L.monster?.atlas, ...(L.data?.enemies || []).map(e => PLAT_ENEMY[e.type].atlas.find(a => a in ASSETS.atlas))];
@@ -675,11 +678,11 @@ class Game extends Phaser.Scene {
       if (i !== this.menuIndex) { this.menuIndex = i; this.paintMenu(); }
       return this.tapKey("ENTER");
     }
-    const s = this.selectScale, [l, m, r] = this.selectSlots, body = p => ({ x: p.x, y: p.y - 150 * s }); // a character above its pedestal
-    if (near(this.selectClose, this.selectClose.r)) this.leaveSelect();
-    else if (near(this.selectArrows[0], 50 * s) || near(body(l), 140 * s, 170 * s)) this.tapKey("LEFT");
-    else if (near(this.selectArrows[1], 50 * s) || near(body(r), 140 * s, 170 * s)) this.tapKey("RIGHT");
-    else if (near(this.selectConfirm, 230 * s, 45 * s) || near(body(m), 160 * s, 170 * s)) this.tapKey("ENTER");
+    const [l, m, r] = this.selectSlots, body = p => near({ x: p.x, y: p.y - 80 * p.k }, 95 * p.k, 125 * p.k); // a character and its stage
+    if (near(this.mapBack, 24) || near(this.mapClose, 24)) this.leaveSelect();
+    else if (near(this.selectArrows[0], 26) || body(l)) this.tapKey("LEFT");
+    else if (near(this.selectArrows[1], 26) || body(r)) this.tapKey("RIGHT");
+    else if (near(this.mapPlay, this.mapPlay.rx + 6, this.mapPlay.ry + 8) || body(m)) this.tapKey("ENTER");
   }
 
   // phones: laid out like Mobile Legends. Left: a joystick that comes to wherever the thumb lands. Right: jump and
@@ -904,7 +907,9 @@ class Game extends Phaser.Scene {
 
   // title screen: key art filling the view, floating logo, a three-item menu (or the controls panel), footer tags
   buildTitle() {
-    if (this.titleView === "select") return this.buildSelect();
+    const fresh = this.titleShown !== this.titleView;
+    this.titleShown = this.titleView;
+    if (this.titleView === "select") return this.buildSelect(fresh);
     if (this.titleView === "levels") return this.buildLevels();
     const VW = this.viewW(), cx = VW / 2, foot = { font: "bold 11px Georgia", color: "#ffffff" };
     const c = this.titleCard = this.add.container(0, 0).setScrollFactor(0).setDepth(30);
@@ -916,11 +921,13 @@ class Game extends Phaser.Scene {
     // the four characters breathe, flap and growl: one looping idle sheet each, laid where it stood in the art
     // (build_title_anim.py: x, y = a cell's top-left in art pixels, n = frames per sheet; a sheet pixel is 2 art pixels)
     const art = (x, y) => [bg.x + (x - bg.width / 2) * bg.scaleX, bg.y + (y - bg.height / 2) * bg.scaleY];
-    for (const [key, p] of Object.entries(TITLE_ANIM)) {
+    this.titleLife = Object.entries(TITLE_ANIM).map(([key, p], i) => {
       // p.n: frames per sheet; a long loop runs on from <key> into <key>2, ... (one sheet stays within 4096 px)
       if (!this.anims.exists(key)) this.anims.create({ key, frames: p.n.flatMap((n, j) => this.anims.generateFrameNumbers(j ? key + (j + 1) : key, { end: n - 1 })), frameRate: 24, repeat: -1 });
-      c.add(this.add.sprite(...art(p.x, p.y), key).setOrigin(0).setScale(bg.scaleX * 2).setTint(0xb4b4b4).play(key));
-    }
+      const s = this.add.sprite(...art(p.x, p.y), key).setOrigin(0).setScale(bg.scaleX * 2).setTint(0xb4b4b4).play({ key, startFrame: this.titlePose?.frames[i] || 0 });
+      c.add(s);
+      return s;
+    });
     c.add(this.add.image(...art(0, 1140), "titleFront").setOrigin(0).setScale(bg.scaleX).setTint(0xb4b4b4)); // the hibiscus in front of the capybara
     const g = this.add.graphics();
     g.fillGradientStyle(0x061018, 0x061018, 0x061018, 0x061018, 0, 0, 0.55, 0.55).fillRect(0, H - 60, VW, 60); // footer tags stay readable
@@ -939,8 +946,9 @@ class Game extends Phaser.Scene {
     }
     const glow = this.add.image(cx, 100, "logoGlow").setScale(0.32).setAlpha(0.45);
     const logo = this.add.image(cx, 100, "logo").setScale(0.32);
-    this.titleTweens.push(this.tweens.add({ targets: glow, alpha: 0.85, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
-    this.titleTweens.push(this.tweens.add({ targets: [glow, logo], y: 94, duration: 1800, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
+    this.titleTweens.push(this.tweens.add({ targets: glow, alpha: { from: 0.45, to: 0.85 }, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
+    this.titleTweens.push(this.tweens.add({ targets: [glow, logo], y: { from: 100, to: 94 }, duration: 1800, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
+    this.titlePose?.ms.forEach((ms, i) => this.titleTweens[i].seek(ms % (this.titleTweens[i].data[0].duration * 2)));
     c.add([glow, logo]);
     if (this.titleView === "controls") this.buildControls(c, cx); else this.buildMenu(c, cx);
     const ver = this.add.text(32, H - 22, "v0.1", foot).setOrigin(0.5);
@@ -950,50 +958,97 @@ class Game extends Phaser.Scene {
     c.add([ver, hint]);
   }
 
-  // character select: over the game world at the start spot (lightly dimmed), the gold panel from the select-screen art
-  // (regenerated empty, its title written here as text) and the three generated characters (build_select.py) on a rotating carousel:
-  // ← → turn the chosen one onto the middle pedestal. Pedestals, glow and light rays are drawn here.
-  // Only Mochi, the cat, is playable: the capybara and bird are locked.
-  buildSelect() {
-    const VW = this.viewW(), cx = VW / 2;
+  // character select (art: build_select.py): the kampung green with three wooden stages. ← → hop the chosen one onto
+  // the big middle stage; the sky drifts, two butterflies pass. Only Mochi, the cat, is playable: the others are locked.
+  // fresh: just opened, so everything comes in; a window resize only lays it out again
+  buildSelect(fresh) {
+    const VW = this.viewW(), cx = VW / 2, k = Math.min(1, VW / 782); // narrow windows: the stages shrink to fit
     const c = this.titleCard = this.add.container(0, 0).setScrollFactor(0).setDepth(30);
     this.titleTweens = [];
-    const back = this.add.image(cx, H / 2, "menuBg").setTint(0x5a5a5a); // the title's art, dimmed
-    back.setScale(Math.max(VW / back.width, H / back.height));
-    const bg = this.add.image(cx, H / 2, "selectPanel"), s = Math.min(VW * 0.9 / bg.width, H * 0.84 / bg.height);
-    bg.setScale(s); // contain, with a margin (room below for the key hint): the whole panel shows on any window shape
-    // art pixel (in the full 1672x941 mock-up) -> view; the panel image is the mock-up cropped to 220..1452 x 18..898
-    const at = (ix, iy) => ({ x: cx + (ix - 836) * s, y: H / 2 + (iy - 458) * s });
-    this.selectSlots = [at(487, 575), at(835, 585), at(1180, 575)]; // left, middle, right pedestal centres in the art
-    this.selectClose = { ...at(1370, 115), r: 34 * s }; // the ✕ button in the art: centre and half-size of its hit box
-    this.selectArrows = [at(301, 428), at(1369, 428)]; // the ◀ ▶ buttons in the art, and CONFIRM: tappable
-    this.selectConfirm = at(836, 776);
-    this.selectScale = s;
-    this.makeSelectFx();
-    const mid = this.selectSlots[1], ADD = Phaser.BlendModes.ADD;
-    // behind the middle pedestal: slowly turning light rays and a pulsing glow, tinted for the chosen character
-    this.selectRays = this.add.image(mid.x, mid.y - 150 * s, "selRays").setScale(480 * s / 512).setBlendMode(ADD).setAlpha(0.3);
-    this.selectGlow = this.add.image(mid.x, mid.y - 140 * s, "selGlow").setScale(440 * s / 256).setBlendMode(ADD).setAlpha(0.5);
-    this.selectBase = this.add.graphics(); // the three pedestals
-    this.selectRing = this.add.graphics();
-    // origin = the feet in each cut-out (printed by build_select.py): they stand on the pedestal centre
-    this.selectChars = [["sel_capybara", 0.467], ["sel_cat", 0.604], ["sel_bird", 0.475]]
-      .map(([key, ox]) => this.add.image(0, 0, key).setOrigin(ox, 1));
-    this.selectName = this.add.text(0, 0, "", { font: "bold 16px Georgia", color: "#ffe066", stroke: "#06242a", strokeThickness: 3 }).setOrigin(0.5);
-    // the title is text, not part of the panel picture, so it stays sharp at any window size
-    const tp = at(836, 110), title = this.add.text(tp.x, tp.y, "SELECT CHARACTER",
-      { font: `bold ${Math.round(53 * s)}px Georgia`, stroke: "#3b2208", strokeThickness: Math.max(2, 4 * s) }).setOrigin(0.5);
-    const gold = title.context.createLinearGradient(0, 0, 0, title.height);
-    gold.addColorStop(0, "#fff3c4"); gold.addColorStop(0.5, "#f4c25a"); gold.addColorStop(1, "#c07a22");
-    title.setFill(gold).setShadow(0, 2 * s, "#000000", 4 * s, true, false);
-    const g = this.add.graphics(), foot = { font: "bold 11px Georgia", color: "#ffffff" };
-    const hint = this.add.text(VW - 28, H - 22, this.touch ? "Tap the arrows to choose    |    CONFIRM to play" : "← →  choose    |    Enter  confirm    |    Esc  back", foot).setOrigin(1, 0.5);
-    this.plate(g, hint.x - hint.width / 2, hint.y, hint.width + 30, 22, 0x0b3338, 0.9, 1.5);
-    c.add([back, bg, title, this.selectRays, this.selectGlow, this.selectBase, this.selectRing, ...this.selectChars, this.selectName, g, hint]);
-    this.titleTweens.push(this.tweens.add({ targets: this.selectRing, alpha: 0.4, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
-    this.titleTweens.push(this.tweens.add({ targets: this.selectRays, angle: 360, duration: 24000, repeat: -1 }));
-    this.titleTweens.push(this.tweens.add({ targets: this.selectGlow, alpha: 0.3, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
+    this.selectCheer = null;
+    const tween = o => { const t = this.tweens.add(o); this.titleTweens.push(t); return t; };
+    const strip = (key, y, h) => { // full width; its ends join
+      const src = this.textures.get(key).getSourceImage(), z = h / src.height;
+      const t = this.add.tileSprite(0, y, VW, h, key).setOrigin(0).setTileScale(z);
+      t.tilePositionX = src.width / 2 - cx / z; // the picture's middle in the middle
+      c.add(t);
+      return t;
+    };
+    const sky = strip("kpSky", 0, H);
+    tween({ targets: sky, tilePositionX: sky.tilePositionX + this.textures.get("kpSky").getSourceImage().width, duration: 240000, repeat: -1 });
+    strip("selLand", 0, H);
+    strip("selFloor", H * 2 / 3, H / 3);
+    if (!this.anims.exists("sel-cheer")) {
+      // the last frame's number: a sheet's last row has empty cells after it
+      for (const [key, sheet, end, repeat] of [["sel-mochi", "selMochi", 59, -1], ["sel-capybara", "selCapybara", 47, -1], ["sel-bird", "selBird", 73, -1], ["sel-fly", "kpLife", 10, -1], ["sel-cheer", "selCheer", 24, 0]])
+        this.anims.create({ key, frames: this.anims.generateFrameNumbers(sheet, { end }), frameRate: 24, repeat });
+    }
+    // butterflies: over and back, each on its own slow wave
+    for (const [x, y, w, ms] of [[0.24, 120, 0.2, 9000], [0.8, 165, -0.17, 11000]]) {
+      const b = this.add.sprite(VW * x, y, "kpLife").setScale(0.26).setFlipX(w < 0).play({ key: "sel-fly", startFrame: w < 0 ? 5 : 0 });
+      c.add(b);
+      const turn = () => b.setFlipX(!b.flipX);
+      tween({ targets: b, x: VW * (x + w), duration: ms, yoyo: true, repeat: -1, ease: "Sine.easeInOut", onYoyo: turn, onRepeat: turn });
+      tween({ targets: b, y: y - 34, duration: ms / 5, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    }
+    // left, middle, right: x, y = where the feet stand on the stage's top; k = the size of what stands there
+    const gap = Math.min(VW * 0.32, 290);
+    this.selectSlots = [[-1, 0.74, 335], [0, 1, 366], [1, 0.74, 335]].map(([d, z, foot]) => ({ x: cx + d * gap, y: foot - 71 * k * z, k: k * z }));
+    this.selectStands = this.selectSlots.map((p, i) => {
+      const img = this.add.image(p.x, p.y, "selStand").setOrigin(0.5, 0.235).setScale(300 * p.k / 1074);
+      const base = this.add.image(p.x, p.y + 66 * p.k, "mapGlow").setScale(400 * p.k / 320, 230 * p.k / 320).setTint(0x12330c).setAlpha(0.75); // its shade on the grass
+      const light = this.add.image(p.x, p.y, "mapGlow").setScale(250 * p.k / 320).setBlendMode(Phaser.BlendModes.ADD).setAlpha(i === 1 ? 0.8 : 0);
+      if (i === 1) tween({ targets: light, alpha: 0.35, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      return { img, light, base };
+    });
+    for (const i of [0, 2, 1]) c.add([this.selectStands[i].base, this.selectStands[i].img, this.selectStands[i].light]);
+    this.selectDepth = c.list.length; // the characters' first place in the drawing order
+    // idle clip, its sheet, the feet in its cell (printed by build_select.py), height on the middle stage, height in the sheet
+    this.selectChars = [["sel-capybara", "selCapybara", 0.450, 0.993, 178, 350], ["sel-mochi", "selMochi", 0.659, 0.995, 200, 434], ["sel-bird", "selBird", 0.582, 0.994, 178, 350]]
+      .map(([idle, key, ox, oy, h, px]) => {
+        const open = key === "selMochi", shade = this.add.image(0, 0, "mapGlow").setTint(0x2a1c10);
+        const img = this.add.sprite(0, 0, key).setOrigin(ox, oy).play(idle), lock = this.add.image(0, 0, "mapLock").setVisible(!open);
+        c.add([shade, img, lock]);
+        return { img, shade, lock, open, h: h / px };
+      });
+    // the level map's corner pieces; at the bottom a wooden name board like the stages, its button on the right
+    const ui = Math.min(1, VW / 640), pw = Math.min(VW - 24, 440), pk = pw / 440, board = this.textures.get("selPanel").getSourceImage();
+    const py = H - 5 - pw * board.height / board.width / 2, left = cx - pw / 2 + 63 * pk;
+    const body = (px, color) => ({ fontFamily: "Trebuchet MS, Tahoma, sans-serif", fontSize: Math.round(px * pk) + "px", color });
+    const tt = this.add.image(cx, 22, "mapTitle").setScale(0.33 * ui, 0.25 * ui);
+    const tx = this.add.text(cx, 21, "SELECT CHARACTER", { font: `bold ${Math.round(14 * ui)}px Georgia`, color: "#24343a" }).setOrigin(0.5);
+    this.mapBack = { x: 26, y: 24 }; this.mapClose = { x: VW - 26, y: 24 };
+    this.selectArrows = [{ x: 30, y: 236 }, { x: VW - 30, y: 236 }];
+    const round = (p, key) => this.add.image(p.x, p.y, key).setScale(40 / 120);
+    const back = round(this.mapBack, "mapBack"), close = round(this.mapClose, "mapClose");
+    this.selectArrowImgs = this.selectArrows.map((p, i) => round(p, "mapBack").setFlipX(i === 1));
+    this.selectArrowImgs.forEach((a, i) => tween({ targets: a, x: a.x + (i ? 4 : -4), duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
+    const panel = this.add.image(cx, py, "selPanel").setScale(pw / board.width);
+    const flower = this.add.image(cx - pw / 2 + 24 * pk, py - 14 * pk, "selFlower").setScale(0.26 * pk);
+    tween({ targets: flower, angle: { from: -5, to: 5 }, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.selectName = this.add.text(left, py - 8.5 * pk, "", { font: `bold ${Math.round(15 * pk)}px Georgia`, color: "#3a1f0b" }).setOrigin(0, 0.5);
+    this.selectInfo = this.add.text(left, py + 8 * pk, "", body(12, "#54321a")).setOrigin(0, 0.5);
+    this.mapPlay = { x: cx + pw / 2 - 74 * pk, y: py, rx: 54 * pk, ry: 19 * pk };
+    this.mapPlayImg = this.add.image(this.mapPlay.x, this.mapPlay.y, "selBtn");
+    this.mapPlayImg.setScale(104 * pk / this.mapPlayImg.width);
+    this.mapPlayText = this.add.text(this.mapPlay.x, this.mapPlay.y - 3 * pk, "", { ...body(15, "#fff8e8"), fontStyle: "bold" }).setOrigin(0.5);
+    const top = [tt, tx, back, close], low = [panel, flower, this.selectName, this.selectInfo, this.mapPlayImg, this.mapPlayText];
+    c.add([...this.selectArrowImgs, ...top, ...low]);
     this.paintSelect(false);
+    if (!fresh) return;
+    // the title and the panel slide in, the stages rise, the three drop onto them one after another
+    const enter = (targets, dy, delay, duration, ease) => {
+      for (const o of targets) { const y = o.y; o.y = y + dy; tween({ targets: o, y, delay, duration, ease }); }
+    };
+    enter(top, -60, 0, 380, "Cubic.easeOut");
+    enter(low, 80, 120, 420, "Cubic.easeOut");
+    this.selectStands.forEach(({ img, light, base }, i) => enter([base, img, light], 170, i * 70, 420, "Back.easeOut"));
+    this.selectChars.forEach((o, j) => {
+      const p = o.at, from = p.y - 420;
+      this.placeSelect(o, { ...p, y: from }, p.y);
+      o.move = tween({ targets: { y: from }, y: p.y, delay: 330 + j * 110, duration: 380, ease: "Quad.easeIn",
+        onUpdate: (t, at) => this.placeSelect(o, { ...p, y: at.y }, p.y), onComplete: () => this.landSelect(o) });
+    });
   }
 
   // level select: the world map (map-world.jpg, build_map.py), one winding road from level 1 to 10 across the ten
@@ -1151,56 +1206,61 @@ class Game extends Phaser.Scene {
 
   leaveSelect() { this.titleView = "menu"; this.game.canvas.style.cursor = "default"; this.rebuildTitle(); Sfx.tone(660, 440, 0.06, "square", 0.06); }
 
-  // place the carousel: the chosen character on the middle pedestal, the others either side; animate: turn to it
-  paintSelect(animate) {
-    const i = this.selectIndex, s = this.selectScale, open = i === 1, mid = this.selectSlots[1];
-    const gap = mid.x - this.selectSlots[0].x;
-    this.selectChars.forEach((o, j) => {
-      const slot = (j - i + 4) % 3, p = this.selectSlots[slot], front = slot === 1;
-      // the art draws the cat big in the middle and the others small at the sides: size each for where it now stands
-      const k = s * (front ? (j === 1 ? 1 : 1.15) : (j === 1 ? 0.8 : 1));
-      o.setTint(front ? 0xffffff : 0x9a9a9a);
-      if (front) this.titleCard.bringToTop(o);
-      this.tweens.killTweensOf(o);
-      if (!animate) o.setPosition(p.x, p.y).setScale(k).setAlpha(1);
-      else if (Math.abs(o.x - p.x) > gap * 1.5) // wrapping round the far end: shrink away, reappear on the other side
-        this.tweens.add({ targets: o, alpha: 0, scale: k * 0.6, duration: 110, onComplete: () => {
-          o.setPosition(p.x, p.y);
-          this.tweens.add({ targets: o, alpha: 1, scale: k, duration: 180, ease: "Back.easeOut" });
-        } });
-      else this.tweens.add({ targets: o, x: p.x, y: p.y, scale: k, alpha: 1, duration: 260, ease: "Cubic.easeOut" });
-    });
-    this.titleCard.bringToTop(this.selectName);
-    const col = open ? 0xf2c14e : 0x7fd8cf, g = this.selectRing.clear();
-    this.selectRays.setTint(open ? 0xffc94a : 0x5fd6c9);
-    this.selectGlow.setTint(open ? 0xffc94a : 0x5fd6c9);
-    // pedestals: plain dark stone at the sides, the middle one lit in the chosen colour
-    const pb = this.selectBase.clear();
-    this.selectSlots.forEach((p, slot) => {
-      const front = slot === 1, w = (front ? 330 : 290) * s, h = (front ? 66 : 56) * s;
-      pb.fillStyle(front ? (open ? 0x4a3410 : 0x123a3a) : 0x1b2029, 0.95).fillEllipse(p.x, p.y, w, h);
-      pb.fillStyle(front ? col : 0x3a424e, front ? 0.35 : 0.6).fillEllipse(p.x, p.y - 2 * s, w * 0.72, h * 0.6);
-      pb.lineStyle(2, front ? col : 0x5b6572, front ? 0.9 : 0.7).strokeEllipse(p.x, p.y, w, h);
-    });
-    g.lineStyle(3, col, 1).strokeEllipse(mid.x, mid.y, 330 * s, 72 * s);
-    g.lineStyle(1.5, col, 0.6).strokeEllipse(mid.x, mid.y, 380 * s, 92 * s);
-    this.selectName.setPosition(mid.x, mid.y + 48 * s).setText(open ? "MOCHI" : "LOCKED").setColor(open ? "#ffe066" : "#bfe9e4");
+  // a character with its feet at p (p.k: size), its shadow on the ground under it, a padlock at the feet of a locked one
+  placeSelect(o, p, ground = p.y) {
+    const up = Math.min(1, Math.abs(ground - p.y) / 90);
+    o.now = { x: p.x, y: ground, k: p.k };
+    o.img.setPosition(p.x, p.y).setScale(o.h * p.k);
+    o.shade.setPosition(p.x, ground).setScale(150 * p.k * (1 - up * 0.4) / 320).setAlpha(0.5 * (1 - up * 0.6));
+    o.lock.setPosition(p.x + 46 * p.k, p.y - 14 * p.k).setScale(34 * p.k / 72);
   }
 
-  // the select screen's light, drawn once: a soft round glow and twelve fading rays, both white (tinted when used)
-  makeSelectFx() {
-    if (this.textures.exists("selGlow")) return;
-    const S = 256, glow = this.textures.createCanvas("selGlow", S, S), c = glow.getContext();
-    const rg = c.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
-    rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(0.35, "rgba(255,255,255,0.45)"); rg.addColorStop(1, "rgba(255,255,255,0)");
-    c.fillStyle = rg; c.fillRect(0, 0, S, S); glow.refresh();
-    const R = 512, rays = this.textures.createCanvas("selRays", R, R), d = rays.getContext();
-    d.translate(R / 2, R / 2);
-    const fade = d.createRadialGradient(0, 0, 0, 0, 0, R / 2);
-    fade.addColorStop(0, "rgba(255,255,255,0.9)"); fade.addColorStop(1, "rgba(255,255,255,0)");
-    d.fillStyle = fade;
-    for (let i = 0; i < 12; i++) { d.beginPath(); d.moveTo(0, 0); d.arc(0, 0, R / 2, i * Math.PI / 6 - 0.09, i * Math.PI / 6 + 0.09); d.closePath(); d.fill(); }
-    rays.refresh();
+  // feet down on its stage (o.at): a squash and spring, and the stage gives a little
+  landSelect(o) {
+    const p = o.at, z = o.h * p.k, stand = this.selectStands[this.selectSlots.indexOf(p)].img;
+    this.placeSelect(o, p);
+    stand.y = p.y;
+    this.titleTweens.push(this.tweens.add({ targets: o.img, scaleX: z * 1.07, scaleY: z * 0.92, duration: 80, yoyo: true, ease: "Quad.easeOut" }),
+      this.tweens.add({ targets: stand, y: p.y + 3, duration: 80, yoyo: true, ease: "Quad.easeOut" }));
+  }
+
+  // the chosen one on the middle stage, the others either side; animate: each hops over to its new stage
+  paintSelect(animate) {
+    const i = this.selectIndex, on = this.selectChars[i], L = this.titleCard;
+    this.selectChars.forEach((o, j) => {
+      const slot = (j - i + 4) % 3, p = this.selectSlots[slot], from = o.now;
+      o.move?.remove(); this.tweens.killTweensOf(o.img);
+      const far = slot !== 1 && o.at !== this.selectSlots[1]; // end to end: round the back
+      o.at = p;
+      o.img.setTint(o.open ? (slot === 1 ? 0xffffff : 0xc4ccd0) : slot === 1 ? 0xa9b4ba : 0x7f8b92);
+      if (!animate) return this.placeSelect(o, p);
+      if (far) for (const q of [o.lock, o.img, o.shade]) L.moveTo(q, this.selectDepth);
+      if (slot === 1) for (const q of [o.shade, o.img, o.lock]) L.moveTo(q, this.selectDepth + 8);
+      o.move = this.tweens.addCounter({ from: 0, to: 1, duration: far ? 460 : 360, ease: "Sine.easeInOut",
+        onUpdate: t => {
+          const v = t.getValue(), mix = (a, b) => a + (b - a) * v, arc = Math.sin(v * Math.PI), ground = mix(from.y, p.y);
+          this.placeSelect(o, { x: mix(from.x, p.x), y: ground - arc * (far ? 30 : 62), k: mix(from.k, p.k) * (far ? 1 - 0.35 * arc : 1) }, ground);
+        },
+        onComplete: () => this.landSelect(o) });
+      this.titleTweens.push(o.move);
+    });
+    this.selectName.setText(["Capybara", "Mochi", "Songbird"][i]);
+    this.selectInfo.setText(on.open ? "Claws, a double jump and a kite to glide on" : "Coming soon");
+    this.mapPlayImg.setTexture(on.open ? "selBtn" : this.mapTexture("selBtn", "grey"));
+    this.mapPlayText.setText(on.open ? "Select" : "Locked").setColor(on.open ? "#fff8e8" : "#d8d2c8");
+  }
+
+  // Mochi is chosen: she jumps for joy, then the map; a second press skips the jump
+  cheerSelect() {
+    const go = () => { // the furthest open level
+      this.titleView = "levels"; this.levelPick = builtLevels.filter(n => progress.open(n)).pop() || builtLevels[0]; this.rebuildTitle();
+    };
+    if (this.selectCheer) return go();
+    const o = this.selectChars[1], z = this.mapPlayImg.scaleX;
+    o.move?.remove(); this.tweens.killTweensOf(o.img);
+    this.placeSelect(o, o.at);
+    this.selectCheer = o.img.setOrigin(0.602, 0.984).play("sel-cheer").once("animationcomplete-sel-cheer", go);
+    this.titleTweens.push(this.tweens.add({ targets: this.mapPlayImg, scale: z * 0.94, duration: 80, yoyo: true }));
   }
 
   // gold-edged plate with pointed ends, centred on (x, y): the button and tag shape of the title screen
@@ -1227,6 +1287,9 @@ class Game extends Phaser.Scene {
   }
 
   rebuildTitle() {
+    // the characters and the logo go on from where they are, or the whole picture jumps when the controls open or close
+    if (this.titleLife) this.titlePose = { frames: this.titleLife.map(s => s.anims.currentFrame.index - 1), ms: this.titleTweens.map(t => t.elapsed) };
+    this.titleLife = null;
     this.titleTweens.forEach(t => t.remove());
     this.titleCard.destroy();
     this.buildTitle();
@@ -1259,8 +1322,8 @@ class Game extends Phaser.Scene {
 
   // controls panel: one row per key, drawn as a keycap followed by its action
   buildControls(c, cx) {
-    const rows = this.touch ? [["Joystick", "Walk, push far to run"], ["↑", "Jump"], ["Joystick ↓", "Drop down, enter secrets"], ["Claw", "Attack  (25 mana)"]]
-      : [["A D / ← →", "Walk"], ["Shift", "Run"], ["Space", "Jump"], ["J / X", "Claw  (25 mana)"], ["Esc", "Pause"], ["M", "Sound on / off"]];
+    const rows = this.touch ? [["Joystick", "Walk, push far to run"], ["↑", "Jump, again in the air: higher"], ["Joystick ↓", "Drop down, enter secrets"], ["Claw", "Attack  (25 mana)"]]
+      : [["A D / ← →", "Walk"], ["Shift", "Run"], ["Space", "Jump, again in the air: higher"], ["J / X", "Claw  (25 mana)"], ["Esc", "Pause"], ["M", "Sound on / off"]];
     const pw = 360, ph = 40 + rows.length * 28, px = cx - pw / 2, py = 196;
     const g = this.add.graphics().fillStyle(0x0b2a30, 0.92).fillRoundedRect(px, py, pw, ph, 14).lineStyle(3, 0xf2c14e, 1).strokeRoundedRect(px, py, pw, ph, 14)
       .lineStyle(1, 0x3fd1c4, 0.6).strokeRoundedRect(px + 5, py + 5, pw - 10, ph - 10, 10);
@@ -1298,15 +1361,18 @@ class Game extends Phaser.Scene {
     }
     if (this.titleView === "select") {
       const lr = (JD(k.RIGHT) || JD(k.D) ? 1 : 0) - (JD(k.LEFT) || JD(k.A) ? 1 : 0);
-      if (lr) { this.selectIndex = (this.selectIndex + lr + 3) % 3; this.paintSelect(true); Sfx.tone(660, 660, 0.05, "square", 0.05); }
-      if (back) this.leaveSelect();
-      else if (ok && this.selectIndex === 1) { // Mochi: on to the levels, level 1 chosen
-        Sfx.tone(880, 1320, 0.1, "square", 0.08);
-        this.titleView = "levels"; this.levelPick = builtLevels.filter(n => progress.open(n)).pop() || builtLevels[0]; this.rebuildTitle(); // the furthest open level
+      if (lr && !this.selectCheer) {
+        this.selectIndex = (this.selectIndex + lr + 3) % 3; this.paintSelect(true); Sfx.tone(660, 660, 0.05, "square", 0.05);
+        const a = this.selectArrowImgs[lr > 0 ? 1 : 0];
+        this.tweens.add({ targets: a, scale: 46 / 120, duration: 80, yoyo: true, onComplete: () => a.setScale(40 / 120) });
       }
-      else if (ok) { // locked: buzz and shake the label
+      if (back) this.leaveSelect();
+      else if (ok && this.selectIndex === 1) { Sfx.tone(880, 1320, 0.1, "square", 0.08); this.cheerSelect(); }
+      else if (ok && !this.selectShake?.isPlaying()) { // locked: buzz, and shake the padlock and the line that says why
         Sfx.tone(220, 160, 0.12, "square", 0.08);
-        this.tweens.add({ targets: this.selectName, x: this.selectName.x + 4, duration: 40, yoyo: true, repeat: 3 });
+        const o = this.selectChars[this.selectIndex];
+        this.tweens.add({ targets: o.lock, angle: { from: -14, to: 14 }, duration: 60, yoyo: true, repeat: 3, onComplete: () => o.lock.setAngle(0) });
+        this.selectShake = this.tweens.add({ targets: [this.selectInfo, this.selectName], x: "+=4", duration: 40, yoyo: true, repeat: 3 });
       }
       return;
     }
@@ -2038,7 +2104,8 @@ if (matchMedia("(pointer: coarse)").matches) window.addEventListener("pointerup"
 // the canvas has the screen's real pixels (phones are 2-3x; capped at 2 for speed) and CSS shrinks it back to the window:
 // a 1x canvas stretched up by the browser looks blurred and broken. The world is always 440 tall, the width follows the window
 const DPR = Math.min(2, window.devicePixelRatio || 1);
-const canvasSize = () => [Math.round(innerWidth * DPR), Math.round(innerHeight * DPR)];
+const UPRIGHT = matchMedia("(orientation: portrait) and (pointer: coarse)"); // the page is turned a quarter: see the style above
+const canvasSize = () => (UPRIGHT.matches ? [innerHeight, innerWidth] : [innerWidth, innerHeight]).map(v => Math.round(v * DPR));
 
 // Much of the art is drawn 3-7 times smaller than its picture. On its way to the graphics card a picture is shrunk to
 // what this screen can show (a phone: under half the memory). Frames find their place by share of the picture, so
@@ -2074,6 +2141,12 @@ const start = () => {
     scale: { mode: Phaser.Scale.NONE, width: w, height: h, zoom: 1 / DPR },
     scene: Game,
   });
+  // on the turned page a finger's way down the screen is its way along the game
+  const { input, scale } = game, plain = input.transformPointer;
+  input.transformPointer = (pointer, x, y, moved) => {
+    if (UPRIGHT.matches) [x, y] = [scale.canvasBounds.left + y * DPR / scale.displayScale.x, scale.canvasBounds.top + (innerWidth - x) * DPR / scale.displayScale.y];
+    plain.call(input, pointer, x, y, moved);
+  };
   window.addEventListener("resize", () => game.scale.resize(...canvasSize())); // emits "resize": the scene's fitCams re-zooms
 };
 

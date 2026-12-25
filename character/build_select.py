@@ -1,44 +1,39 @@
-"""Build the character-select assets:
-  final/select-panel.png   the gold-framed panel, empty: "select character/gen/gen-panel.png", the mock-up ("select
-                           character/Fantasy RPG Character Selection Screen.png") regenerated without its characters,
-                           pedestals, glow and title (game.html writes the title as text, so it stays sharp), scaled back onto the mock-up's pixels; cropped to CROP, the village
-                           around it made transparent so the game can size it freely
-  final/select-<name>.png  each character in FIGURES, keyed off the flat background of its own picture (no glow, no
-                           pedestal), trimmed and sized to its height; a locked one is turned into a dark
-                           silhouette with a light rim and the gold padlock badge from gen-bear.png on its chest
-game.html stands each character on its pedestal by its feet: if a picture changes, update the origins in buildSelect()
-(printed here). The pedestals and the glow are drawn in game.html. Run build_standalone.py afterwards to embed them.
-Needs numpy, scipy and Pillow.
+"""Build the character-select screen (final/sel-*.png): a kampung green with three round wooden stages, the characters
+alive on them.
+  sel-land.png      level 1's hills and rice fields (kp-mountains, kp-fields) as one picture, a little out of focus behind
+                    the characters; its ends join, its open valley is in the middle
+  sel-floor.png     level 1's ground with its front plants, one strip; its ends join
+  sel-stand.png     the wooden stage (KZMart clip select-gen/stand.mp4: the median of its still frames)
+  sel-panel.png, sel-flower.png, sel-btn.png   the name board, its flower and its button (select-gen/panel.mp4)
+  sel-mochi.png, sel-capybara.png, sel-bird.png   idle loops (24 fps sheets), sel-cheer.png Mochi's jump when picked:
+                    KZMart clips through ASF (select-gen/plan.sh, then select-gen/queue.sh), keyed here from the raw
+                    720p clip, sharper than ASF's 1:1 output
+
+    python build_select.py [land stand panel mochi cheer capybara bird]   prints what game.html's SEL needs
+
+Also holds the magenta and white keyers the other builders use. Needs ffmpeg, numpy, scipy, OpenCV and Pillow.
 """
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-from scipy.ndimage import binary_dilation, gaussian_filter, grey_erosion, label
+from scipy.ndimage import binary_fill_holes, gaussian_filter, grey_dilation, grey_erosion, label
 
 ROOT = Path(__file__).resolve().parent
 FIN = ROOT / "final"
-GEN = ROOT.parent / "select character" / "gen"
-# gen-panel.png scaled to 1672x941 is a little taller than the mock-up it was made from: squash it by this and move it
-# this many px down to land its frame on the mock-up's (frame lines measured at y 56.5/865 against 57/859)
-PANEL_SQUASH = 0.992
-PANEL_SHIFT = 1
-# name: (picture on a flat background, keyer, height in mock-up pixels, locked); carousel order left, middle, right
-# nb21-*.png: Nano Banana 2.1 redraws (gen_ai_era.py) of the earlier pictures, on magenta
-FIGURES = {
-    "capybara": (GEN / "nb21-capybara.png", "magenta", 310, True),
-    "cat": (ROOT / "mochi2" / "base.png", "white", 390, False),  # the in-game Mochi's ms-flare design, on white
-    "bird": (GEN / "nb21-bird.png", "magenta", 300, True),
-}
-# figures cut from a bigger sheet: (left, top, right, bottom) as shares of it
-CUT_OUT = {}
-# the gold padlock in a gold diamond on gen-bear.png (the old locked bear): diamond centre and half-diagonal
-BADGE = ((637, 720), 155)
-
-FRAME = (227, 53, 1444, 864)   # outer edge of the panel's dark border (rounded corners, radius 32)
-DIAMONDS = [[(835, 20), (868, 54), (835, 88), (802, 54)], [(835, 896), (864, 863), (835, 830), (806, 863)]]  # top/bottom gems
-ARROWS = [(301, 430, 1), (1369, 430, -1)]  # arrow diamonds on gen-panel.png at 1672x941: centre, side facing inward
-CROP = (220, 18, 1452, 898)    # game.html centres the panel on the middle of this box
+GEN = ROOT.parent / "select character" / "gen"  # nb21-capybara.png, nb21-bird.png: the full-body pictures the clips start from
+LAND_H = 960     # sel-land.png's height: 440 world px, about 2.2x
+SET = ROOT / "mon" / "asf"
+EDGE = 34        # px of the ground tile's top that is grass blades; below it the floor is lawn
+LAWN = np.array([[134, 208, 20], [62, 138, 34]])  # its green, near and at the bottom
+BOARD, BOARD_H = (111, 103, 1171, 405), 160  # panel.mp4: the name board, and the height it is cut down to
+BUTTON = (95, 507, 562, 667)
+GAP = 2          # empty px round each cell: smoothing reads past a cell's edge
+# sheet: (clip, size against the 720p clip, (first, last, step) frames, None: the best loop of 2 to 3.1 s)
+CLIPS = {"mochi": (SET / "selmochi-w/actions/idle", 0.875, None), "cheer": (SET / "selmochi-w/actions/cast", 0.875, (16, 66, 2)),
+         "capybara": (SET / "selcapy-w/actions/idle", 0.58, (46, 94, 1)), "bird": (SET / "selbird-w/actions/idle", 0.58, None)}
 
 
 def key_magenta(path):
@@ -58,40 +53,6 @@ def key_magenta_trim(path):
     rgba = key_magenta(path)
     rgba[..., 3] = grey_erosion(rgba[..., 3], size=5)
     return rgba
-
-
-def padlock_badge():
-    """The gold padlock badge cut out of gen-bear.png: its diamond plus the shackle that pokes above it."""
-    img = np.asarray(Image.open(GEN / "gen-bear.png").convert("RGB"))
-    (cx, cy), r = BADGE
-    shape = Image.new("L", (img.shape[1], img.shape[0]), 0)
-    ImageDraw.Draw(shape).polygon([(cx, cy - r - 4), (cx + r + 4, cy), (cx, cy + r + 4), (cx - r - 4, cy)], fill=255)
-    gold = (img[..., 0] > 150) & (img[..., 1] > 100) & (img[..., 2] < 110) & (img[..., 0].astype(int) - img[..., 2] > 80)
-    mask = np.asarray(shape) > 0
-    mask |= binary_dilation(gold, iterations=6) & (np.abs(np.arange(img.shape[1]) - cx) < r)[None, :]
-    a = gaussian_filter(mask.astype(np.float32), 0.8) * 255
-    box = (slice(cy - r - 10, cy + r + 10), slice(cx - r - 10, cx + r + 10))
-    return Image.fromarray(np.dstack([img, a]).astype(np.uint8)[box], "RGBA")
-
-
-def lock(rgba, badge):
-    """Locked look: the figure filled dark charcoal with only a faint trace of its shading, a light grey rim round the
-    outside, and the padlock badge on its middle."""
-    img = rgba[..., :3].astype(np.float32)
-    a = rgba[..., 3].astype(np.float32) / 255
-    lum = img @ np.array([0.299, 0.587, 0.114], np.float32) / 255
-    col = np.array([42, 45, 51], np.float32) + (lum[..., None] - 0.5) * 24
-    rim_w = max(3, round(rgba.shape[0] * 0.005))
-    rim = binary_dilation(a > 0.5, iterations=rim_w)
-    rim_a = gaussian_filter(rim.astype(np.float32), 1)
-    out_a = np.maximum(a, rim_a)
-    out_col = np.where(a[..., None] > 0.5, col, np.array([112, 116, 124], np.float32))
-    out = Image.fromarray(np.dstack([np.clip(out_col, 0, 255), out_a * 255]).astype(np.uint8), "RGBA")
-    ys, xs = np.nonzero(a > 0.5)
-    w = xs.max() - xs.min()
-    b = badge.resize((round(w * 0.32), round(w * 0.32)), Image.LANCZOS)
-    out.alpha_composite(b, (round(xs.mean() - b.width / 2), round(ys.mean() - b.height / 2)))
-    return np.asarray(out)
 
 
 def key_white(path):
@@ -114,48 +75,159 @@ def key_white(path):
     return np.dstack([np.clip(col, 0, 255), a * 255]).astype(np.uint8)
 
 
-def main():
-    badge = padlock_badge()
-    for name, (path, keyer, height, locked) in FIGURES.items():
-        rgba = key_magenta_trim(path) if keyer == "magenta" else key_white(path)
-        if name in CUT_OUT:
-            h, w = rgba.shape[:2]
-            l, t, r, b = CUT_OUT[name]
-            rgba = rgba[round(t * h):round(b * h), round(l * w):round(r * w)]
-        if locked:
-            rgba = lock(rgba, badge)
-        ys, xs = np.nonzero(rgba[..., 3] > 128)
-        t, b, l, r = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-        rgba = rgba[t:b, l:r]
-        # feet: the middle of the solid pixels in the bottom 6% of the figure
-        feet = np.nonzero(rgba[int((b - t) * 0.94):, :, 3] > 128)[1].mean()
-        k = height / (b - t)
-        out = Image.fromarray(rgba, "RGBA").resize((round((r - l) * k), height), Image.LANCZOS)
-        out.save(FIN / f"select-{name}.png", optimize=True)
-        print(f"{name}: origin {feet / (r - l):.3f}, 1  size {out.size}")
+def land():
+    """The backdrop and the floor, from level 1's own layers."""
+    hills, fields, front = (Image.open(FIN / f"kp-{n}.png").convert("RGBA") for n in ("mountains", "fields", "front"))
+    w, h = fields.size
+    a = hills.resize(fields.size)
+    a.alpha_composite(fields)
+    a = Image.fromarray(np.roll(np.asarray(a), w // 2 - round(w * 0.64), axis=1))  # the open valley to the middle
+    wide = Image.new("RGBA", (w + 80, h))  # the blur reads past the ends: give it what joins there
+    for x in (40 - w, 40, 40 + w):
+        wide.paste(a, (x, 0))
+    k = LAND_H / h
+    wide.filter(ImageFilter.GaussianBlur(3.5)).crop((40, 0, 40 + w, h)).resize((round(w * k), LAND_H), Image.LANCZOS).save(FIN / "sel-land.png", optimize=True)
+    # the floor: the ground tile's grass edge (twice, its own join at the ends) with lawn instead of its soil
+    g = Image.open(FIN / "kp-ground.png").convert("RGBA")
+    out = Image.new("RGBA", (w, 440))
+    lawn = np.zeros((440, 1, 4), np.uint8)
+    t = np.linspace(0, 1, 440 - EDGE)[:, None]
+    lawn[EDGE:, 0, :3] = (1 - t) * LAWN[0] + t * LAWN[1]
+    lawn[EDGE:, 0, 3] = 255
+    out.alpha_composite(Image.fromarray(lawn).resize((w, 440)))
+    edge = np.asarray(g.resize((w // 2, g.height), Image.LANCZOS).crop((0, 0, w // 2, EDGE + 30))).copy()
+    edge[EDGE:, :, 3] = edge[EDGE:, :, 3] * np.linspace(1, 0, 30)[:, None]
+    for x in (0, w // 2):
+        out.alpha_composite(Image.fromarray(edge), (x, 0))
+    plants = front.crop((0, h - 620, w, h)).resize((w // 2, 310), Image.LANCZOS)  # half size, as in the level
+    for x in (0, w // 2):
+        out.alpha_composite(plants, (x, 440 - 310))
+    out.resize((round(w * k), round(440 * k)), Image.LANCZOS).save(FIN / "sel-floor.png", optimize=True)
+    print("sel-land", Image.open(FIN / "sel-land.png").size, "sel-floor", Image.open(FIN / "sel-floor.png").size)
 
-    # empty panel, on the mock-up's pixel grid (FRAME, CROP and game.html's positions are in it)
-    # nb21-panel.png: Nano Banana 2.1 redraw of gen-panel.png, lands on the same pixels (no new offsets needed)
-    gen = Image.open(GEN / "nb21-panel.png").convert("RGB").resize((1672, 941), Image.LANCZOS)
-    # the arrow buttons' inner halves came out a faded grey: mirror the gold outer half of each ring over them
-    g = np.asarray(gen).copy()
-    yy, xx = np.mgrid[:g.shape[0], :g.shape[1]]
-    for cx, cy, inner in ARROWS:
-        d = np.abs(xx - cx) + np.abs(yy - cy)
-        ring = (d > 21) & (d < 40) & (np.sign(xx - cx) == inner)
-        g[ring] = g[yy[ring], 2 * cx - xx[ring]]
-    gen = Image.fromarray(g).resize((1672, round(941 * PANEL_SQUASH)), Image.LANCZOS)
-    panel = Image.new("RGB", (1672, 941))
-    panel.paste(gen, (0, PANEL_SHIFT))
-    # keep only the framed panel and its two gems
-    mask = Image.new("L", panel.size, 0)
-    draw = ImageDraw.Draw(mask)
-    draw.rounded_rectangle(FRAME, radius=32, fill=255)
-    for gem in DIAMONDS:
-        draw.polygon(gem, fill=255)
-    panel.putalpha(mask.filter(ImageFilter.GaussianBlur(0.8)))
-    panel.crop(CROP).save(FIN / "select-panel.png", optimize=True)
-    print("wrote select-panel.png, select-{" + ",".join(FIGURES) + "}.png")
+
+def clip_frames(path, seconds):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-t", str(seconds), "-i", str(path), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                         check=True, capture_output=True).stdout
+    return np.frombuffer(raw, np.uint8).reshape(-1, 720, 1280, 3)
+
+
+def stand():
+    """The empty stage: its clip's still seconds as one median (no codec noise, no falling leaf), cut off its flat backdrop."""
+    im = np.median(clip_frames(ROOT / "select-gen" / "stand.mp4", 4)[24::6], axis=0).astype(np.float32)
+    # its rose backdrop and the shade on it: the one colour here bluer than green and far redder (the hibiscus is not bluer)
+    pink = np.clip((im[..., 2] - im[..., 1] - 4) / 14, 0, 1) * np.clip((im[..., 0] - im[..., 1] - 18) / 25, 0, 1)
+    near, _ = label(pink > 0.5)
+    sizes = np.bincount(near.ravel()); sizes[0] = 0
+    # a petal's pink highlight is a patch of its own with far less green than the backdrop: it stays
+    green = np.bincount(near.ravel(), im[..., 1].ravel()) / np.maximum(np.bincount(near.ravel()), 1)
+    a = 1 - pink * np.isin(near, np.nonzero((sizes > 25) & (green > 55))[0])
+    lab, _ = label(a > 0.5)  # the stage alone: not the generator's mark at its side
+    a[lab != 1 + np.argmax(np.bincount(lab.ravel())[1:])] = 0
+    save_cut(im, np.clip(gaussian_filter(grey_erosion(a, size=3), 0.7), 0, 1), "sel-stand")
+
+
+def save_cut(im, a, name):
+    img = Image.fromarray(np.dstack([im, a * 255]).clip(0, 255).astype(np.uint8), "RGBA")
+    img = img.crop(img.split()[3].point(lambda v: 255 * (v > 40)).getbbox())
+    img.save(FIN / f"{name}.png", optimize=True)
+    print(name, img.size)
+
+
+def rounded(rgb, r, name, rim=4):
+    """A piece cut out as a rounded box, with a dark line round it like the other props."""
+    h, w = rgb.shape[:2]
+    def box(gap, r):
+        m = Image.new("L", ((w + 2 * rim) * 4, (h + 2 * rim) * 4), 0)
+        ImageDraw.Draw(m).rounded_rectangle([gap * 4, gap * 4, m.width - 1 - gap * 4, m.height - 1 - gap * 4], r * 4, fill=255)
+        return m.resize((w + 2 * rim, h + 2 * rim), Image.LANCZOS)
+    out = Image.new("RGBA", (w + 2 * rim, h + 2 * rim), (43, 21, 10, 255))
+    out.paste(Image.fromarray(rgb.clip(0, 255).astype(np.uint8)), (rim, rim), box(rim + 1, r).crop((rim, rim, rim + w, rim + h)))
+    out.putalpha(box(0, r + rim))
+    out.save(FIN / f"{name}.png", optimize=True)
+    print(name, out.size)
+
+
+def panel():
+    """The name board, its flower (apart: it sways) and the button, all empty: game.html writes on them."""
+    f = clip_frames(ROOT / "select-gen" / "panel.mp4", 15)
+    im = np.median(f[::8], axis=0).astype(np.float32)  # a beam of light sweeps over the wood: not in the median
+    b = im[BOARD[1]:BOARD[3], BOARD[0]:BOARD[2]].copy()
+    n, k = 240, np.clip((np.arange(240) - 200) / 40, 0, 1)[None, :, None]  # the flower's corner: the right one, mirrored
+    b[:, :n] = b[:, :-n - 1:-1] * (1 - k) + b[:, :n] * k
+    top, low, k = b[:BOARD_H // 2 + 12], b[-(BOARD_H // 2) - 12:], np.linspace(0, 1, 24)[:, None, None]  # lower: its middle taken out
+    rounded(np.concatenate([top[:-24], top[-24:] * (1 - k) + low[:24] * k, low[24:]]), 62, "sel-panel")
+    rounded(im[BUTTON[1]:BUTTON[3], BUTTON[0]:BUTTON[2]], 64, "sel-btn")
+    one = f[48].astype(np.float32)  # it moves: one frame
+    r, g, bl = one[..., 0], one[..., 1], one[..., 2]
+    a = np.maximum(np.clip((r - g - 75) / 25, 0, 1), np.clip((g - np.maximum(r, bl) - 12) / 22, 0, 1) * np.clip((g - 62) / 25, 0, 1))
+    a[:, 330:] = 0; a[290:] = 0
+    lab, _ = label(a > 0.4)
+    size = np.bincount(lab.ravel()); size[0] = 0
+    a = binary_fill_holes(np.isin(lab, np.nonzero(size > 300)[0])).astype(np.float32)
+    a = np.clip(gaussian_filter(grey_erosion(a, size=3), 0.7), 0, 1)
+    rim = np.clip(gaussian_filter(grey_dilation(a, size=7), 1.0) * 1.3, 0, 1)  # the props' dark outline
+    save_cut(one * a[..., None] + np.float32([43, 21, 10]) * (1 - a[..., None]), rim, "sel-flower")
+
+
+def best_loop(path):
+    """The stretch (first frame, frame after the last) of the whole 15 s whose end runs best into its start: the frame
+    after it, and the ones either side, like the first and its neighbours. Its seam may not show: no bigger than a step."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-vf", "scale=320:180:flags=area", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                         check=True, capture_output=True).stdout
+    g = np.frombuffer(raw, np.uint8).reshape(-1, 320 * 180 * 3).astype(np.float32)
+    sq = (g ** 2).mean(1)
+    d = np.sqrt(np.maximum(sq[:, None] + sq[None] - 2 * (g @ g.T) / g.shape[1], 0))
+    e, a, b = min((max(d[a, b], d[a - 1, b - 1], d[a + 1, b + 1]), a, b) for a in range(6, len(g) - 50) for b in range(a + 48, min(a + 76, len(g) - 1)))
+    step = np.median([d[i, i + 1] for i in range(a, b)])
+    print(f"  loop {a}..{b}, seam {e:.1f}, a step {step:.1f}")
+    assert e < step * 1.2, "the loop would jerk: film it again, calmer"
+    return a, b
+
+
+def keyed_clip(path, first, last, step=1):
+    """Frames off their magenta: a pixel goes as far as its red and blue lead its green."""
+    out = []
+    for f in clip_frames(path, last / 24 + 0.1)[first:last:step]:
+        f = f.astype(np.float32)
+        lead = np.minimum(f[..., 0], f[..., 2]) - f[..., 1]
+        k = np.median(lead[:12])
+        a = np.clip((0.72 * k - lead) / (0.4 * k), 0, 1)
+        lab, _ = label(a > 0.15)
+        size = np.bincount(lab.ravel()); size[0] = 0
+        a[~np.isin(lab, np.nonzero(size >= size.max() * 0.004)[0])] = 0
+        rim = gaussian_filter((a < 0.98).astype(np.float32), 2.5) > 0.02  # the edge and ~5 px in: no pink left on it
+        spill = np.clip(lead, 0, None) * rim
+        f[..., 0] -= spill; f[..., 2] -= spill
+        out.append(np.dstack([f, a * 255]).clip(0, 255).astype(np.uint8))
+    return out
+
+
+def sheet(name):
+    path, k, span = CLIPS[name]
+    clip = path / "raw169.mp4"
+    fr = keyed_clip(clip, *(span or best_loop(clip)))
+    f0 = (keyed_clip(clip, 0, 1) if span else fr)[0][..., 3] > 128  # standing: where the feet are
+    ys = np.nonzero(f0.any(1))[0]
+    foot = np.nonzero(f0[ys[-1] - round((ys[-1] - ys[0]) * 0.06):ys[-1]])[1]
+    ax, ay = (foot.min() + foot.max()) / 2, ys[-1] + 1
+    box = np.nonzero(np.max([f[..., 3] for f in fr], axis=0) > 12)
+    y0, y1, x0, x1 = box[0].min(), box[0].max() + 1, box[1].min(), box[1].max() + 1
+    cw, ch = round((x1 - x0) * k) + 2 * GAP, round((y1 - y0) * k) + 2 * GAP
+    cols = min(len(fr), 4096 // cw); rows = -(-len(fr) // cols)
+    assert rows * ch <= 4096, (rows, ch)
+    out = Image.new("RGBA", (cols * cw, rows * ch))
+    for i, f in enumerate(fr):
+        c = Image.fromarray(f[y0:y1, x0:x1], "RGBA").resize((cw - 2 * GAP, ch - 2 * GAP), Image.LANCZOS)
+        out.paste(c, (i % cols * cw + GAP, i // cols * ch + GAP))
+    out.save(FIN / f"sel-{name}.png", optimize=True)
+    print(f"sel-{name}: cell {cw}, {ch}  frames {len(fr)}  origin {((ax - x0) * k + GAP) / cw:.3f}, {((ay - y0) * k + GAP) / ch:.3f}"
+          f"  standing {round((ys[-1] - ys[0] + 1) * k)} px  sheet {out.size}")
+
+
+def main():
+    for part in sys.argv[1:] or ["land", "stand", "panel", *CLIPS]:
+        {"land": land, "stand": stand, "panel": panel}.get(part, lambda: sheet(part))()
 
 
 if __name__ == "__main__":

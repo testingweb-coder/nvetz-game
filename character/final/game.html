@@ -14,6 +14,13 @@
 <title>nvetz</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1a22; }
+  /* opened upright from the home screen, an iPhone makes the page one status bar too short and leaves a strip at the
+     bottom in html's colour. A root of 100vh, free to overflow, makes it grow to the whole screen within a second
+     (github.com/LivingSparks10/ios-pwa-status-bar-gap); 100% or 100dvh does not */
+  @media (display-mode: standalone), (display-mode: fullscreen) {
+    html, body { height: 100vh; overflow: visible; overscroll-behavior: none; }
+  }
+  html:has(.splash:not(.out)) { background: #fff; } /* until then the strip is the intro's white */
   /* phones: no pinch-zoom, scrolling or long-press menu while thumbs are on the on-screen buttons */
   body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   /* a phone held upright: the whole page is turned a quarter, so the game is sideways from the start (the world is 440
@@ -261,6 +268,9 @@ const LEVELS = {
         monster: { atlas: "straycat", name: "stray cat", cell: [192, 192], feet: 180, scale: 0.6, body: [100, 100],
                    count: 6, hp: 1, dmg: 1, speed: 210, jump: 450 } },
 };
+// 5-10 are still the early boss rounds: not in the game, "Coming soon" on the map, until each is a level of its own
+const READY = 4;
+for (const n in LEVELS) if (n > READY) delete LEVELS[n];
 const LEVEL_COUNT = 10;
 const TITLE_ANIM = {"titleBird": {x: 137.2, y: 109.0, n: [70]}, "titleCapybara": {x: -7.8, y: 566.6, n: [48]}, "titleMochi": {x: 350.9, y: 475.0, n: [90, 16]}, "titleBulldog": {x: 2012.4, y: 367.4, n: [96]}}; // title-screen idles (build_title_anim.py prints these)
 const LEVEL_NAMES = ["Kampung Adventure", "Kampung Orchard", "Kampung Beach", "Rainforest", "Mangrove River", "Limestone Cave",
@@ -505,7 +515,7 @@ class Game extends Phaser.Scene {
     this.lives = data.lives ?? LIVES;
     this.L = LEVELS[this.levelN]; this.BC = this.L.boss;
     this.plat = this.L.type === "platform"; this.over = false;
-    this.titleLife = this.titlePose = null; this.opening = false;
+    this.titleLife = this.titlePose = null; this.opening = false; this.notice = data.notice;
     this.titleCard = null; // reused scene object: back at the title, the first fitCams() must not rebuild the destroyed one
     // the scene object is reused on restart: what the last scene drew is destroyed, fitCams() must not lay it out again
     this.platHud = this.bossHud = this.gear = this.pauseCard = this.banner = this.boss = this.pad = this.padBox = null; this.inRoom = false;
@@ -516,6 +526,8 @@ class Game extends Phaser.Scene {
     const note = document.getElementById("loading"), text = note.lastElementChild, want = this.wants(), missing = ([key]) => want(key) && !this.textures.exists(key) && (this.started || TITLE_FIRST.test(key));
     this.load.on("start", () => { text.textContent = "Loading…"; note.style.display = ""; });
     this.load.on("progress", f => { text.textContent = `Loading… ${Math.round(f * 100)}%`; });
+    this.lost = false;
+    this.load.on("loaderror", () => { this.lost = true; });
     for (const [key, f] of Object.entries(ASSETS.image).filter(missing)) this.load.image(key, fileUrl(f));
     for (const [key, [png, json]] of Object.entries(ASSETS.atlas).filter(missing)) this.load.atlas(key, fileUrl(png), fileUrl(json));
     for (const [key, [png, cell, cellH]] of Object.entries(ASSETS.spritesheet).filter(missing)) this.load.spritesheet(key, fileUrl(png), { frameWidth: cell, frameHeight: cellH ?? cell });
@@ -547,7 +559,7 @@ class Game extends Phaser.Scene {
         const here = rest.waits.filter(w => !w.keys.some(k => left.has(k)));
         rest.waits = rest.waits.filter(w => !here.includes(w));
         here.forEach(w => w.fn());
-        if (!left.size) this.checkTextures();
+        if (!left.size) { this.checkTextures(); keepOffline(); }
       }
     };
     for (let i = 0; i < 4; i++) lane();
@@ -616,6 +628,8 @@ class Game extends Phaser.Scene {
   }
 
   create() {
+    // no internet, and this level not kept on the phone yet: back to the title rather than a level with holes in it
+    if (this.started && this.lost) return this.scene.restart({ notice: "This level needs internet the first time" });
     // text is drawn at the camera zoom so it stays sharp when the game is scaled up
     this.textRes = Math.min(3, Math.ceil(this.scale.gameSize.height / H));
     this.events.on("addedtoscene", o => { if (o.type === "Text") o.setResolution(this.textRes); });
@@ -633,6 +647,7 @@ class Game extends Phaser.Scene {
       const left = setTimeout(end, Math.max(0, 4600 - (!come ? 2600 : come.startTime === null ? 0 : document.timeline.currentTime - come.startTime)));
       note.onpointerdown = () => { clearTimeout(left); end(); };
     }
+    else if (this.notice) { note.lastElementChild.textContent = this.notice; setTimeout(hide, 2500); }
     else hide();
   }
 
@@ -1188,8 +1203,8 @@ class Game extends Phaser.Scene {
     const pw = Math.min(VW - 24, 420), ph = pw * 162 / 1500, py = H - 8 - ph / 2, panelL = VW / 2 - pw / 2, panelR = VW / 2 + pw / 2;
     const s = Math.max(VW / iw, H / ih), mw = iw * s, mh = ih * s;
     // every stop in view at marker size mk: its head below the title bar, its label clear of the panel and the edges
-    const fits = (mx, my, mk) => [...MAP_STOPS, SPECIAL_STOP].every(([nx, ny]) => {
-      const x = mx + nx * mw, y = my + ny * mh, k = mh / H * mk, lw = 34 * k, bottom = y + 22 * k;
+    const fits = (mx, my, mk) => [...MAP_STOPS, SPECIAL_STOP].every(([nx, ny], i) => {
+      const x = mx + nx * mw, y = my + ny * mh, k = mh / H * mk, lw = (i === MAP_STOPS.length ? 46 : 34) * k, bottom = y + 22 * k; // "Special" is a longer label
       const underPanel = x + lw > panelL && x - lw < panelR, head = 0.3 * MAP_MARK_H * mh * mk; // half her head and ears
       const underTop = Math.abs(x - VW / 2) < 75 * ui + head || x - head < 46 || x + head > VW - 46; // the title pill, back, close
       return y - MAP_MARK_H * mh * mk >= (underTop ? MAP_TOP : 2) && x - lw >= 4 && x + lw <= VW - 4 && bottom <= (underPanel ? py - ph / 2 - 2 : H - 3);
@@ -1208,7 +1223,8 @@ class Game extends Phaser.Scene {
     const k = mh / H * mk; // markers and labels grow and shrink with the map, times their fitting factor
     this.mapK = k;
     this.mapStops = [...MAP_STOPS, SPECIAL_STOP].map(([nx, ny], i) => {
-      const n = i + 1, sp = n === SPECIAL, x = mx + nx * mw, y = my + ny * mh, open = sp ? progress.specials.length > 0 : progress.open(n);
+      const n = i + 1, sp = n === SPECIAL, edge = (sp ? 46 : 34) * k + 4, y = my + ny * mh, open = sp ? progress.specials.length > 0 : progress.open(n);
+      const x = Phaser.Math.Clamp(mx + nx * mw, edge, VW - edge); // a window too narrow for the whole road: its ends stay in view
       const art = sp ? "mapSpecial" : "mapMochi" + n, key = open ? art : this.mapTexture(art, "grey");
       const halo = this.add.image(x, y, this.mapTexture(art, "glow")).setAlpha(0);
       halo.setOrigin(0.5, 1 - MAP_HALO / halo.height); // its feet on hers
@@ -2289,7 +2305,35 @@ const start = () => {
     if (UPRIGHT.matches) [x, y] = [scale.canvasBounds.left + y * DPR / scale.displayScale.x, scale.canvasBounds.top + (innerWidth - x) * DPR / scale.displayScale.y];
     plain.call(input, pointer, x, y, moved);
   };
-  window.addEventListener("resize", () => game.scale.resize(...canvasSize())); // emits "resize": the scene's fitCams re-zooms
+  const fit = () => game.scale.resize(...canvasSize()); // emits "resize": the scene's fitCams re-zooms
+  let late;
+  window.addEventListener("resize", () => {
+    fit();
+    clearTimeout(late); // an iPhone turning round can still give the old size in its last "resize"
+    late = setTimeout(() => { const [w, h] = canvasSize(); if (w !== game.scale.width || h !== game.scale.height) fit(); }, 700);
+  });
+};
+
+// the web version without internet: sw.js keeps each file that passes through it. Sent through it here, once the title has
+// all its pictures: what was loaded before it ran, and for a game on the home screen every level's files too, once
+const ON_HOME = !!navigator.standalone || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches; // now: a tap's fullscreen matches as well
+let keeping = false;
+const keepOffline = async () => {
+  if (location.protocol !== "https:" || !navigator.serviceWorker || keeping) return;
+  keeping = true;
+  try {
+    await navigator.serviceWorker.register("sw.js");
+    if (!navigator.serviceWorker.controller) await new Promise(r => navigator.serviceWorker.addEventListener("controllerchange", r, { once: true }));
+    const used = [...performance.getEntriesByType("resource").map(e => e.name), ...[...document.scripts].map(s => s.src)];
+    const wants = builtLevels.map(n => Game.prototype.wants.call({ started: true, levelN: n, L: LEVELS[n], BC: LEVELS[n].boss, plat: LEVELS[n].type === "platform" }));
+    const rest = ON_HOME ? Object.values(ASSETS).flatMap(o => Object.entries(o)).filter(([key]) => wants.some(w => w(key))).flatMap(([, f]) => f).filter(f => typeof f === "string") : [];
+    const cache = await caches.open("nvetz"); // KEEP in sw.js
+    for (const url of new Set([".", ...used, ...rest].filter(Boolean).map(f => new URL(f, document.baseURI).href))) {
+      if (url !== new URL(".", document.baseURI).href && !url.includes("?v=") || await cache.match(url)) continue;
+      await (await fetch(url)).blob(); // one at a time: the game may be playing
+    }
+  } catch {} // the line dropped: on from here the next time the title opens
+  keeping = false;
 };
 
 start();

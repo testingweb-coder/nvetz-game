@@ -39,7 +39,7 @@ def main():
         html = html.replace(f'"{name}"', f'"{versioned(out.name)}"')
         kept.add(out.name)
         total += out.stat().st_size
-    for name in (*STUDIO, "lib/phaser.min.js", "sfx.js", "level1.js", "level2.js", "level3.js", "level4.js", "platformer.js"):
+    for name in (*STUDIO, "sw.js", "lib/phaser.min.js", "sfx.js", "level1.js", "level2.js", "level3.js", "level4.js", "platformer.js"):
         shutil.copyfile(FIN / name, DOCS / name)
         kept.add(name)
         total += (DOCS / name).stat().st_size
@@ -69,7 +69,7 @@ def main():
     for name in STUDIO:
         assert html.count(f"url({name})") == 1, f"game.html no longer shows {name} the expected way"
         html = html.replace(f"url({name})", f"url({versioned(name)})")
-    for name in ("manifest.webmanifest", "icon-180.png", "sfx.js", "level1.js", "level2.js", "level3.js", "level4.js", "platformer.js"):
+    for name in ("manifest.webmanifest", "icon-180.png", "lib/phaser.min.js", "sfx.js", "level1.js", "level2.js", "level3.js", "level4.js", "platformer.js"):
         assert html.count(f'"{name}"') == 1, f"game.html names {name} more or less than once"
         html = html.replace(f'"{name}"', f'"{versioned(name)}"')
     (DOCS / "index.html").write_text(html, encoding="utf-8")

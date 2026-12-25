@@ -14,6 +14,7 @@
 <title>nvetz</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1a22; }
+  html { --bar: env(safe-area-inset-top, 0px); } /* the phone's clock bar, where the page lies under it: see barW() */
   /* opened upright from the home screen, an iPhone makes the page one status bar too short and leaves a strip at the
      bottom in html's colour. A root of 100vh, free to overflow, makes it grow to the whole screen within a second
      (github.com/LivingSparks10/ios-pwa-status-bar-gap); 100% or 100dvh does not */
@@ -139,7 +140,7 @@ function dash(canvas, strip, gone) { // gone: called as she leaves the screen fo
 <script src="level2.js?v=4d188b30d2"></script>
 <script src="level3.js?v=d31f62df2e"></script>
 <script src="level4.js?v=e279c8f89d"></script>
-<script src="platformer.js?v=6bb2059c55"></script>
+<script src="platformer.js?v=2ea74aa580"></script>
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
 {
@@ -911,6 +912,16 @@ class Game extends Phaser.Scene {
     this.drawPad();
   }
 
+  // Mochi's panel, clear of the phone's clock bar (its lives and power-up: layoutPlatHud, its paws: drawHud)
+  layoutPanel() {
+    const dx = this.barW();
+    this.hudPanel.x = this.hudFront.x = PANEL_X + dx;
+    for (const o of [this.portraitBg, ...this.portrait]) o.x = PORTRAIT_X * HUD_S + dx;
+    for (const g of [this.manaBar, ...this.portraitMasks]) g.x = dx;
+    this.nameLabel.x = 115 * HUD_S + HUD_DX + dx;
+    this.drawHud();
+  }
+
   // the boss plate at the right, under the top row (timer, pills, ⚙), its right end in line with the ⚙'s
   layoutBossHud() {
     const P = BOSS_PLATE, x = this.viewW() - 6 - BOSS_W * BOSS_S, y = 54;
@@ -999,13 +1010,20 @@ class Game extends Phaser.Scene {
     else { this.setPaused(false); this.scene.restart({ skipTitle: false }); }
   }
 
-  // logical width that fits the window at the fixed 440 height (the world's visible width)
+  // an iPhone held upright, the game opened from its home screen: the clock bar lies over the game's left end, and iOS
+  // blurs what is under it (a page cannot turn that off). What must be read or tapped there moves in by this much, px
+  barW() {
+    const bar = UPRIGHT.matches ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bar")) || 0 : 0;
+    return Math.max(0, bar * DPR * H / this.scale.gameSize.height - HUD_DX); // the pieces already stand in by HUD_DX
+  }
+
+  // logical width that fits the window at the fixed 440 height (a level shows more of its world: worldW)
   viewW() { return this.scale.gameSize.width * H / this.scale.gameSize.height; }
 
   // zoom both cameras so 440 world pixels fill the window height; re-place the edge-anchored HUD
   fitCams() {
     const { width, height } = this.scale.gameSize, z = height / H;
-    this.cameras.main.setSize(width, height).setZoom(z);
+    this.cameras.main.setSize(width, height).setZoom(this.started && this.plat ? height / this.viewH() : z);
     this.uiCam.setSize(width, height).setZoom(z).setRoundPixels(false); // no pixel snapping: the floating logo moves smoothly
     const res = Math.min(3, Math.ceil(z));
     if (res !== this.textRes) {
@@ -1014,7 +1032,7 @@ class Game extends Phaser.Scene {
       walk(this.children.list);
     }
     if (this.bossHud) this.layoutBossHud();
-    if (this.gear) this.drawGear();
+    if (this.gear) { this.drawGear(); this.layoutPanel(); }
     if (this.pauseCard) { this.pauseCard.destroy(); this.buildPause(); } // re-centre the open settings panel
     if (this.banner) this.banner.setPosition(this.viewW() / 2, this.viewW() < 700 ? 154 : 110); // a narrow view: under the boss's plate, not across it
     if (this.inRoom) this.fitRoom(); // the bonus room stays as wide as the window
@@ -1077,7 +1095,7 @@ class Game extends Phaser.Scene {
     this.titlePose?.ms.forEach((ms, i) => this.titleTweens[i].seek(ms % (this.titleTweens[i].data[0].duration * 2)));
     c.add([glow, logo]);
     if (this.titleView === "controls") this.buildControls(c, cx); else this.buildMenu(c, cx);
-    const ver = this.add.text(32, H - 22, "v0.1", foot).setOrigin(0.5);
+    const ver = this.add.text(32 + this.barW(), H - 22, "v0.1", foot).setOrigin(0.5);
     const hint = this.add.text(VW - 28, H - 22, this.titleView === "controls" ? (this.touch ? "Tap to go back" : "Esc / Enter  back") : (this.touch ? "Tap a button" : "↑ ↓  select    |    Enter  confirm"), foot).setOrigin(1, 0.5);
     this.plate(g, ver.x, ver.y, ver.width + 30, 22, 0x0b3338, 0.9, 1.5);
     this.plate(g, hint.x - hint.width / 2, hint.y, hint.width + 30, 22, 0x0b3338, 0.9, 1.5);
@@ -1141,8 +1159,8 @@ class Game extends Phaser.Scene {
     const body = (px, color) => ({ fontFamily: "Trebuchet MS, Tahoma, sans-serif", fontSize: Math.round(px * pk) + "px", color });
     const tt = this.add.image(cx, 22, "mapTitle").setScale(0.33 * ui, 0.25 * ui);
     const tx = this.add.text(cx, 21, "SELECT CHARACTER", { font: `bold ${Math.round(14 * ui)}px Georgia`, color: "#24343a" }).setOrigin(0.5);
-    this.mapBack = { x: 26, y: 24 }; this.mapClose = { x: VW - 26, y: 24 };
-    this.selectArrows = [{ x: 30, y: 236 }, { x: VW - 30, y: 236 }];
+    this.mapBack = { x: 26 + this.barW(), y: 24 }; this.mapClose = { x: VW - 26, y: 24 };
+    this.selectArrows = [{ x: 30 + this.barW(), y: 236 }, { x: VW - 30, y: 236 }];
     const round = (p, key) => this.add.image(p.x, p.y, key).setScale(40 / 120);
     const back = round(this.mapBack, "mapBack"), close = round(this.mapClose, "mapClose");
     this.selectArrowImgs = this.selectArrows.map((p, i) => round(p, "mapBack").setFlipX(i === 1));
@@ -1251,7 +1269,7 @@ class Game extends Phaser.Scene {
     // (ui: narrow windows shrink the corner pieces a little, set above)
     const tt = this.add.image(VW / 2, 22, "mapTitle").setScale(0.25 * ui);
     const tx = this.add.text(VW / 2, 21, "SELECT LEVEL", { font: `bold ${Math.round(14 * ui)}px Georgia`, color: "#24343a" }).setOrigin(0.5);
-    this.mapBack = { x: 26, y: 24, r: 18 }; this.mapClose = { x: VW - 26, y: 24, r: 18 };
+    this.mapBack = { x: 26 + this.barW(), y: 24, r: 18 }; this.mapClose = { x: VW - 26, y: 24, r: 18 };
     const back = this.add.image(this.mapBack.x, this.mapBack.y, "mapBack").setScale(40 / 120);
     const close = this.add.image(this.mapClose.x, this.mapClose.y, "mapClose").setScale(40 / 120);
     const panel = this.add.image(VW / 2, py, "mapPanel").setScale(pw / 1500);
@@ -1795,7 +1813,8 @@ class Game extends Phaser.Scene {
     // hud-portrait-anim.png (build_portrait_anim.py, filmed on Nexabot): the ring's inside is each frame's bottom
     // 256x256, her head reaches above. Over the ring: only above her chin, and not her tail (at the left, lower down)
     const px = PORTRAIT_X * HUD_S, py = PORTRAIT_Y * HUD_S, pr = 31.5 * HUD_K, ps = 2.3 * pr / 256; // 2.3, not 2: she sits a little forward, bigger than the ring
-    const mask = draw => { const g = this.make.graphics().setScrollFactor(0).fillStyle(0xffffff); draw(g); return g.createGeometryMask(); };
+    this.portraitMasks = [];
+    const mask = draw => { const g = this.make.graphics().setScrollFactor(0).fillStyle(0xffffff); draw(g); this.portraitMasks.push(g); return g.createGeometryMask(); };
     this.portraitBg = this.add.circle(px, py, pr, 0x104850).setScrollFactor(0).setDepth(10.9);
     if (!this.anims.exists("hudPortrait")) this.anims.create({ key: "hudPortrait", frames: this.anims.generateFrameNumbers("hudPortrait", { end: 50 }), frameRate: 12, repeat: -1 }); // straight round: the sheet's last frame runs on into its first (build_portrait_anim.py)
     const over = g => { g.fillRect(px - 2 * pr, py - 4 * pr, 4 * pr, 3.9 * pr); g.fillRect(px - 0.5 * pr, py - pr, 2.5 * pr, 1.2 * pr); };
@@ -2128,10 +2147,10 @@ class Game extends Phaser.Scene {
 
   // bitten: the portrait shakes and flushes red, the paws just lost blink red before going empty
   hudHit(lost = 1) {
-    const p = this.portrait;
+    const p = this.portrait, dx = this.barW();
     p.forEach(o => o.setTint(0xff6a5a)); this.time.delayedCall(250, () => p.forEach(o => o.clearTint()));
-    this.tweens.add({ targets: p, x: (PORTRAIT_X + 4) * HUD_S, duration: 40, yoyo: true, repeat: 3, onComplete: () => p.forEach(o => o.setX(PORTRAIT_X * HUD_S)) });
-    const g = this.add.graphics().setScrollFactor(0).setDepth(12).setScale(HUD_S);
+    this.tweens.add({ targets: p, x: (PORTRAIT_X + 4) * HUD_S + dx, duration: 40, yoyo: true, repeat: 3, onComplete: () => p.forEach(o => o.setX(PORTRAIT_X * HUD_S + this.barW())) });
+    const g = this.add.graphics({ x: dx }).setScrollFactor(0).setDepth(12).setScale(HUD_S);
     for (let i = 0; i < lost && this.heroHP + i < HERO_HP; i++) this.drawPaw(g, PAW_X + (this.heroHP + i) * PAW_GAP, PAW_Y, 0xff5a4a, 1);
     this.tweens.add({ targets: g, alpha: 0, duration: 120, yoyo: true, repeat: 2, onComplete: () => g.destroy() });
   }
@@ -2177,7 +2196,7 @@ class Game extends Phaser.Scene {
     // plate, portrait ring and paw sockets are the hudPanel piece; lost paws stay as faint outlines
     g.save().scaleCanvas(HUD_S, HUD_S);
     for (let i = 0; i < HERO_HP; i++) {
-      const full = i < this.heroHP, x = PAW_X + i * PAW_GAP;
+      const full = i < this.heroHP, x = PAW_X + i * PAW_GAP + this.barW() / HUD_S;
       if (full) g.fillStyle(0x3ddc84, 0.25).fillCircle(x, PAW_Y, 9);
       this.drawPaw(g, x, PAW_Y - 1, full ? 0x4cef8f : 0xffffff, full ? 1 : 0.18);
     }

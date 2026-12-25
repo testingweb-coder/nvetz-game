@@ -8,7 +8,8 @@ const PLAT = {
   JUMP_V: 528, G_HOLD: 1320, G_CUT: 4000, G_FALL: 2200, // px/s, px/s²: the first jump, held: ~105 px
   // the second jump rises to JUMP_TOP above the take-off whenever it is pressed, so up onto a hit-block from the ground
   // (162 px), but by no less and no more than AIR_RISE: some lift at the very top, no rocket out of a pit
-  JUMP_TOP: 180, AIR_RISE: [70, 175], // px
+  // Up where it would leave the view it is a short hop, AIR_LOW
+  JUMP_TOP: 180, AIR_RISE: [70, 175], AIR_LOW: 30, // px
   RUN_JUMP: 1.03, RUN_JUMP_AT: 190, // a take-off faster than this (px/s) jumps this much harder: ~112 px
   ACC: 1500, DEC: 2100, AIR: 0.65, // px/s² speeding up, braking; share of both in the air
   AIR_DRAG: 150,   // px/s² lost in the air with no direction held: a jump keeps its momentum
@@ -22,10 +23,13 @@ const PLAT = {
   CAM_SWING: 6,    // how fast it swaps (1/s): over in about 5 / this, 0.8 s
   MAX_FALL: 900,
   REACH: 97,       // punch box: from 10 px behind Mochi's centre to just past the fist (77 px); 120 hit from afar
-  LOOK: 0.2,       // camera leads by this share of the view: Mochi rides ~30% from the trailing edge
-  CAM_FEET: 142,   // the camera rises with Mochi once the feet are higher than this on screen (up to the ears it is 134 px,
-                   // the head stays in view): above the second jump off the ground (feet at ~144), or the whole background
-                   // hops with every jump
+  LOOK: 0.17,      // camera leads by this share of the view: Mochi rides ~33% from the trailing edge, clear of the
+                   // joystick going right and of the jump button going left
+  // the view of a level, taller than the menus' H: a jump off a hit-block (feet at ~50) still fits under its top, so the
+  // camera stays still; at 440 the whole background rose with every such jump. A strip of the plants below is left out
+  VIEW: 520, VIEW_TOP: -110,
+  CAM_FEET: 142,   // the camera rises with Mochi only once the feet are nearer than this to the view's top (up to the ears
+                   // it is 134 px, the head stays in view): a jump off level 4's high branches
   CAM_LAG: 0.06,   // s the camera trails a rising Mochi by: it aims this far ahead
   CAM_UP: 260,     // how far above the level's top the camera may rise (a jump off the highest platform)
   INVULN: 1500,    // ms safe after a respawn
@@ -132,6 +136,12 @@ ${W.amp ? `  float reach = ${f(W.amp)} * (1.0 - smoothstep(${f(W.top)}, ${f(W.ba
 }
 
 const PlatformMixin = {
+  // what the camera shows of the world, at rest: its top, height and width. A bonus room is one picture, H high
+  viewTop() { return this.inRoom ? 0 : PLAT.VIEW_TOP; },
+  viewH() { return this.inRoom ? H : PLAT.VIEW; },
+  viewMid() { return this.viewTop() + this.viewH() / 2; },
+  worldW() { return this.viewW() * this.viewH() / H; },
+
   drawPlatWorld() {
     const LV = this.LV = this.L.data, A = this.art = this.L.art || "kp";
     WORLD = LV.width;
@@ -142,9 +152,9 @@ const PlatformMixin = {
     // up-and-down repeat drew the picture's bottom row as a line along its top.
     // fy: share of the camera's rise the layer follows (the sky stays put on screen, the rest drop away by depth)
     this.parallax = [["kpSky", 0.04, 0, -12, 1], [A + "Mountains", 0.18, 0.18, -11, 1], [A + "Fields", 0.42, 0.42, -10, 1], [A + "Front", 1.2, 1.2, 6, 0.5]].map(([key, f, fy, d, s]) => {
-      const t = this.textures.get(key).getSourceImage(), sc = H * s / t.height;
+      const t = this.textures.get(key).getSourceImage(), sky = key === "kpSky", h = sky ? PLAT.VIEW : H * s, sc = h / t.height;
       // mirror (PLAT_ART): a picture whose ends do not join: every other copy is drawn flipped, each end meets its mirror
-      return { key, f, fy, d, sc, y0: H - H * s, tw: t.width * sc, imgs: [], pipe: windPipeline(this.game, key, t.width, t.height), mirror: PLAT_ART[A].mirror?.includes(key.slice(A.length)) };
+      return { key, f, fy, d, sc, y0: sky ? PLAT.VIEW_TOP : H - h, tw: t.width * sc, imgs: [], pipe: windPipeline(this.game, key, t.width, t.height), mirror: PLAT_ART[A].mirror?.includes(key.slice(A.length)) };
     });
     const C = LIFE[A], key = A + "Life";
     this.life = [];
@@ -176,7 +186,7 @@ const PlatformMixin = {
       // the first copy's number along the row: odd ones are flipped. From m, not floor(x*f/tw): at the start x is a
       // hair below 0, m rounds to 0 but floor gave -1, and the first copy showed flipped until Mochi moved
       const n = Math.round((at - m) / L.tw);
-      L.imgs.forEach((im, i) => im.setPosition(x0 + i * L.tw, L.y0 + y * (1 - L.fy)).setFlipX(L.mirror && (n + i) % 2 !== 0).setVisible(!this.inRoom));
+      L.imgs.forEach((im, i) => im.setPosition(x0 + i * L.tw, L.y0 + (y - PLAT.VIEW_TOP) * (1 - L.fy)).setFlipX(L.mirror && (n + i) % 2 !== 0).setVisible(!this.inRoom));
     }
     this.moveLife(x, y, w);
   },
@@ -201,7 +211,7 @@ const PlatformMixin = {
         }
         u = a.u || 0;
       }
-      a.setPosition(x - 100 + (((u - x * C.f) % span) + span) % span, C.y + v + y * (1 - C.f));
+      a.setPosition(x - 100 + (((u - x * C.f) % span) + span) % span, C.y + v + (y - PLAT.VIEW_TOP) * (1 - C.f));
       a.setVisible(!this.inRoom && (C.move !== "leap" || a.anims.isPlaying));
     });
   },
@@ -322,9 +332,9 @@ const PlatformMixin = {
     this.wasGround = true; this.airVy = 0; this.landUntil = 0;
     this.jumpCut = false; this.stompChain = 0; this.stompSafe = 0; this.skidDust = 0; this.skidding = false;
     this.leadDir = 1; this.leadTurn = 0; this.lookV = 0; // the camera's lead: the way Mochi has been moving (right at the start)
-    this.lookX = -this.viewW() * PLAT.LOOK;
+    this.lookX = -this.worldW() * PLAT.LOOK;
     // the camera may rise above the level when Mochi jumps high (followOffset y, set in aimCamera)
-    this.cameras.main.setBounds(0, -PLAT.CAM_UP, WORLD, H + PLAT.CAM_UP).startFollow(h, true, 0.1, 0.3, this.lookX, 0);
+    this.cameras.main.setBounds(0, -PLAT.CAM_UP, WORLD, PLAT.CAM_UP + PLAT.VIEW_TOP + PLAT.VIEW).startFollow(h, true, 0.1, 0.3, this.lookX, 0);
     this.cameras.main.on("followupdate", this.scrollParallax, this);
     this.events.on("postupdate", this.aimCamera, this).once("shutdown", () => this.events.off("postupdate", this.aimCamera, this));
     // no pixel snapping here: it rounds Mochi and a moving platform separately, so a rider flickered by a pixel
@@ -550,7 +560,8 @@ const PlatformMixin = {
       if (this.busy === "attack") this.busy = null;
       Sfx.jump(); this.dust(h.x, h.y, 3);
     } else if (canJump && this.airJump && !onGround && this.jumpBuffer && now - this.jumpBuffer < PLAT.BUFFER) {
-      const rise = Phaser.Math.Clamp(PLAT.JUMP_TOP - (this.jumpFrom - h.y), ...PLAT.AIR_RISE);
+      const full = Phaser.Math.Clamp(PLAT.JUMP_TOP - (this.jumpFrom - h.y), ...PLAT.AIR_RISE);
+      const rise = Math.max(PLAT.AIR_LOW, Math.min(full, h.y - this.viewTop() - PLAT.CAM_FEET));
       body.setVelocityY(-Math.sqrt(2 * PLAT.G_HOLD * rise));
       this.airJump = false; this.jumpBuffer = 0; this.jumping = "air"; this.jumpCut = false; this.dropAt = 0;
       this.glideArmed = true; // the wau kite opens on the way down while this press is held
@@ -708,21 +719,21 @@ const PlatformMixin = {
       if (!this.leadTurn) this.leadTurn = now;
       else if (now - this.leadTurn > PLAT.CAM_TURN) { this.leadDir = mv; this.leadTurn = 0; }
     } else this.leadTurn = 0;
-    const lead = -this.leadDir * this.viewW() * PLAT.LOOK;
+    const lead = -this.leadDir * this.worldW() * PLAT.LOOK;
     this.lookV += ((lead - this.lookX) * PLAT.CAM_SWING - 2 * this.lookV) * PLAT.CAM_SWING * dt;
     this.lookX += this.lookV * dt;
     this.updatePlatShadow();
   },
 
   // after the physics has moved Mochi, just before the camera follows: aimed in updatePlat, it was a frame behind and the
-  // background jerked at every take-off. Vertical: it stays at scrollY 0 (the level's own view) until the feet pass
+  // background jerked at every take-off. Vertical: it stays at the level's own view (viewTop) until the feet pass
   // CAM_FEET, then rises with them. Catching up is by time, not by frame: a phone's uneven frames made it stutter
   aimCamera(time, delta) {
     const n = Math.min(50, delta) * 0.06; // 60ths of a second
     const y = this.hero.y + Math.min(0, this.hero.body.velocity.y) * PLAT.CAM_LAG;
-    const c = this.cameras.main;
-    c.setFollowOffset(this.lookX, Math.max(y, PLAT.CAM_FEET) - H / 2).setLerp(1 - 0.9 ** n, 1 - 0.7 ** n);
-    c.scrollY = Math.min(c.scrollY, this.hero.y - PLAT.CAM_FEET + (H - c.height) / 2); // whatever is left of the lag: the head never leaves the view
+    const c = this.cameras.main, feet = this.viewTop() + PLAT.CAM_FEET, mid = this.viewMid();
+    c.setFollowOffset(this.lookX, Math.max(y, feet) - mid).setLerp(1 - 0.9 ** n, 1 - 0.7 ** n);
+    c.scrollY = Math.min(c.scrollY, this.hero.y - feet + mid - c.height / 2); // whatever is left of the lag: the head never leaves the view
   },
 
   // after each physics step (several can run in one frame): a rider moves exactly as far as its platform did, then
@@ -899,7 +910,7 @@ const PlatformMixin = {
     // GAP between pieces (their side sparkles included). Narrow views: the row (two 389-wide pills, the 473-wide
     // timer) shrinks to fit beside the Mochi panel
     const GAP = 8, VW = this.viewW(), y = GEAR_Y, gearL = VW - GEAR_X - 96 * GEAR_S;
-    const S = Math.min(ROW_S, (gearL - (PANEL_X + 657 * PANEL_S) - 4 * GAP) / 1251);
+    const S = Math.min(ROW_S, (gearL - (PANEL_X + this.barW() + 657 * PANEL_S) - 4 * GAP) / 1251);
     for (const p of [this.timerPiece, this.coinPiece, this.flowerPiece]) p.setScale(S);
     // a pill whose art ends at right: returns its icon socket's centre x (art 1..390 wide, socket at 86,113)
     const pill = (p, right) => { const x = right - 390 * S; p.setPosition(x, y - 113 * S); return x + 86 * S; };
@@ -910,8 +921,8 @@ const PlatformMixin = {
     this.timerPiece.setPosition(tx, y - 109 * S);
     this.timerText.setPosition(tx + 293 * S, y + 1);
     this.scoreText.setPosition(tx + 240 * S, y + 25);
-    this.livesText.setPosition(LIVES_X * HUD_S, LIVES_Y * HUD_S);
-    this.powerIcon.setPosition(POWER_X * HUD_S, POWER_Y * HUD_S);
+    this.livesText.setPosition(LIVES_X * HUD_S + this.barW(), LIVES_Y * HUD_S);
+    this.powerIcon.setPosition(POWER_X * HUD_S + this.barW(), POWER_Y * HUD_S);
     const size = (img, px) => img.setDisplaySize(px, px * img.height / img.width);
     const k = S / 0.36; // icon sizes below are for the pills at 0.36
     size(this.coinIcon.setPosition(cx, y), 22 * k); this.flowerIcon.setPosition(fx, y).setDisplaySize(30 * k * this.flowerIcon.width / this.flowerIcon.height, 30 * k); // a tall bottle: sized by height
@@ -992,7 +1003,7 @@ const PlatformMixin = {
       if (!f.shadow && now >= f.next && h.x > f.x - 420 && h.x < f.x + 120 && !this.inRoom && !this.down) {
         f.top = this.surfaceTopAt(f.x, -400) ?? H + 80;
         f.shadow = this.add.ellipse(f.x, f.top + 2, 56, 14, 0x000000, 0.28).setScale(0.15).setDepth(1);
-        this.tweens.add({ targets: f.shadow, scale: 1, duration: PLAT.FRUIT_WARN + 650 });
+        this.tweens.add({ targets: f.shadow, scale: 1, duration: PLAT.FRUIT_WARN + 750 });
         f.dropAt = now + PLAT.FRUIT_WARN;
       }
       if (f.shadow && !f.img && now >= f.dropAt) {
@@ -1099,7 +1110,7 @@ const PlatformMixin = {
       this.roomX = this.secretRoom.x; this.roomL = this.secretRoom.L;
       this.setRoom(true);
       h.setAlpha(1); h.body.moves = true; h.body.reset(this.roomX + 70, GROUND - 170);
-      this.cameras.main.centerOn(h.x, H / 2);
+      this.cameras.main.centerOn(h.x, this.viewMid());
       this.warping = false;
       this.say("SECRET ROOM!", 1400);
     });
@@ -1111,7 +1122,7 @@ const PlatformMixin = {
     this.warp({ y: h.y - 140, alpha: 0 }, () => {
       this.setRoom(false);
       h.setPosition(x, top + 50).setAlpha(1).setFlipX(false);
-      this.cameras.main.centerOn(x, H / 2);
+      this.cameras.main.centerOn(x, this.viewMid());
       this.tweens.add({ targets: h, y: top - 30, duration: 300, ease: "Quad.easeOut", onComplete: () => {
         h.body.moves = true; h.body.reset(x, top - 30); this.warping = false; this.lastGround = 0;
       } });
@@ -1159,13 +1170,13 @@ const PlatformMixin = {
     this.showSpecial();
     this.warping = true; h.body.moves = false;
     c.stopFollow();
-    c.pan(x, H / 2, 700, "Sine.easeInOut", true, (cam, t) => {
+    c.pan(x, this.viewMid(), 700, "Sine.easeInOut", true, (cam, t) => {
       this.scrollParallax(); // followupdate is silent while the camera pans
       if (t < 1) return;
       Sfx.warpUp();
       this.tweens.add({ targets: this.portal, scale: this.portal.full, duration: 500, ease: "Back.easeOut", onComplete: () => { this.portal.ready = true; } });
       for (let i = 0; i < 3; i++) this.time.delayedCall(i * 180, () => this.sparkle(x + Phaser.Math.Between(-40, 40), top - Phaser.Math.Between(30, 130), 0xd8fff0, 12));
-      this.time.delayedCall(1300, () => c.pan(h.x, H / 2, 600, "Sine.easeInOut", true, (cam2, t2) => {
+      this.time.delayedCall(1300, () => c.pan(h.x, this.viewMid(), 600, "Sine.easeInOut", true, (cam2, t2) => {
         this.scrollParallax();
         if (t2 < 1) return;
         c.startFollow(h, true, 0.1, 0.3, this.lookX, 0);
@@ -1208,7 +1219,7 @@ const PlatformMixin = {
     const h = this.hero, sx = h.scaleX, sy = h.scaleY;
     h.body.reset(x, top - 4); h.body.moves = false;
     h.setFlipX(false).setAlpha(0).setScale(sx * 0.82, sy * 0.82).play("walk", true);
-    this.cameras.main.centerOn(x + 60, H / 2);
+    this.cameras.main.centerOn(x + 60, this.viewMid());
     this.tweens.add({ targets: h, x: x + 60, alpha: 1, scaleX: sx, scaleY: sy, duration: 560, ease: "Quad.easeOut", onComplete: () => {
       h.body.reset(h.x, top - 4); h.body.moves = true; h.play("idle");
       this.warping = false; this.lastGround = 0;
@@ -1223,7 +1234,7 @@ const PlatformMixin = {
       this.inSpecial = true; this.setRoom(true);
       this.hero.setAlpha(1).setFlipX(false);
       this.hero.body.moves = true; this.hero.body.reset(this.specialRoom.x + 90, GROUND - 170);
-      this.cameras.main.centerOn(this.hero.x, H / 2);
+      this.cameras.main.centerOn(this.hero.x, this.viewMid());
       this.warping = false;
       progress.found(this.levelN);
       this.say("SPECIAL WORLD!", 1400);
@@ -1244,9 +1255,9 @@ const PlatformMixin = {
   setRoom(on) {
     this.inRoom = on;
     const c = this.cameras.main;
-    c.setBackgroundColor(on ? 0x140d08 : 0x3494e1);
+    c.setBackgroundColor(on ? 0x140d08 : 0x3494e1).setZoom(c.height / this.viewH());
     if (on) this.fitRoom();
-    else { c.setBounds(0, -PLAT.CAM_UP, WORLD, H + PLAT.CAM_UP); this.physics.world.setBounds(40, 0, WORLD - 80, H); }
+    else { c.setBounds(0, -PLAT.CAM_UP, WORLD, PLAT.CAM_UP + PLAT.VIEW_TOP + PLAT.VIEW); this.physics.world.setBounds(40, 0, WORLD - 80, H); }
     if (this.boss) { // it would be pushed inside the room's walls: it waits, still
       if (on) { this.bossBody = this.boss.body.enable; this.boss.body.enable = false; } else this.boss.body.enable = this.bossBody ?? true;
     }
@@ -1427,8 +1438,10 @@ const PlatformMixin = {
   // ?check in the URL: every surface reachable from the start with the jump above, every pickup reachable from a
   // surface. Logs problems to the console and returns them.
   checkLevel() {
-    // both jumps, counted as one straight up to JUMP_TOP (in truth they stay up longer, so they also reach further)
+    // both jumps, counted as one straight up to JUMP_TOP (in truth they stay up longer, so they also reach further),
+    // from a high place less: the second one stays in the view (AIR_LOW)
     const LV = this.LV, g = PLAT.G_HOLD, APEX = PLAT.JUMP_TOP, V = Math.sqrt(2 * g * APEX);
+    const apexFrom = top => Math.min(APEX, Math.max(top - PLAT.VIEW_TOP - PLAT.CAM_FEET, PLAT.JUMP_V ** 2 / (2 * g) + PLAT.AIR_LOW));
     // v: the take-off speed (a bouncy leaf's is its fling)
     const reach = (up, v = V) => { const apex = v * v / (2 * g); return up > apex - 12 ? -1 : RUN * (v / g + Math.sqrt(2 * (apex - up) / PLAT.G_FALL)) + 40; }; // +40: the body hangs over edges
     const S = [...LV.ground.map(([x0, x1]) => ({ x0, x1, top: GROUND, name: `ground ${x0}` })),
@@ -1444,13 +1457,13 @@ const PlatformMixin = {
       const t = S[queue.shift()];
       S.forEach((s, i) => {
         if (reached.has(i)) return;
-        const gap = Math.max(0, s.x0 - t.x1, t.x0 - s.x1), r = reach(t.top - s.top, t.v);
+        const gap = Math.max(0, s.x0 - t.x1, t.x0 - s.x1), r = reach(t.top - s.top, t.v ?? Math.sqrt(2 * g * apexFrom(t.top)));
         if (s.same === S.indexOf(t) || t.same === i || (r >= 0 && gap <= r)) { reached.add(i); queue.push(i); }
       });
     }
     const problems = S.filter((s, i) => !reached.has(i)).map(s => `unreachable: ${s.name}`);
     const pick = (x, y, what) => {
-      if (!S.some((s, i) => reached.has(i) && x >= s.x0 - 100 && x <= s.x1 + 100 && s.top >= y - 10 && s.top - y <= (s.v ? s.v * s.v / (2 * g) : APEX) + 85)) problems.push(`out of reach: ${what} at ${Math.round(x)},${Math.round(y)}`);
+      if (!S.some((s, i) => reached.has(i) && x >= s.x0 - 100 && x <= s.x1 + 100 && s.top >= y - 10 && s.top - y <= (s.v ? s.v * s.v / (2 * g) : apexFrom(s.top)) + 85)) problems.push(`out of reach: ${what} at ${Math.round(x)},${Math.round(y)}`);
     };
     this.coins.forEach(c => c.x < WORLD && pick(c.x, c.y, "coin")); // past WORLD: the bonus room's, laid out by hand
     LV.flowers.forEach(([x, y]) => pick(x, y, "hibiscus"));

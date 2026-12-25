@@ -25,10 +25,12 @@ CACHE = FIN.parent / ".webp-cache"  # encoded WebP per picture, reused while the
 LOCK = "return !!LEVELS[n] && (builtLevels.filter(m => m < n).pop() || 0) <= this.best;"  # game.html progress.open
 PHASER_TAG = '<script src="lib/phaser.min.js"></script>'
 STUDIO = ("studio-logo.webp", "studio-run.webp")  # the studio intro's pictures, named in game.html's CSS (build_studio.py)
-SFX_TAG = '<script src="sfx.js"></script>'  # the recorded sound clips (audio-gen/pack_sfx.py)
-# picture -> WebP quality (pictures not named: 82, side by side the same to the eye as 90 and a fifth smaller);
-# None = lossless (the title logo is shown unaltered)
-QUALITY = {"logo.png": None}
+SFX_TAG = "<!-- sfx.js: the recorded sounds (Sfx.load fetches it; build_standalone.py puts it here) -->"  # audio-gen/pack_sfx.py
+# picture -> WebP quality, alpha quality (pictures not named: 82, 85: side by side the same to the eye as 90 and a fifth
+# smaller); None = lossless (the title logo is shown unaltered). The title's big looping sheets: a quarter smaller, and
+# still the same to the eye at 2.6 times their size
+LOOPS = ("title-bird", "title-capybara", "title-mochi", "title-mochi-2", "title-bulldog", "sel-mochi", "sel-cheer", "sel-capybara", "sel-bird")
+QUALITY = {"logo.png": (None, 85)} | {f"{n}.png": (75, 50) for n in LOOPS}
 
 
 def webp_bytes(name, src=None):
@@ -37,8 +39,8 @@ def webp_bytes(name, src=None):
     Encoding at method=6 is slow, so each result is kept in .webp-cache/ under a hash of the source bytes and
     quality: an unchanged picture is reused, a changed one (or a new quality) is encoded again."""
     src = src or (FIN / name).read_bytes()
-    q = QUALITY.get(name, 82)
-    key = hashlib.sha256(src + f"|q={q}|a=85|sharp|m=6".encode()).hexdigest()[:24]
+    q, aq = QUALITY.get(name, (82, 85))
+    key = hashlib.sha256(src + f"|q={q}|a={aq}|sharp|m=6".encode()).hexdigest()[:24]
     cached = CACHE / f"{name}.{key}.webp"
     if cached.exists():
         return cached.read_bytes()
@@ -48,7 +50,7 @@ def webp_bytes(name, src=None):
     if q is None:
         img.save(buf, "WEBP", lossless=True, method=6)
     else:
-        img.save(buf, "WEBP", quality=q, alpha_quality=85, method=6, use_sharp_yuv=True)
+        img.save(buf, "WEBP", quality=q, alpha_quality=aq, method=6, use_sharp_yuv=True)
     CACHE.mkdir(exist_ok=True)
     for stale in CACHE.glob(f"{name}.*.webp"):  # one entry per picture (full name: kp-coin vs kp-coin-spin)
         stale.unlink()
@@ -58,6 +60,7 @@ def webp_bytes(name, src=None):
 
 def build_assets(html):
     """{file name: WebP bytes, or an atlas's JSON} for every file in game.html's asset list, atlases packed tight."""
+    stills(html)
     files, packed = asset_files(html), {}
     atlases = [(f, files[i + 1]) for i, f in enumerate(files[:-1]) if files[i + 1].endswith(".json")]
     with ProcessPoolExecutor(6) as ex:
@@ -68,6 +71,16 @@ def build_assets(html):
     return {f: packed[f] if f.endswith(".json") else done[f] for f in files}
 
 
+def stills(html):
+    """final/<sheet>-still.png for each "<sheet>Still" in the asset list: the sheet's first frame, which the title shows
+    until the whole sheet is here (game.html playWhenHere)."""
+    a = asset_list(html)
+    for key, still in a["image"].items():
+        if key.endswith("Still"):
+            png, w, h = a["spritesheet"][key.removesuffix("Still")]
+            Image.open(FIN / png).crop((0, 0, w, h)).save(FIN / still, optimize=True)
+
+
 def packed_png(pair):
     im, meta = pack(*pair)
     buf = io.BytesIO()
@@ -75,11 +88,15 @@ def packed_png(pair):
     return buf.getvalue(), meta
 
 
-def asset_files(html):
-    """Every file named in game.html's asset list."""
+def asset_list(html):
     m = re.search(r'<script type="application/json" id="assets">(.*?)</script>', html, re.S)
     assert m, "game.html has no asset list"
-    a = json.loads(m.group(1))
+    return json.loads(m.group(1))
+
+
+def asset_files(html):
+    """Every file named in game.html's asset list."""
+    a = asset_list(html)
     files = list(a["image"].values())
     for png, json_file in a["atlas"].values():
         files += [png, json_file]

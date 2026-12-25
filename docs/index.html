@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
      icons are written by build_web.py into docs/; elsewhere these links just 404 -->
-<link rel="manifest" href="manifest.webmanifest?v=1798170079">
-<link rel="apple-touch-icon" href="icon-180.png?v=1798170079">
+<link rel="manifest" href="manifest.webmanifest?v=deb8ce89cf">
+<link rel="apple-touch-icon" href="icon-180.png?v=3d76b15df4">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -41,87 +41,96 @@
   .run::before { content: ""; position: absolute; right: 45%; top: 16%; width: 75cqw; height: 66%; background-repeat: no-repeat; /* speed lines in Mochi's teal */
     background-image: linear-gradient(90deg, transparent, #0b7f86), linear-gradient(90deg, transparent, #17b8b4), linear-gradient(90deg, transparent, #7ff0e4), linear-gradient(90deg, transparent, #0fa3a3), linear-gradient(90deg, transparent, #3fdccf);
     background-size: 82% 9%, 100% 17%, 66% 7%, 92% 21%, 74% 9%; background-position: 100% 0, 100% 21%, 100% 47%, 100% 74%, 100% 100%; }
-  .run u { position: absolute; inset: 0; overflow: hidden; }
-  .run u::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 1100%; background: url(studio-run.webp?v=1798170079) 0 0 / 100% 100%; animation: feet 0.3s steps(11) infinite; }
+  .run u { position: absolute; inset: 0; background: url(studio-run.webp?v=f14665236b) 0 0 / 100% 100%; will-change: transform; } /* a small layer of its own */
   #studio { position: absolute; left: 50%; top: 50%; width: min(63.7cqw, 956px); aspect-ratio: 1920 / 522; translate: -50% -54%;
-            background: url(studio-logo.webp?v=1798170079) center / 100% 100%; animation: fade 1.2s 1.65s ease-in-out both; }
+            background: url(studio-logo.webp?v=dd45e400a6) center / 100% 100%; animation: fade 1.2s 1.65s ease-in-out both; }
   #studio u { position: absolute; inset: 0; overflow: hidden; -webkit-mask: var(--logo) center / 100% 100%; mask: var(--logo) center / 100% 100%; }
   #studio u::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 34%; transform: translateX(-120%); animation: shine 2.4s 2.9s ease-in-out infinite both;
                      background: linear-gradient(105deg, rgba(120, 205, 255, 0) 8%, rgba(120, 205, 255, 0.95) 38%, #fff 50%, rgba(120, 205, 255, 0.95) 62%, rgba(120, 205, 255, 0) 92%); }
   @keyframes there { from { transform: translateX(-40cqw); } to { transform: translateX(190cqw); } }
   @keyframes back { from { transform: translateX(140cqw) scaleX(-1); } to { transform: translateX(-140cqw) scaleX(-1); } }
-  @keyframes feet { to { transform: translateX(-100%); } }
   @keyframes shine { 36%, to { transform: translateX(320%); } }
   @keyframes fade { from { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { #intro *, #intro *::after { animation: none !important; } }
+  /* dark while a phone held upright is turned to landscape by its first tap (see the end of this file) */
+  #turn { position: fixed; inset: 0; z-index: 5; background: #03050d; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+  #turn.on { opacity: 1; pointer-events: auto; transition-duration: 0.1s; }
   /* the game fills the window; Phaser FIT keeps 960:440, the dark body shows in any leftover bars */
   #game { position: fixed; inset: 0; overflow: hidden; }
-  #game canvas { display: block; } /* inline canvas leaves a gap at the bottom that shows the light Phaser background */
+  /* block: an inline canvas leaves a gap at the bottom. 100%: while a phone's bars slide away the window grows before the
+     game hears of it, and a strip beside the canvas stayed empty for a moment */
+  #game canvas { display: block; width: 100% !important; height: 100% !important; }
 </style>
 </head>
 <body>
 <div id="game"></div>
+<div id="turn"></div>
 <div id="loading" class="splash"><div id="intro" role="img" aria-label="Venus Biotech Studio"><div id="studio"><u></u></div><b class="run there"><u></u></b><b class="run back"><u></u></b></div><span>Loading…</span></div>
 <script>
 { // the intro starts once both its pictures are here; the logo's also masks the light on it
   const intro = document.getElementById("intro"), studio = document.getElementById("studio");
-  const url = (el, pseudo) => getComputedStyle(el, pseudo).backgroundImage, logo = url(studio);
+  const url = el => getComputedStyle(el).backgroundImage, logo = url(studio);
   studio.style.setProperty("--logo", logo);
-  Promise.allSettled([logo, url(intro.querySelector(".run u"), "::after")].map(u => Object.assign(new Image(), { src: u.slice(5, -2) }).decode())).then(() => intro.classList.add("go"));
+  Promise.allSettled([logo, url(intro.querySelector(".run u"))].map(u => Object.assign(new Image(), { src: u.slice(5, -2) }).decode())).then(() => intro.classList.add("go"));
 }
 </script>
 <!-- after the loading note, so the note shows while Phaser downloads -->
 <script src="lib/phaser.min.js"></script>
-<script src="sfx.js?v=1798170079"></script>
+<!-- sfx.js: the recorded sounds (Sfx.load fetches it; build_standalone.py puts it here) -->
 <!-- platform levels: level data, then the platformer methods (copied onto the Game scene below) -->
-<script src="level1.js?v=1798170079"></script>
-<script src="level2.js?v=1798170079"></script>
-<script src="level3.js?v=1798170079"></script>
-<script src="level4.js?v=1798170079"></script>
-<script src="platformer.js?v=1798170079"></script>
+<script src="level1.js?v=2bccdfc903"></script>
+<script src="level2.js?v=4d188b30d2"></script>
+<script src="level3.js?v=d31f62df2e"></script>
+<script src="level4.js?v=e279c8f89d"></script>
+<script src="platformer.js?v=9ac8407d6d"></script>
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
 {
-  "image": {"bg5": "world-5.webp", "bg6": "world-6.webp", "bg7": "world-7.webp", "bg8": "world-8.webp", "bg9": "world-9.webp", "bg10": "world-10.webp", "logo": "logo.webp", "menuBg": "menu-plate.webp", "titleFront": "title-front.webp", "btnOn": "btn-on.webp", "btnOff": "btn-off.webp",
-            "selLand": "sel-land.webp", "selFloor": "sel-floor.webp", "selStand": "sel-stand.webp", "selPanel": "sel-panel.webp", "selBtn": "sel-btn.webp", "selFlower": "sel-flower.webp",
-            "mapWorld": "map-world.webp", "mapLabel": "map-label.webp", "mapTitle": "map-title.webp", "mapCheck": "map-check.webp", "mapLock": "map-lock.webp", "mapGlow": "map-glow.webp",
-            "mapBack": "map-back.webp", "mapClose": "map-close.webp", "mapPlay": "map-play.webp", "mapPanel": "map-panel.webp",
-            "mapMochi1": "map-mochi-1.webp", "mapMochi2": "map-mochi-2.webp", "mapMochi3": "map-mochi-3.webp", "mapMochi4": "map-mochi-4.webp", "mapMochi5": "map-mochi-5.webp",
-            "mapMochi6": "map-mochi-6.webp", "mapMochi7": "map-mochi-7.webp", "mapMochi8": "map-mochi-8.webp", "mapMochi9": "map-mochi-9.webp", "mapMochi10": "map-mochi-10.webp",
-            "hudPanelSharp": "hud-panel-sharp.webp", "hudTimerSharp": "hud-timer-sharp.webp", "hudPillSharp": "hud-pill-sharp.webp", "hudGearSharp": "hud-gear-sharp.webp", "hudBossSharp": "hud-boss-sharp.webp", "hudBossGooseSharp": "hud-boss-goose-sharp.webp", "hudBossOctopusSharp": "hud-boss-octopus-sharp.webp", "hudBossFace": "hud-boss-face.webp", "hudBossGooseFace": "hud-boss-goose-face.webp", "hudBossOctopusFace": "hud-boss-octopus-face.webp", "hudBossOrangutanSharp": "hud-boss-orangutan-sharp.webp", "hudBossOrangutanFace": "hud-boss-orangutan-face.webp", "hudPanelFront": "hud-panel-front.webp",
-            "clearSignSharp": "clear-sign-sharp.webp", "clearBarSharp": "clear-bar-sharp.webp", "clearBestSharp": "clear-best-sharp.webp", "clearNextSharp": "clear-next-sharp.webp", "clearAgainSharp": "clear-again-sharp.webp",
-            "overSignSharp": "over-sign-sharp.webp", "overPlankSharp": "over-plank-sharp.webp", "overGoSharp": "over-go-sharp.webp", "overRestartSharp": "over-restart-sharp.webp",
-            "kpSky": "kp-sky.webp", "kpMountains": "kp-mountains.webp", "kpFields": "kp-fields.webp", "kpFront": "kp-front.webp",
-            "kpGround": "kp-ground.webp", "kpLedgeL": "kp-ledge-l.webp", "kpLedgeR": "kp-ledge-r.webp", "kpPlatform": "kp-platform.webp",
-            "kpCoin": "kp-coin.webp", "kpMist": "kp-mist.webp", "kpFlag": "kp-flag.webp", "kpGate": "kp-gate.webp", "kpSign": "kp-sign.webp", "level1CardSharp": "level1-card-sharp.webp", "level2CardSharp": "level2-card-sharp.webp", "level3CardSharp": "level3-card-sharp.webp", "level4CardSharp": "level4-card-sharp.webp",
-            "koMountains": "ko-mountains.webp", "koFields": "ko-fields.webp", "koFront": "ko-front.webp", "koGround": "ko-ground.webp", "koLedgeL": "ko-ledge-l.webp", "koLedgeR": "ko-ledge-r.webp", "koPlatform": "ko-platform.webp", "koGate": "ko-gate.webp",
-            "kbMountains": "kb-mountains.webp", "kbFields": "kb-fields.webp", "kbFront": "kb-front.webp", "kbGround": "kb-ground.webp", "kbLedgeL": "kb-ledge-l.webp", "kbLedgeR": "kb-ledge-r.webp", "kbPlatform": "kb-platform.webp", "kbGate": "kb-gate.webp",
-            "krMountains": "kr-mountains.webp", "krFields": "kr-fields.webp", "krFront": "kr-front.webp", "krGround": "kr-ground.webp", "krLedgeL": "kr-ledge-l.webp", "krLedgeR": "kr-ledge-r.webp", "krPlatform": "kr-platform.webp", "krGate": "kr-gate.webp", "krLeaf": "kr-leaf.webp",
-            "puBlock": "pu-block.webp", "puBlockUsed": "pu-block-used.webp", "puCrate": "pu-crate.webp", "puKetupat": "pu-ketupat.webp", "puFire": "pu-fire.webp", "puWau": "pu-wau.webp", "puFireball": "pu-fireball.webp", "puShell": "pu-shell.webp", "puShellPeek": "pu-shell-peek.webp", "krBall": "kr-ball.webp", "krBallPeek": "kr-ball-peek.webp",
-            "puWell": "pu-well.webp", "puJar": "pu-jar.webp", "puRock": "pu-rock.webp", "puStump": "pu-stump.webp", "puOneUp": "pu-oneup.webp", "puRoom1": "pu-room1.webp", "puRoom2": "pu-room2.webp", "puRoom3": "pu-room3.webp", "puRoom4": "pu-room4.webp", "puDurian": "pu-durian.webp", "goal1": "goal-1.webp", "goal2": "goal-2.webp", "goal3": "goal-3.webp", "goal4": "goal-4.webp", "goalMist": "goal-mist.webp", "goalSpecial": "goal-special.webp", "goalCheckpoint": "goal-checkpoint.webp", "itemKetupat": "item-ketupat.webp", "itemFire": "item-fire.webp", "itemWau": "item-wau.webp", "itemOneUp": "item-oneup.webp", "goalGatekp": "goal-gate-kp.webp", "goalGatekb": "goal-gate-kb.webp", "goalGateko": "goal-gate-ko.webp", "goalGatekr": "goal-gate-kr.webp", "mapSpecial": "map-special.webp"},
-  "atlas": {"hero": ["hero-teal.webp", "hero-teal-phaser.json"], "heroIdle": ["hero-idle.webp", "hero-idle-phaser.json"], "boss": ["boss.webp", "boss-phaser.json"],
-            "goose": ["goose.webp", "goose-phaser.json"], "gooseIdle": ["goose-idle.webp", "goose-idle-phaser.json"], "duckling": ["duckling.webp", "duckling-phaser.json"],
-            "rooster": ["rooster.webp", "rooster-phaser.json"], "seagull": ["seagull.webp", "seagull-phaser.json"], "turtle": ["turtle.webp", "turtle-phaser.json"], "octopusIdle": ["octopus-idle.webp", "octopus-idle-phaser.json"], "turkey": ["turkey.webp", "turkey-phaser.json"],
-            "octopus": ["octopus.webp", "octopus-phaser.json"], "crab": ["crab.webp", "crab-phaser.json"],
-            "monkey": ["monkey.webp", "monkey-phaser.json"], "pangolin": ["pangolin.webp", "pangolin-phaser.json"], "hornbill": ["hornbill.webp", "hornbill-phaser.json"],
-            "orangutan": ["orangutan.webp", "orangutan-phaser.json"], "orangutanIdle": ["orangutan-idle.webp", "orangutan-idle-phaser.json"],
-            "croc": ["croc.webp", "croc-phaser.json"], "mudskipper": ["mudskipper.webp", "mudskipper-phaser.json"],
-            "spider": ["spider.webp", "spider-phaser.json"], "bat": ["bat.webp", "bat-phaser.json"],
-            "queenbee": ["queenbee.webp", "queenbee-phaser.json"], "hornet": ["hornet.webp", "hornet-phaser.json"],
-            "monitor": ["monitor.webp", "monitor-phaser.json"], "squirrel": ["squirrel.webp", "squirrel-phaser.json"],
-            "crow": ["crow.webp", "crow-phaser.json"], "rat": ["rat.webp", "rat-phaser.json"],
-            "straycat": ["straycat.webp", "straycat-phaser.json"],
-            "acorn": ["acorn.webp", "acorn-phaser.json"], "bee": ["bee.webp", "bee-phaser.json"],
-            "buffalo": ["buffalo.webp", "buffalo-phaser.json"], "buffaloIdle": ["buffalo-idle.webp", "buffalo-idle-phaser.json"], "snake": ["snake.webp", "snake-phaser.json"]},
-  "spritesheet": {"selMochi": ["sel-mochi.webp", 317, 438], "selCheer": ["sel-cheer.webp", 395, 541], "selCapybara": ["sel-capybara.webp", 339, 364], "selBird": ["sel-bird.webp", 295, 359],
-                  "pad": ["pad.webp", 192], "padStick": ["pad-stick.webp", 288], "fxDust": ["fx-dust.webp", 300, 89], "fxHit": ["fx-hit.webp", 300, 245], "kpLife": ["kp-life.webp", 72, 77], "koLife": ["ko-life.webp", 104, 96], "kbLife": ["kb-life.webp", 200, 97], "kpCoinSpin": ["kp-coin-spin.webp", 192], "portalSheet": ["portal-sheet.webp", 372, 300], "level1Card": ["level1-card-anim.webp", 760, 272], "level2Card": ["level2-card-anim.webp", 600, 392], "level3Card": ["level3-card-anim.webp", 600, 389], "level4Card": ["level4-card-anim.webp", 600, 396],
-                  "goal1Anim": ["goal-1-anim.webp", 528, 256], "goal2Anim": ["goal-2-anim.webp", 538, 330], "goal3Anim": ["goal-3-anim.webp", 510, 270], "goal4Anim": ["goal-4-anim.webp", 480, 281], "goalCheckpointAnim": ["goal-checkpoint-anim.webp", 576, 341], "goalGatekbAnim": ["goal-gate-kb-anim.webp", 548, 294], "goalGatekoAnim": ["goal-gate-ko-anim.webp", 576, 462], "goalGatekpAnim": ["goal-gate-kp-anim.webp", 532, 446], "goalGatekrAnim": ["goal-gate-kr-anim.webp", 480, 348], "goalMistAnim": ["goal-mist-anim.webp", 524, 270], "goalSpecialAnim": ["goal-special-anim.webp", 570, 266], "itemFireAnim": ["item-fire-anim.webp", 576, 339], "itemKetupatAnim": ["item-ketupat-anim.webp", 576, 231], "itemOneUpAnim": ["item-oneup-anim.webp", 514, 225], "itemWauAnim": ["item-wau-anim.webp", 516, 188], "hudPanel": ["hud-panel-anim.webp", 668, 304], "hudTimer": ["hud-timer-anim.webp", 487, 194], "hudPill": ["hud-pill-anim.webp", 394, 180], "hudGear": ["hud-gear-anim.webp", 194, 188], "hudBoss": ["hud-boss-anim.webp", 352, 162], "hudBossGoose": ["hud-boss-goose-anim.webp", 352, 162], "hudBossOctopus": ["hud-boss-octopus-anim.webp", 352, 162], "hudBossOrangutan": ["hud-boss-orangutan-anim.webp", 352, 162], "hudPortrait": ["hud-portrait-anim.webp", 256, 306], "titleBird": ["title-bird.webp", 318, 265], "titleCapybara": ["title-capybara.webp", 295, 367], "titleMochi": ["title-mochi.webp", 378, 434], "titleMochi2": ["title-mochi-2.webp", 378, 434], "titleBulldog": ["title-bulldog.webp", 339, 338],
-                  "clearSign": ["clear-sign-anim.webp", 580, 167], "clearBar": ["clear-bar-anim.webp", 579, 58], "clearBest": ["clear-best-anim.webp", 142, 48], "clearNext": ["clear-next-anim.webp", 260, 66], "clearAgain": ["clear-again-anim.webp", 245, 66],
-                  "overSign": ["over-sign-anim.webp", 580, 170], "overPlank": ["over-plank-anim.webp", 568, 56], "overGo": ["over-go-anim.webp", 264, 67], "overRestart": ["over-restart-anim.webp", 264, 67]}
+  "image": {"bg5": "world-5.webp?v=d6cafce59f", "bg6": "world-6.webp?v=2d14ea484a", "bg7": "world-7.webp?v=d31b4d6e4b", "bg8": "world-8.webp?v=beb7d04138", "bg9": "world-9.webp?v=40c36bf6b7", "bg10": "world-10.webp?v=d7577f8436", "logo": "logo.webp?v=b18790bb31", "menuBg": "menu-plate.webp?v=fd9714a01e", "titleFront": "title-front.webp?v=d4994ca38b", "btnOn": "btn-on.webp?v=39fa62c732", "btnOff": "btn-off.webp?v=f9b5259ce9",
+            "titleBirdStill": "title-bird-still.webp?v=8f676ae0c1", "titleCapybaraStill": "title-capybara-still.webp?v=2c911ca6d3", "titleMochiStill": "title-mochi-still.webp?v=76619b8032", "titleBulldogStill": "title-bulldog-still.webp?v=48f2b1c789", "selCapybaraStill": "sel-capybara-still.webp?v=818907ca67", "selMochiStill": "sel-mochi-still.webp?v=6881679e73", "selBirdStill": "sel-bird-still.webp?v=d25eeaa2e4",
+            "selLand": "sel-land.webp?v=4c21ad0385", "selFloor": "sel-floor.webp?v=9fa00b1c68", "selStand": "sel-stand.webp?v=a651d1fae0", "selPanel": "sel-panel.webp?v=81bbec5ef9", "selBtn": "sel-btn.webp?v=9420f6a891", "selFlower": "sel-flower.webp?v=0ee6c47c99",
+            "mapWorld": "map-world.webp?v=821fe01010", "mapLabel": "map-label.webp?v=76a225aa1a", "mapTitle": "map-title.webp?v=a651780c65", "mapCheck": "map-check.webp?v=1a9d6e996c", "mapLock": "map-lock.webp?v=0f2436d353", "mapGlow": "map-glow.webp?v=160f39a202",
+            "mapBack": "map-back.webp?v=0aa48837c6", "mapClose": "map-close.webp?v=9a0de9ec3a", "mapPlay": "map-play.webp?v=3a000b634d", "mapPanel": "map-panel.webp?v=6ed55df80b",
+            "mapMochi1": "map-mochi-1.webp?v=d3a86187cc", "mapMochi2": "map-mochi-2.webp?v=37f69ec522", "mapMochi3": "map-mochi-3.webp?v=3f482395f9", "mapMochi4": "map-mochi-4.webp?v=2f0e319fdb", "mapMochi5": "map-mochi-5.webp?v=c3c69a30a3",
+            "mapMochi6": "map-mochi-6.webp?v=74369a8a08", "mapMochi7": "map-mochi-7.webp?v=ffc3f65efd", "mapMochi8": "map-mochi-8.webp?v=c3313fe8ed", "mapMochi9": "map-mochi-9.webp?v=16d1b5bbf4", "mapMochi10": "map-mochi-10.webp?v=6ecf9f81ee",
+            "hudPanelSharp": "hud-panel-sharp.webp?v=67addf5ef5", "hudTimerSharp": "hud-timer-sharp.webp?v=a5ffc76f44", "hudPillSharp": "hud-pill-sharp.webp?v=d235c26a79", "hudGearSharp": "hud-gear-sharp.webp?v=bab6ad7f83", "hudBossSharp": "hud-boss-sharp.webp?v=15e9cfb903", "hudBossGooseSharp": "hud-boss-goose-sharp.webp?v=1a7b37e677", "hudBossOctopusSharp": "hud-boss-octopus-sharp.webp?v=f68fdaa7de", "hudBossFace": "hud-boss-face.webp?v=d7a99566c1", "hudBossGooseFace": "hud-boss-goose-face.webp?v=29672468de", "hudBossOctopusFace": "hud-boss-octopus-face.webp?v=55b6d7345e", "hudBossOrangutanSharp": "hud-boss-orangutan-sharp.webp?v=af6339e6b9", "hudBossOrangutanFace": "hud-boss-orangutan-face.webp?v=cf317f7ff2", "hudPanelFront": "hud-panel-front.webp?v=59c64ac06c",
+            "clearSignSharp": "clear-sign-sharp.webp?v=4d0fd7ebe0", "clearBarSharp": "clear-bar-sharp.webp?v=e21f75302d", "clearBestSharp": "clear-best-sharp.webp?v=3fdac31dc7", "clearNextSharp": "clear-next-sharp.webp?v=bba43a8cb4", "clearAgainSharp": "clear-again-sharp.webp?v=406b6d0a34",
+            "overSignSharp": "over-sign-sharp.webp?v=d7064b9561", "overPlankSharp": "over-plank-sharp.webp?v=c3b36f4086", "overGoSharp": "over-go-sharp.webp?v=b151bdd064", "overRestartSharp": "over-restart-sharp.webp?v=703c9a369e",
+            "kpSky": "kp-sky.webp?v=126a8cab39", "kpMountains": "kp-mountains.webp?v=d95868a544", "kpFields": "kp-fields.webp?v=3853fd8870", "kpFront": "kp-front.webp?v=274e53e9bc",
+            "kpGround": "kp-ground.webp?v=0d3957eb9c", "kpLedgeL": "kp-ledge-l.webp?v=d74a0155d9", "kpLedgeR": "kp-ledge-r.webp?v=89164aaead", "kpPlatform": "kp-platform.webp?v=34d0aec7c5",
+            "kpCoin": "kp-coin.webp?v=e0c0058793", "kpMist": "kp-mist.webp?v=7a8b96cb89", "kpFlag": "kp-flag.webp?v=c2f61a99af", "kpGate": "kp-gate.webp?v=b408a1d50d", "kpSign": "kp-sign.webp?v=5505738c87", "level1CardSharp": "level1-card-sharp.webp?v=6ab7004519", "level2CardSharp": "level2-card-sharp.webp?v=3664ad743a", "level3CardSharp": "level3-card-sharp.webp?v=6d60c0da12", "level4CardSharp": "level4-card-sharp.webp?v=832535716b",
+            "koMountains": "ko-mountains.webp?v=ca4d078a74", "koFields": "ko-fields.webp?v=a5b3ccccde", "koFront": "ko-front.webp?v=4bec9adca1", "koGround": "ko-ground.webp?v=e08290dc18", "koLedgeL": "ko-ledge-l.webp?v=a18f283349", "koLedgeR": "ko-ledge-r.webp?v=35c721a32d", "koPlatform": "ko-platform.webp?v=fcf5edfb73", "koGate": "ko-gate.webp?v=3a7b4b02b5",
+            "kbMountains": "kb-mountains.webp?v=9cd62571e2", "kbFields": "kb-fields.webp?v=4a0fab6adc", "kbFront": "kb-front.webp?v=2af0e717b0", "kbGround": "kb-ground.webp?v=892b465f62", "kbLedgeL": "kb-ledge-l.webp?v=bb141b929a", "kbLedgeR": "kb-ledge-r.webp?v=1d464e99d9", "kbPlatform": "kb-platform.webp?v=3692d2aca9", "kbGate": "kb-gate.webp?v=59d3004d12",
+            "krMountains": "kr-mountains.webp?v=bd23dbc74b", "krFields": "kr-fields.webp?v=c5891ec579", "krFront": "kr-front.webp?v=a7f56921fa", "krGround": "kr-ground.webp?v=da5277fe53", "krLedgeL": "kr-ledge-l.webp?v=aad447a58b", "krLedgeR": "kr-ledge-r.webp?v=1e3053f1b2", "krPlatform": "kr-platform.webp?v=6516d596e0", "krGate": "kr-gate.webp?v=cd951738ee", "krLeaf": "kr-leaf.webp?v=d39b8cb2ba",
+            "puBlock": "pu-block.webp?v=af29b90f87", "puBlockUsed": "pu-block-used.webp?v=680fc89aac", "puCrate": "pu-crate.webp?v=37e40d8cda", "puKetupat": "pu-ketupat.webp?v=7d8be34094", "puFire": "pu-fire.webp?v=7e841e75f3", "puWau": "pu-wau.webp?v=9aecf81905", "puFireball": "pu-fireball.webp?v=945eff62cf", "puShell": "pu-shell.webp?v=0f30ba0e3d", "puShellPeek": "pu-shell-peek.webp?v=dfb792f6f3", "krBall": "kr-ball.webp?v=61f2d1a81c", "krBallPeek": "kr-ball-peek.webp?v=6d8ae4d6a9",
+            "puWell": "pu-well.webp?v=cf41db7b13", "puJar": "pu-jar.webp?v=9c68815304", "puRock": "pu-rock.webp?v=1832de1347", "puStump": "pu-stump.webp?v=fba2b585e1", "puOneUp": "pu-oneup.webp?v=7e26621be7", "puRoom1": "pu-room1.webp?v=5e15051632", "puRoom2": "pu-room2.webp?v=28a67be0ba", "puRoom3": "pu-room3.webp?v=f28381c9d4", "puRoom4": "pu-room4.webp?v=fa9eb95712", "puDurian": "pu-durian.webp?v=3b619df6a5", "goal1": "goal-1.webp?v=b7dadf7fca", "goal2": "goal-2.webp?v=356a97723b", "goal3": "goal-3.webp?v=d403b0dec2", "goal4": "goal-4.webp?v=6c305f9fff", "goalMist": "goal-mist.webp?v=56bbe9b34c", "goalSpecial": "goal-special.webp?v=89e4571439", "goalCheckpoint": "goal-checkpoint.webp?v=fb3527af60", "itemKetupat": "item-ketupat.webp?v=673be3c7ea", "itemFire": "item-fire.webp?v=2aa13dfa3c", "itemWau": "item-wau.webp?v=8797a0349e", "itemOneUp": "item-oneup.webp?v=1a3a5c1cd5", "goalGatekp": "goal-gate-kp.webp?v=7f21e40f8a", "goalGatekb": "goal-gate-kb.webp?v=1d3ea5aa2f", "goalGateko": "goal-gate-ko.webp?v=d404c95f78", "goalGatekr": "goal-gate-kr.webp?v=e95f8bb1e9", "mapSpecial": "map-special.webp?v=1d97f8bd44"},
+  "atlas": {"hero": ["hero-teal.webp?v=500619c606", "hero-teal-phaser.json?v=b15b7ca4b9"], "heroIdle": ["hero-idle.webp?v=2c308a6a9f", "hero-idle-phaser.json?v=c7208e62de"], "boss": ["boss.webp?v=b8a75af37f", "boss-phaser.json?v=b62f9dc3b0"],
+            "goose": ["goose.webp?v=59a1e7a6f1", "goose-phaser.json?v=dc8ae3d644"], "gooseIdle": ["goose-idle.webp?v=df6d6ecabd", "goose-idle-phaser.json?v=3569420f69"], "duckling": ["duckling.webp?v=eb63a0c490", "duckling-phaser.json?v=09bfb24387"],
+            "rooster": ["rooster.webp?v=1483f510b4", "rooster-phaser.json?v=b46e987f57"], "seagull": ["seagull.webp?v=1e22c6e403", "seagull-phaser.json?v=5e5ff24a55"], "turtle": ["turtle.webp?v=74e16c2318", "turtle-phaser.json?v=d4c2189e4d"], "octopusIdle": ["octopus-idle.webp?v=145dfc66dd", "octopus-idle-phaser.json?v=c049347cdf"], "turkey": ["turkey.webp?v=a191c6945c", "turkey-phaser.json?v=8e498e7489"],
+            "octopus": ["octopus.webp?v=4fa2be971e", "octopus-phaser.json?v=02232e63c3"], "crab": ["crab.webp?v=2d6df1939c", "crab-phaser.json?v=47c1575150"],
+            "monkey": ["monkey.webp?v=2bad40eb50", "monkey-phaser.json?v=7e885fce50"], "pangolin": ["pangolin.webp?v=ff2814d94e", "pangolin-phaser.json?v=6d444dae2d"], "hornbill": ["hornbill.webp?v=8b26b21e9b", "hornbill-phaser.json?v=fe9a8d89f7"],
+            "orangutan": ["orangutan.webp?v=4523209265", "orangutan-phaser.json?v=06a37750bf"], "orangutanIdle": ["orangutan-idle.webp?v=96ae46e9bf", "orangutan-idle-phaser.json?v=52c2e087ec"],
+            "croc": ["croc.webp?v=fcf9444c93", "croc-phaser.json?v=1f5db3e6cf"], "mudskipper": ["mudskipper.webp?v=d6dff217d5", "mudskipper-phaser.json?v=db92ec20db"],
+            "spider": ["spider.webp?v=8caba79421", "spider-phaser.json?v=7630f6a9b7"], "bat": ["bat.webp?v=e2b5f2deaf", "bat-phaser.json?v=7a4d74a645"],
+            "queenbee": ["queenbee.webp?v=ee7615337b", "queenbee-phaser.json?v=dbb93d6ad2"], "hornet": ["hornet.webp?v=acfa96985d", "hornet-phaser.json?v=33c152f005"],
+            "monitor": ["monitor.webp?v=7f7445c13a", "monitor-phaser.json?v=23ccaa9178"], "squirrel": ["squirrel.webp?v=36a3900089", "squirrel-phaser.json?v=bc3ebb4988"],
+            "crow": ["crow.webp?v=ac40be02eb", "crow-phaser.json?v=b2cecac3ae"], "rat": ["rat.webp?v=5899f2349f", "rat-phaser.json?v=4d12ef519d"],
+            "straycat": ["straycat.webp?v=c17c536738", "straycat-phaser.json?v=70538bb752"],
+            "acorn": ["acorn.webp?v=b5d63cc9f0", "acorn-phaser.json?v=e9d85c3435"], "bee": ["bee.webp?v=fd4abbd803", "bee-phaser.json?v=7d2f42cfae"],
+            "buffalo": ["buffalo.webp?v=597174c477", "buffalo-phaser.json?v=a55a56edd1"], "buffaloIdle": ["buffalo-idle.webp?v=01fa26569a", "buffalo-idle-phaser.json?v=49ee02787b"], "snake": ["snake.webp?v=bae5929ceb", "snake-phaser.json?v=0e50e55bcb"]},
+  "spritesheet": {"selMochi": ["sel-mochi.webp?v=4789ef4d74", 317, 438], "selCheer": ["sel-cheer.webp?v=993045f5bb", 395, 541], "selCapybara": ["sel-capybara.webp?v=88471653d2", 339, 364], "selBird": ["sel-bird.webp?v=8c80f21a8a", 295, 359],
+                  "pad": ["pad.webp?v=550094f6e4", 192], "padStick": ["pad-stick.webp?v=9efd69a5f2", 288], "fxDust": ["fx-dust.webp?v=39e115326e", 300, 89], "fxHit": ["fx-hit.webp?v=947fc03268", 300, 245], "kpLife": ["kp-life.webp?v=3ec3da020f", 72, 77], "koLife": ["ko-life.webp?v=f1fe540628", 104, 96], "kbLife": ["kb-life.webp?v=94fbad6b0a", 200, 97], "kpCoinSpin": ["kp-coin-spin.webp?v=8c6bddfae8", 192], "portalSheet": ["portal-sheet.webp?v=f54d80de31", 372, 300], "level1Card": ["level1-card-anim.webp?v=1c95cfac7f", 760, 272], "level2Card": ["level2-card-anim.webp?v=383a4d494e", 600, 392], "level3Card": ["level3-card-anim.webp?v=fcc1ca73a8", 600, 389], "level4Card": ["level4-card-anim.webp?v=b83b52f920", 600, 396],
+                  "goal1Anim": ["goal-1-anim.webp?v=4a49a2f731", 528, 256], "goal2Anim": ["goal-2-anim.webp?v=2274c90f46", 538, 330], "goal3Anim": ["goal-3-anim.webp?v=6bcdef4006", 510, 270], "goal4Anim": ["goal-4-anim.webp?v=7961bf544d", 480, 281], "goalCheckpointAnim": ["goal-checkpoint-anim.webp?v=5c79577dcc", 576, 341], "goalGatekbAnim": ["goal-gate-kb-anim.webp?v=36d280aef9", 548, 294], "goalGatekoAnim": ["goal-gate-ko-anim.webp?v=d6a9ee40e8", 576, 462], "goalGatekpAnim": ["goal-gate-kp-anim.webp?v=85ed3c7892", 532, 446], "goalGatekrAnim": ["goal-gate-kr-anim.webp?v=72d2f98828", 480, 348], "goalMistAnim": ["goal-mist-anim.webp?v=904ed11521", 524, 270], "goalSpecialAnim": ["goal-special-anim.webp?v=64cec50a5f", 570, 266], "itemFireAnim": ["item-fire-anim.webp?v=54096a5c85", 576, 339], "itemKetupatAnim": ["item-ketupat-anim.webp?v=1c25b01744", 576, 231], "itemOneUpAnim": ["item-oneup-anim.webp?v=8984154204", 514, 225], "itemWauAnim": ["item-wau-anim.webp?v=d002360ee0", 516, 188], "hudPanel": ["hud-panel-anim.webp?v=bfdc2b2ff0", 668, 304], "hudTimer": ["hud-timer-anim.webp?v=41ccce689b", 487, 194], "hudPill": ["hud-pill-anim.webp?v=a4bad9faa1", 394, 180], "hudGear": ["hud-gear-anim.webp?v=7bf6252a77", 194, 188], "hudBoss": ["hud-boss-anim.webp?v=0e62182933", 352, 162], "hudBossGoose": ["hud-boss-goose-anim.webp?v=1dfe90c605", 352, 162], "hudBossOctopus": ["hud-boss-octopus-anim.webp?v=3429cf0be9", 352, 162], "hudBossOrangutan": ["hud-boss-orangutan-anim.webp?v=cca5563908", 352, 162], "hudPortrait": ["hud-portrait-anim.webp?v=6ad0c60708", 256, 306], "titleBird": ["title-bird.webp?v=8a2700ee2b", 318, 265], "titleCapybara": ["title-capybara.webp?v=fffd164cc5", 295, 367], "titleMochi": ["title-mochi.webp?v=ac3511617a", 378, 434], "titleMochi2": ["title-mochi-2.webp?v=0f5bf5a615", 378, 434], "titleBulldog": ["title-bulldog.webp?v=64b83ab9ca", 339, 338],
+                  "clearSign": ["clear-sign-anim.webp?v=df7f5ff912", 580, 167], "clearBar": ["clear-bar-anim.webp?v=0b23e117ae", 579, 58], "clearBest": ["clear-best-anim.webp?v=a91f3c7910", 142, 48], "clearNext": ["clear-next-anim.webp?v=e46fb74e2e", 260, 66], "clearAgain": ["clear-again-anim.webp?v=d28581e702", 245, 66],
+                  "overSign": ["over-sign-anim.webp?v=9e62a17349", 580, 170], "overPlank": ["over-plank-anim.webp?v=ca5b9b103e", 568, 56], "overGo": ["over-go-anim.webp?v=bd02645eaa", 264, 67], "overRestart": ["over-restart-anim.webp?v=02a776a2e2", 264, 67]}
 }
 </script>
 <script>
 const ASSETS = JSON.parse(document.getElementById("assets").textContent);
+// a file's address. The standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON
+// parsed. build_web.py gives each name its own ?v=; without one (local work) always the latest file
+const PAGE_V = Date.now(), fileUrl = f => window.HERO_SRC ? HERO_SRC[f] : f.includes("?") ? f : f + "?v=" + PAGE_V;
+const TITLE_FIRST = /^(menuBg|logo|titleFront|btn|title.*Still$)/; // what the menu needs to open; the rest: loadRest()
 // world-<n>.jpeg: each level's scene strip (build_level_world.py); the world is as wide as the strip
 const W = 960, H = 440;
 let WORLD = W;          // set from the strip's size in drawWorld()
@@ -284,11 +293,20 @@ const Sfx = {
       }
     }
     if (this.ctx.state === "suspended") this.ctx.resume();
-    if (!this.buffers) { // decode the recorded clips once; until they are ready the synth versions play
+    if (!this.buffers && window.SFX_DATA) { // decode the recorded clips once; until they are ready the synth versions play
       this.buffers = {};
-      for (const [n, url] of Object.entries(window.SFX_DATA || {}))
-        fetch(url).then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b)).then(buf => { this.buffers[n] = buf; }).catch(() => {});
+      Promise.all(Object.entries(SFX_DATA).map(([n, url]) =>
+        fetch(url).then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b)).then(buf => { this.buffers[n] = buf; }).catch(() => {}))).then(() => {
+        if (this.music.timer && this.music.level) this.music.play(this.music.level); // a level already begun: from the chiptune to its own track
+        if (this.ambName && !this.ambSrc) this.ambience(this.ambName);
+      });
     }
+  },
+  // the recorded clips are 3.5 MB: they come after the pictures the title's screens need, not before the game opens
+  load() {
+    if (this.asked || window.SFX_DATA) return;
+    this.asked = true;
+    document.head.append(Object.assign(document.createElement("script"), { src: "sfx.js?v=533294b217", onload: () => { if (this.ctx) this.init(); }, onerror: () => { this.asked = false; } }));
   },
   // plays the recorded clip `name` (audio-gen/); false when it is not loaded, so the caller falls back to the synth
   sample(name, vol = 1, loop = false, dest = this.sfxOut) {
@@ -298,10 +316,9 @@ const Sfx = {
     s.buffer = buf; s.loop = loop; g.gain.value = vol; s.connect(g).connect(dest); s.start();
     return loop ? s : true;
   },
-  // the level's ambience loop (amb<n> in sfx.js) under the music; ambience(null) stops it.
-  // shortcut: a level started before the clips finish decoding (first key press) has no ambience until it restarts
+  // the level's ambience loop (amb<n> in sfx.js) under the music; ambience(null) stops it
   ambience(name) {
-    this.ambSrc?.stop(); this.ambSrc = null;
+    this.ambSrc?.stop(); this.ambSrc = null; this.ambName = name;
     if (name) this.ambSrc = this.sample(name, 0.35, true, this.musicOut) || null;
   },
   lizard() { this.hiss(); }, // the monitor lizard's call: the spider's hiss until its clip loads
@@ -438,7 +455,7 @@ class Game extends Phaser.Scene {
     this.lives = data.lives ?? LIVES;
     this.L = LEVELS[this.levelN]; this.BC = this.L.boss;
     this.plat = this.L.type === "platform"; this.over = false;
-    this.titleLife = this.titlePose = null;
+    this.titleLife = this.titlePose = null; this.opening = false;
     this.titleCard = null; // reused scene object: back at the title, the first fitCams() must not rebuild the destroyed one
     // the scene object is reused on restart: what the last scene drew is destroyed, fitCams() must not lay it out again
     this.platHud = this.bossHud = this.gear = this.pauseCard = this.banner = this.boss = this.pad = this.padBox = null; this.inRoom = false;
@@ -446,23 +463,67 @@ class Game extends Phaser.Scene {
 
   preload() {
     this.dropUnused();
-    const v = "1798170079"; // build stamp (build_web.py): cached until the next build
-    const note = document.getElementById("loading"), text = note.lastElementChild, want = this.wants(), missing = ([key]) => want(key) && !this.textures.exists(key);
+    const note = document.getElementById("loading"), text = note.lastElementChild, want = this.wants(), missing = ([key]) => want(key) && !this.textures.exists(key) && (this.started || TITLE_FIRST.test(key));
     this.load.on("start", () => { text.textContent = "Loading…"; note.style.display = ""; });
     this.load.on("progress", f => { text.textContent = `Loading… ${Math.round(f * 100)}%`; });
-    // the standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON parsed
-    const src = f => window.HERO_SRC ? HERO_SRC[f] : f + "?v=" + v;
-    for (const [key, f] of Object.entries(ASSETS.image).filter(missing)) this.load.image(key, src(f));
-    for (const [key, [png, json]] of Object.entries(ASSETS.atlas).filter(missing)) this.load.atlas(key, src(png), src(json));
-    for (const [key, [png, cell, cellH]] of Object.entries(ASSETS.spritesheet).filter(missing)) this.load.spritesheet(key, src(png), { frameWidth: cell, frameHeight: cellH ?? cell });
+    for (const [key, f] of Object.entries(ASSETS.image).filter(missing)) this.load.image(key, fileUrl(f));
+    for (const [key, [png, json]] of Object.entries(ASSETS.atlas).filter(missing)) this.load.atlas(key, fileUrl(png), fileUrl(json));
+    for (const [key, [png, cell, cellH]] of Object.entries(ASSETS.spritesheet).filter(missing)) this.load.spritesheet(key, fileUrl(png), { frameWidth: cell, frameHeight: cellH ?? cell });
+  }
+
+  // the title opens with a few small pictures (TITLE_FIRST). The rest of what its screens show comes in behind it, four
+  // at a time: first the small pictures of the character screen and the map, then the big looping sheets, those of the
+  // screen in view before the others. Not by Phaser's loader: a level may start at any moment, and this must then stop
+  loadRest() {
+    const want = this.wants(), files = { ...ASSETS.image, ...ASSETS.spritesheet };
+    const left = new Set(Object.keys(files).filter(key => want(key) && !this.textures.exists(key))), queue = [...left], coming = new Set();
+    const rest = this.rest = { left, waits: [], small: queue.filter(key => key in ASSETS.image || key === "kpLife") };
+    let on = true;
+    this.events.once("shutdown", () => { on = false; for (const img of coming) img.src = ""; });
+    const rank = key => rest.small.includes(key) ? 0 : key.startsWith(this.titleView === "select" ? "sel" : "title") ? 1 : 2;
+    const fetchPic = url => new Promise(done => {
+      const img = new Image();
+      coming.add(img);
+      img.onload = () => { coming.delete(img); img.decode().catch(() => {}).then(() => done(img)); }; // decoded off the game's thread
+      img.onerror = () => { if (on) setTimeout(() => { img.src = on ? url : ""; }, 2000); else done(); }; // a dropped line: again
+      img.src = url;
+    });
+    const lane = async () => {
+      while (on && queue.length) {
+        const key = queue.sort((a, b) => rank(a) - rank(b)).shift(), f = files[key], img = await fetchPic(fileUrl([f].flat()[0]));
+        if (!on) return;
+        if (Array.isArray(f)) this.textures.addSpriteSheet(key, img, { frameWidth: f[1], frameHeight: f[2] ?? f[1] }); else this.textures.addImage(key, img);
+        left.delete(key);
+        const here = rest.waits.filter(w => !w.keys.some(k => left.has(k)));
+        rest.waits = rest.waits.filter(w => !here.includes(w));
+        here.forEach(w => w.fn());
+        if (!left.size) this.checkTextures();
+      }
+    };
+    for (let i = 0; i < 4; i++) lane();
+    this.whenHere(rest.small, () => { this.checkTextures(); Sfx.load(); });
+  }
+
+  // fn, once the pictures named are all here (title only)
+  whenHere(keys, fn) {
+    if (keys.some(k => this.rest.left.has(k))) this.rest.waits.push({ keys, fn }); else fn();
+  }
+
+  // s plays the loop on these sheets ([texture, last frame]) once they are here; until then it shows what it was made
+  // with: <texture>Still, the loop's first frame (build_standalone.py cuts it)
+  playWhenHere(s, anim, sheets, opts = {}) {
+    this.whenHere(sheets.map(([key]) => key), () => {
+      if (!this.anims.exists(anim)) this.anims.create({ key: anim, frames: sheets.flatMap(([key, end]) => this.anims.generateFrameNumbers(key, { end })), frameRate: 24, repeat: -1 });
+      if (s.active) s.play({ key: anim, ...opts });
+    });
   }
 
   // which pictures this scene uses: all of them at once were ~1.7 GB of graphics memory, too much for a phone. The
   // title and the map use the menu's pictures alone; a level uses its own scenery, enemies, boss and plates.
   // A picture that no rule here names is used in every level
   wants() {
-    const menu = /^(title|menuBg|sel|map|logo|kpSky|kpLife)/; // its canvases (mapTexture, makeSelectFx) too
-    if (!this.started) return key => menu.test(key) || /^btn/.test(key); // the pause panel has the buttons too
+    const menu = /^(title|menuBg|sel|map|logo)/; // its canvases (mapTexture) too; never in a level
+    if (!this.started) return key => menu.test(key) || /^(btn|kpSky|kpLife)/.test(key); // the levels' own, borrowed: buttons, sky, butterflies
     const n = String(this.levelN), L = this.L, art = this.plat ? L.art || "kp" : null, plate = this.BC.plate ?? "hudBoss";
     const cast = [this.BC.atlas, L.monster?.atlas, ...(L.data?.enemies || []).map(e => PLAT_ENEMY[e.type].atlas.find(a => a in ASSETS.atlas))];
     const atlases = new Set(["hero", "heroIdle", ...cast, ...cast.map(a => a + "Idle")]);
@@ -513,7 +574,7 @@ class Game extends Phaser.Scene {
     Sfx.ambience(this.started ? "amb" + this.levelN : null); // the level's ambience; none on the title card
 
     this.touch = window.matchMedia("(pointer: coarse)").matches; // phone or tablet: tap wording and on-screen buttons
-    if (this.started) { this.drawWorld(); this.buildScene(); } else this.buildTitleScene();
+    if (this.started) { this.drawWorld(); this.buildScene(); Sfx.load(); } else { this.loadRest(); this.buildTitleScene(); }
     this.checkTextures();
     window.gameScene = this; // for console inspection while testing
     const note = document.getElementById("loading"), hide = () => { note.className = ""; note.style.display = "none"; };
@@ -922,9 +983,9 @@ class Game extends Phaser.Scene {
     // (build_title_anim.py: x, y = a cell's top-left in art pixels, n = frames per sheet; a sheet pixel is 2 art pixels)
     const art = (x, y) => [bg.x + (x - bg.width / 2) * bg.scaleX, bg.y + (y - bg.height / 2) * bg.scaleY];
     this.titleLife = Object.entries(TITLE_ANIM).map(([key, p], i) => {
+      const s = this.add.sprite(...art(p.x, p.y), key + "Still").setOrigin(0).setScale(bg.scaleX * 2).setTint(0xb4b4b4);
       // p.n: frames per sheet; a long loop runs on from <key> into <key>2, ... (one sheet stays within 4096 px)
-      if (!this.anims.exists(key)) this.anims.create({ key, frames: p.n.flatMap((n, j) => this.anims.generateFrameNumbers(j ? key + (j + 1) : key, { end: n - 1 })), frameRate: 24, repeat: -1 });
-      const s = this.add.sprite(...art(p.x, p.y), key).setOrigin(0).setScale(bg.scaleX * 2).setTint(0xb4b4b4).play({ key, startFrame: this.titlePose?.frames[i] || 0 });
+      this.playWhenHere(s, key, p.n.map((n, j) => [j ? key + (j + 1) : key, n - 1]), { startFrame: this.titlePose?.frames[i] || 0 });
       c.add(s);
       return s;
     });
@@ -960,7 +1021,7 @@ class Game extends Phaser.Scene {
 
   // character select (art: build_select.py): the kampung green with three wooden stages. ← → hop the chosen one onto
   // the big middle stage; the sky drifts, two butterflies pass. Only Mochi, the cat, is playable: the others are locked.
-  // fresh: just opened, so everything comes in; a window resize only lays it out again
+  // fresh: just opened, so everything comes in; a window resize lays it out again, and an entrance not over goes on
   buildSelect(fresh) {
     const VW = this.viewW(), cx = VW / 2, k = Math.min(1, VW / 782); // narrow windows: the stages shrink to fit
     const c = this.titleCard = this.add.container(0, 0).setScrollFactor(0).setDepth(30);
@@ -978,14 +1039,10 @@ class Game extends Phaser.Scene {
     tween({ targets: sky, tilePositionX: sky.tilePositionX + this.textures.get("kpSky").getSourceImage().width, duration: 240000, repeat: -1 });
     strip("selLand", 0, H);
     strip("selFloor", H * 2 / 3, H / 3);
-    if (!this.anims.exists("sel-cheer")) {
-      // the last frame's number: a sheet's last row has empty cells after it
-      for (const [key, sheet, end, repeat] of [["sel-mochi", "selMochi", 59, -1], ["sel-capybara", "selCapybara", 47, -1], ["sel-bird", "selBird", 73, -1], ["sel-fly", "kpLife", 10, -1], ["sel-cheer", "selCheer", 24, 0]])
-        this.anims.create({ key, frames: this.anims.generateFrameNumbers(sheet, { end }), frameRate: 24, repeat });
-    }
     // butterflies: over and back, each on its own slow wave
     for (const [x, y, w, ms] of [[0.24, 120, 0.2, 9000], [0.8, 165, -0.17, 11000]]) {
-      const b = this.add.sprite(VW * x, y, "kpLife").setScale(0.26).setFlipX(w < 0).play({ key: "sel-fly", startFrame: w < 0 ? 5 : 0 });
+      const b = this.add.sprite(VW * x, y, "kpLife").setScale(0.26).setFlipX(w < 0);
+      this.playWhenHere(b, "sel-fly", [["kpLife", 10]], { startFrame: w < 0 ? 5 : 0 });
       c.add(b);
       const turn = () => b.setFlipX(!b.flipX);
       tween({ targets: b, x: VW * (x + w), duration: ms, yoyo: true, repeat: -1, ease: "Sine.easeInOut", onYoyo: turn, onRepeat: turn });
@@ -1003,11 +1060,13 @@ class Game extends Phaser.Scene {
     });
     for (const i of [0, 2, 1]) c.add([this.selectStands[i].base, this.selectStands[i].img, this.selectStands[i].light]);
     this.selectDepth = c.list.length; // the characters' first place in the drawing order
-    // idle clip, its sheet, the feet in its cell (printed by build_select.py), height on the middle stage, height in the sheet
-    this.selectChars = [["sel-capybara", "selCapybara", 0.450, 0.993, 178, 350], ["sel-mochi", "selMochi", 0.659, 0.995, 200, 434], ["sel-bird", "selBird", 0.582, 0.994, 178, 350]]
-      .map(([idle, key, ox, oy, h, px]) => {
+    // idle clip, its sheet, its last frame (a sheet's last row has empty cells after it), the feet in its cell (printed by
+    // build_select.py), height on the middle stage, height in the sheet
+    this.selectChars = [["sel-capybara", "selCapybara", 47, 0.450, 0.993, 178, 350], ["sel-mochi", "selMochi", 59, 0.659, 0.995, 200, 434], ["sel-bird", "selBird", 73, 0.582, 0.994, 178, 350]]
+      .map(([idle, key, end, ox, oy, h, px]) => {
         const open = key === "selMochi", shade = this.add.image(0, 0, "mapGlow").setTint(0x2a1c10);
-        const img = this.add.sprite(0, 0, key).setOrigin(ox, oy).play(idle), lock = this.add.image(0, 0, "mapLock").setVisible(!open);
+        const img = this.add.sprite(0, 0, key + "Still").setOrigin(ox, oy), lock = this.add.image(0, 0, "mapLock").setVisible(!open);
+        this.playWhenHere(img, idle, [[key, end]]);
         c.add([shade, img, lock]);
         return { img, shade, lock, open, h: h / px };
       });
@@ -1035,20 +1094,33 @@ class Game extends Phaser.Scene {
     const top = [tt, tx, back, close], low = [panel, flower, this.selectName, this.selectInfo, this.mapPlayImg, this.mapPlayText];
     c.add([...this.selectArrowImgs, ...top, ...low]);
     this.paintSelect(false);
-    if (!fresh) return;
-    // the title and the panel slide in, the stages rise, the three drop onto them one after another
-    const enter = (targets, dy, delay, duration, ease) => {
-      for (const o of targets) { const y = o.y; o.y = y + dy; tween({ targets: o, y, delay, duration, ease }); }
+    // the title and the panel slide in, the stages rise, the three drop onto them one after another: all by one clock,
+    // this.selectIn (ms), as the first tap also sends a phone fullscreen, and the resize builds all this anew half-way
+    const E = Phaser.Math.Easing, moves = [];
+    const enter = (targets, dy, delay, ms, ease) => {
+      for (const o of targets) { const y = o.y; moves.push({ delay, ms, ease, to: v => { o.y = y + dy * (1 - v); } }); }
     };
-    enter(top, -60, 0, 380, "Cubic.easeOut");
-    enter(low, 80, 120, 420, "Cubic.easeOut");
-    this.selectStands.forEach(({ img, light, base }, i) => enter([base, img, light], 170, i * 70, 420, "Back.easeOut"));
+    enter(top, -60, 0, 380, E.Cubic.Out);
+    enter(low, 80, 120, 420, E.Cubic.Out);
+    this.selectStands.forEach(({ img, light, base }, i) => enter([base, img, light], 170, i * 70, 420, E.Back.Out));
     this.selectChars.forEach((o, j) => {
-      const p = o.at, from = p.y - 420;
-      this.placeSelect(o, { ...p, y: from }, p.y);
-      o.move = tween({ targets: { y: from }, y: p.y, delay: 330 + j * 110, duration: 380, ease: "Quad.easeIn",
-        onUpdate: (t, at) => this.placeSelect(o, { ...p, y: at.y }, p.y), onComplete: () => this.landSelect(o) });
+      const p = o.at, still = () => o.at === p && this.selectCheer !== o.img; // not yet sent to another stage, nor cheering
+      moves.push({ delay: 330 + j * 110, ms: 380, ease: E.Quadratic.In,
+        to: v => { if (still()) this.placeSelect(o, { ...p, y: p.y - 420 * (1 - v) }, p.y); }, end: () => { if (still()) this.landSelect(o); } });
     });
+    const end = Math.max(...moves.map(m => m.delay + m.ms)), show = (ms, first) => {
+      this.selectIn = ms;
+      for (const m of moves) {
+        if (m.over) continue;
+        const v = Phaser.Math.Clamp((ms - m.delay) / m.ms, 0, 1);
+        m.to(m.ease(v)); m.over = v === 1;
+        if (m.over && !first) m.end?.(); // first: it had landed before the resize
+      }
+    };
+    if (fresh) this.selectIn = 0;
+    if (this.selectIn >= end) return;
+    show(this.selectIn, true);
+    tween({ targets: { ms: this.selectIn }, ms: end, duration: end - this.selectIn, onUpdate: (t, at) => show(at.ms) });
   }
 
   // level select: the world map (map-world.jpg, build_map.py), one winding road from level 1 to 10 across the ten
@@ -1250,12 +1322,13 @@ class Game extends Phaser.Scene {
     this.mapPlayText.setText(on.open ? "Select" : "Locked").setColor(on.open ? "#fff8e8" : "#d8d2c8");
   }
 
-  // Mochi is chosen: she jumps for joy, then the map; a second press skips the jump
+  // Mochi is chosen: she jumps for joy, then the map; a second press skips the jump, and so do sheets still on their way
   cheerSelect() {
     const go = () => { // the furthest open level
       this.titleView = "levels"; this.levelPick = builtLevels.filter(n => progress.open(n)).pop() || builtLevels[0]; this.rebuildTitle();
     };
-    if (this.selectCheer) return go();
+    if (this.selectCheer || ["selMochi", "selCheer"].some(key => this.rest.left.has(key))) return go();
+    if (!this.anims.exists("sel-cheer")) this.anims.create({ key: "sel-cheer", frames: this.anims.generateFrameNumbers("selCheer", { end: 24 }), frameRate: 24 });
     const o = this.selectChars[1], z = this.mapPlayImg.scaleX;
     o.move?.remove(); this.tweens.killTweensOf(o.img);
     this.placeSelect(o, o.at);
@@ -1288,7 +1361,7 @@ class Game extends Phaser.Scene {
 
   rebuildTitle() {
     // the characters and the logo go on from where they are, or the whole picture jumps when the controls open or close
-    if (this.titleLife) this.titlePose = { frames: this.titleLife.map(s => s.anims.currentFrame.index - 1), ms: this.titleTweens.map(t => t.elapsed) };
+    if (this.titleLife) this.titlePose = { frames: this.titleLife.map(s => (s.anims.currentFrame?.index ?? 1) - 1), ms: this.titleTweens.map(t => t.elapsed) };
     this.titleLife = null;
     this.titleTweens.forEach(t => t.remove());
     this.titleCard.destroy();
@@ -1345,6 +1418,7 @@ class Game extends Phaser.Scene {
     const k = this.keys, JD = Phaser.Input.Keyboard.JustDown;
     const up = JD(k.UP) || JD(k.W), down = JD(k.DOWN) || JD(k.S), ok = JD(k.ENTER) || JD(k.SPACE) || JD(k.X), back = JD(k.ESC), mute = JD(k.M);
     if (up || down || ok || back || mute) { Sfx.init(); Sfx.music.start(); } // browsers allow audio only after a key press
+    if (this.opening) return;
     const soundLabel = () => { if (this.titleView === "menu") { this.menuTexts[2].setText("SOUND: " + (Sfx.muted ? "OFF" : "ON")); this.paintMenu(); } };
     if (mute) { Sfx.toggleMute(); soundLabel(); }
     if (this.titleView === "levels") {
@@ -1383,7 +1457,11 @@ class Game extends Phaser.Scene {
     if (up || down) { this.menuIndex = (this.menuIndex + (down ? 1 : 2)) % 3; this.paintMenu(); Sfx.tone(660, 660, 0.05, "square", 0.05); }
     if (!ok) return;
     Sfx.tone(880, 1320, 0.1, "square", 0.08);
-    if (this.menuIndex === 0) { this.titleView = "select"; this.selectIndex = 1; this.rebuildTitle(); }
+    if (this.menuIndex === 0) { // on a slow line "Loading…" until its small pictures are here (the map's come with them)
+      const note = document.getElementById("loading");
+      note.style.display = ""; note.lastElementChild.textContent = "Loading…"; this.opening = true;
+      this.whenHere(this.rest.small, () => { note.style.display = "none"; this.opening = false; this.titleView = "select"; this.selectIndex = 1; this.rebuildTitle(); });
+    }
     else if (this.menuIndex === 1) { this.titleView = "controls"; this.rebuildTitle(); }
     else { Sfx.toggleMute(); soundLabel(); }
   }
@@ -2093,12 +2171,26 @@ Object.assign(Game.prototype, PlatformMixin); // platformer.js
 // browsers block audio until the player presses a key or clicks: start it on the first one, anywhere on the page
 for (const ev of ["keydown", "pointerdown"]) window.addEventListener(ev, () => { Sfx.init(); if (!window.gameScene?.won) Sfx.music.start(); }); // after the win only R restarts it
 
-// phones: a tap goes fullscreen (the first one, and again after leaving it) and holds landscape where the browser allows.
+// phones: a tap goes fullscreen (the first one, and again after leaving it) and holds landscape where the browser allows:
+// both ways round, never upright, like any landscape game. Held upright the page is already turned (UPRIGHT), and the
+// phone turning its screen as well showed as a flip: that happens in the dark, with the game waiting.
 // Fullscreen needs a finished tap, so pointerup. iPhone Safari has no fullscreen for pages: Add to Home Screen instead (meta tags above)
-if (matchMedia("(pointer: coarse)").matches) window.addEventListener("pointerup", () => {
-  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
-  if (!req || document.fullscreenElement || document.webkitFullscreenElement) return;
-  Promise.resolve(req.call(el, { navigationUI: "hide" })).then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
+if (matchMedia("(pointer: coarse)").matches) window.addEventListener("pointerup", async () => {
+  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen, dark = document.getElementById("turn").classList;
+  if (!req || document.fullscreenElement || document.webkitFullscreenElement || dark.contains("on")) return;
+  const way = screen.orientation, turn = UPRIGHT.matches && !!way?.lock, wait = ms => new Promise(r => setTimeout(r, ms));
+  const full = req.call(el, { navigationUI: "hide" }), scene = turn && window.gameScene?.scene, paused = scene && scene.isActive();
+  if (turn) dark.add("on");
+  if (paused) scene.pause();
+  try {
+    await full;
+    if (turn) await wait(100); // all dark before the screen turns
+    await Promise.race([way?.lock?.("landscape"), wait(1500)]);
+    for (let i = 0; turn && UPRIGHT.matches && i < 20; i++) await wait(50);
+    if (turn) await wait(350); // the phone's own turning animation
+  } catch {} // not allowed: it stays as it was
+  if (paused) scene.resume();
+  dark.remove("on");
 });
 
 // the canvas has the screen's real pixels (phones are 2-3x; capped at 2 for speed) and CSS shrinks it back to the window:

@@ -188,7 +188,7 @@ window.introOver = new Promise(over => {
 <script src="level2.js?v=7fa2a67563"></script>
 <script src="level3.js?v=30d8009991"></script>
 <script src="level4.js?v=6ddbdd4a1b"></script>
-<script src="platformer.js?v=79e69b2320"></script>
+<script src="platformer.js?v=ed39916026"></script>
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
 {
@@ -252,6 +252,10 @@ if (window.bring) {
 // the pieces in title-tags.png, x y w h (build_title_tags.py prints them)
 const TAGS = { ver: [0, 0, 294, 101], barL: [297, 0, 91, 92], barM: [391, 0, 56, 92], barR: [0, 104, 91, 92], up: [94, 104, 93, 97], down: [190, 104, 92, 97], enter: [285, 104, 171, 97], esc: [0, 204, 128, 97], tap: [131, 204, 164, 146] };
 const TITLE_FIRST = /^(menuBg|logo|titleFront|titleTags|btn|title.*Still$)/; // what the menu needs to open; the rest: loadRest()
+// what level n opens without, half its size: the boss, the gate and the two end cards wait for it (whenHere), the plates'
+// moving versions play once here (plateAnim). loadRest() brings them while the level is on
+const levelLater = n => key => /^(item|goal|down|room).*Anim$|^(clear|over)|^k[pobr]Gate$/.test(key) || [LEVELS[n].boss.atlas, LEVELS[n].boss.atlas + "Idle"].includes(key);
+const picturesLike = re => Object.values(ASSETS).flatMap(o => Object.keys(o)).filter(key => re.test(key));
 // world-<n>.jpeg: each level's scene strip (build_level_world.py); the world is as wide as the strip
 const W = 960, H = 440;
 let WORLD = W;          // set from the strip's size in drawWorld()
@@ -597,7 +601,7 @@ class Game extends Phaser.Scene {
 
   preload() {
     this.dropUnused();
-    const note = document.getElementById("loading"), text = note.lastElementChild, want = this.wants(), missing = ([key]) => want(key) && !this.textures.exists(key) && (this.started || TITLE_FIRST.test(key));
+    const note = document.getElementById("loading"), text = note.lastElementChild, want = this.wants(), later = levelLater(this.levelN), missing = ([key]) => want(key) && !this.textures.exists(key) && (this.started ? !later(key) : TITLE_FIRST.test(key));
     this.load.on("start", () => { text.textContent = "Loading…"; note.style.display = ""; });
     this.load.on("progress", f => { text.textContent = `Loading… ${Math.round(f * 100)}%`; });
     this.lost = false;
@@ -609,22 +613,33 @@ class Game extends Phaser.Scene {
 
   // the title opens with a few small pictures (TITLE_FIRST). The rest of what its screens show comes in behind it, four
   // at a time: first the small pictures of the character screen and the map, then the big looping sheets, those of the
-  // screen in view before the others. Not by Phaser's loader: a level may start at any moment, and this must then stop
+  // screen in view before the others. Between them, on the web, what the player's level opens with: only fetched, so the
+  // browser has it at hand. In a level: what it opened without (levelLater). Not by Phaser's loader: a level may start at any moment,
+  // and this must then stop
   loadRest() {
     const want = this.wants(), files = { ...ASSETS.image, ...ASSETS.spritesheet, ...ASSETS.atlas };
-    const left = new Set(Object.keys(files).filter(key => want(key) && !this.textures.exists(key))), queue = [...left], coming = new Set();
+    const left = new Set(Object.keys(files).filter(key => want(key) && !this.textures.exists(key)));
+    const n = builtLevels.filter(n => progress.open(n)).pop(), level = levelWants(n), later = levelLater(n), ahead = key => level(key) && !later(key) && !want(key);
+    const queue = [...left, ...(this.started || window.HERO_SRC ? [] : Object.keys(files).filter(ahead))];
     const off = new AbortController(), rest = this.rest = { left, waits: [], small: queue.filter(key => key in ASSETS.image || /^(kpLife|map)/.test(key)) };
     let on = true;
-    this.events.once("shutdown", () => { on = false; off.abort(); for (const img of coming) img.src = ""; });
-    const rank = key => rest.small.includes(key) ? 0 : key.startsWith(this.titleView === "select" ? "sel" : "title") ? 1 : 2;
-    const fetchPic = url => new Promise(done => {
-      const img = new Image();
-      coming.add(img);
-      img.onload = () => { coming.delete(img); img.decode().catch(() => {}).then(() => done(img)); }; // decoded off the game's thread
-      const ask = () => nearUrl(url, off.signal).then(near => { img.src = on ? near : ""; }, img.onerror);
-      img.onerror = () => { if (on) setTimeout(ask, 2000); else done(); }; // a dropped line: again
-      ask();
-    });
+    this.events.once("shutdown", () => { on = false; off.abort(); });
+    const rank = key => this.started ? +/Anim$/.test(key) : !left.has(key) ? 2 : rest.small.includes(key) ? 0 : key.startsWith({ select: "sel", levels: "map" }[this.titleView] ?? "title") ? 1 : 3;
+    const fetchBlob = async f => {
+      while (on) try {
+        const url = fileUrl(f), res = !window.bring && await fetch(url, { signal: off.signal });
+        if (res && !res.ok) throw new Error(res.status);
+        return await (res ? res.blob() : bring(url, off.signal));
+      } catch { await new Promise(r => setTimeout(r, 2000)); } // a dropped line: again
+    };
+    const fetchPic = async (key, f) => {
+      const blob = await fetchBlob(f), img = new Image();
+      if (!blob) return;
+      img.src = URL.createObjectURL(blob);
+      await new Promise(done => { img.onload = img.onerror = done; });
+      URL.revokeObjectURL(img.src);
+      return unpack(img, blob, key);
+    };
     const fetchJson = async f => {
       while (on) try {
         const at = fileUrl(f); // the standalone build holds it parsed
@@ -635,21 +650,24 @@ class Game extends Phaser.Scene {
       while (on && queue.length) {
         await filmFed();
         if (!on || !queue.length) return;
-        const key = queue.sort((a, b) => rank(a) - rank(b)).shift(), f = files[key], img = await fetchPic(fileUrl([f].flat()[0])), json = key in ASSETS.atlas && await fetchJson(f[1]);
-        if (!on) return;
+        const key = queue.sort((a, b) => rank(a) - rank(b)).shift(), f = files[key];
+        if (!left.has(key)) { for (const name of [f].flat()) if (typeof name === "string") await fetchBlob(name); continue; }
+        const img = await fetchPic(key, [f].flat()[0]), json = key in ASSETS.atlas && await fetchJson(f[1]);
+        if (!on) return void img?.bitmap?.close();
         if (json) this.textures.addAtlas(key, img, json); else if (Array.isArray(f)) this.textures.addSpriteSheet(key, img, { frameWidth: f[1], frameHeight: f[2] ?? f[1] }); else this.textures.addImage(key, img);
         left.delete(key);
         const here = rest.waits.filter(w => !w.keys.some(k => left.has(k)));
         rest.waits = rest.waits.filter(w => !here.includes(w));
         here.forEach(w => w.fn());
-        if (!left.size) { this.checkTextures(); keepOffline(); }
+        if (!left.size) this.checkTextures();
       }
     };
-    for (let i = 0; i < 4; i++) lane();
+    // in a level two at a time: the game is on
+    Promise.all(Array.from({ length: this.started ? 2 : 4 }, lane)).then(() => { if (on) keepOffline(); });
     this.whenHere(rest.small, () => { this.checkTextures(); Sfx.load(); });
   }
 
-  // fn, once the pictures named are all here (title only)
+  // fn, once the pictures named are all here
   whenHere(keys, fn) {
     if (keys.some(k => this.rest.left.has(k))) this.rest.waits.push({ keys, fn }); else fn();
   }
@@ -732,7 +750,7 @@ class Game extends Phaser.Scene {
     Sfx.ambience(this.started ? "amb" + this.levelN : null); // the level's ambience; none on the title card
 
     this.touch = window.matchMedia("(pointer: coarse)").matches; // phone or tablet: tap wording and on-screen buttons
-    if (this.started) { this.drawWorld(); this.buildScene(); Sfx.load(); } else { this.loadRest(); this.buildTitleScene(); }
+    if (this.started) { this.loadRest(); this.drawWorld(); this.buildScene(); } else { this.loadRest(); this.buildTitleScene(); }
     this.checkTextures();
     window.gameScene = this; // for console inspection while testing
     const note = document.getElementById("loading"), hide = () => { note.className = ""; note.style.display = "none"; };
@@ -2032,7 +2050,7 @@ class Game extends Phaser.Scene {
     // the bite (or peck) lands on the level's strike frame
     b.on("animationupdate", (a, f) => { if (a.key === this.bk("attack") && f.textureFrame === BC.strike) this.bossStrike(); });
     this.bossMode = "wait";
-    this.resetFight();
+    if (this.plat) this.resetBoss(); else this.resetFight(); // a platform level's boss may come in while Mochi is on the way, hurt
   }
 
   // HUD, fixed to the camera: Mochi's panel, the ⚙, the boss name and the message banner
@@ -2579,10 +2597,46 @@ const ART_PX = [ // a picture's own pixels per world pixel where it is drawn lar
   [/^(k[pobr](Sky|Mountains|Fields))$/, 3], [/^hero(Idle)?$/, 2.5], [/^bee$/, 2.3],
 ];
 const SCREEN_PX = Math.min(screen.width, screen.height) * DPR / H * 1.15; // canvas pixels per world pixel at full screen, and a little over
+const shrinkOf = key => { const px = ART_PX.find(([re]) => re.test(key))?.[1], k = px ? SCREEN_PX / px : 1; return k > 0.9 ? 1 : k; };
+
+// A picture handed to the graphics card as it is, is unpacked there and then, and the game stands still: 2 s of a level's
+// opening on a PC, 9 s on a slow phone. unpack() has the browser do it beside the game (and shrink it, as above), four at
+// a time: a big sheet takes 40 MB until it is sent. The pixels wait in img.bitmap for the texture
+const bitmapOf = (blob, w, h) => createImageBitmap(blob, { premultiplyAlpha: "premultiply", ...(w && { resizeWidth: w, resizeHeight: h, resizeQuality: "high" }) });
+// Not in Safari (every browser on an iPhone): there it is done on the game's thread too, and took 15% longer (WebKit 27)
+const canUnpack = !!window.createImageBitmap && navigator.vendor !== "Apple Computer, Inc.";
+const unpackers = Array(4).fill(Promise.resolve());
+let unpackN = 0;
+const unpack = (img, blob, key) => {
+  if (!canUnpack) return img;
+  const i = unpackN++ % 4, k = shrinkOf(key);
+  return unpackers[i] = unpackers[i].then(async () => {
+    if (blob && img.width) img.bitmap = await bitmapOf(blob, k < 1 && Math.ceil(img.width * k), Math.ceil(img.height * k)).catch(() => null);
+    return img;
+  });
+};
+const { ImageFile } = Phaser.Loader.FileTypes;
+for (const how of ["onProcess", "onProcessImage"]) { // a file fetched; a data URL (the standalone build)
+  const plain = ImageFile.prototype[how];
+  ImageFile.prototype[how] = function () {
+    const blob = how === "onProcess" ? this.xhrLoader.response : canUnpack && fetch(this.src).then(r => r.blob()).catch(() => null);
+    this.onProcessComplete = async () => {
+      const img = await unpack(this.data, await blob, this.key);
+      if (this.loader) Phaser.Loader.File.prototype.onProcessComplete.call(this); else img.bitmap?.close();
+    };
+    plain.call(this);
+  };
+}
 const texInit = Phaser.Textures.TextureSource.prototype.init;
 Phaser.Textures.TextureSource.prototype.init = function (game) {
-  const img = this.image, px = ART_PX.find(([re]) => re.test(this.texture.key))?.[1], k = px ? SCREEN_PX / px : 1;
-  if (k > 0.9 || !(img instanceof HTMLImageElement) || !game.renderer.gl) return texInit.call(this, game);
+  const img = this.image, k = shrinkOf(this.texture.key), bm = img?.bitmap;
+  if (bm && game.renderer.gl) {
+    this.image = bm; texInit.call(this, game); this.image = img;
+    this.glTexture.pixels = img; // as below
+    bm.close(); img.bitmap = null;
+    return;
+  }
+  if (k === 1 || !(img instanceof HTMLImageElement) || !game.renderer.gl) return texInit.call(this, game);
   const c = document.createElement("canvas"), g = c.getContext("2d");
   c.width = Math.ceil(img.width * k); c.height = Math.ceil(img.height * k);
   g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, c.width, c.height);
@@ -2623,6 +2677,7 @@ const start = () => {
 // the web version without internet: sw.js keeps each file that passes through it. Sent through it here, once the title has
 // all its pictures: what was loaded before it ran, and every level's files too, once: level by level, so a line that drops
 // halfway still leaves the first ones to play. It goes on by itself when the line is back
+const levelWants = n => Game.prototype.wants.call({ started: true, levelN: n, L: LEVELS[n], BC: LEVELS[n].boss, plat: LEVELS[n].type === "platform" });
 let keeping = false;
 const keepOffline = async () => {
   if (location.protocol !== "https:" || !navigator.serviceWorker || keeping) return;
@@ -2632,9 +2687,8 @@ const keepOffline = async () => {
     await navigator.serviceWorker.register("sw.js");
     if (!navigator.serviceWorker.controller) await new Promise(r => navigator.serviceWorker.addEventListener("controllerchange", r, { once: true }));
     const used = [...performance.getEntriesByType("resource").map(e => e.name), ...[...document.scripts].map(s => s.src)];
-    const wants = builtLevels.map(n => Game.prototype.wants.call({ started: true, levelN: n, L: LEVELS[n], BC: LEVELS[n].boss, plat: LEVELS[n].type === "platform" }));
     const files = Object.values(ASSETS).flatMap(o => Object.entries(o));
-    const rest = wants.flatMap(w => files.filter(([key]) => w(key)).flatMap(([, f]) => f)).filter(f => typeof f === "string");
+    const rest = builtLevels.map(levelWants).flatMap(w => files.filter(([key]) => w(key)).flatMap(([, f]) => f)).filter(f => typeof f === "string");
     const cache = await caches.open("nvetz"); // KEEP in sw.js
     for (const url of new Set([".", ...used, ...rest].filter(Boolean).map(f => new URL(f, document.baseURI).href))) {
       if (url !== new URL(".", document.baseURI).href && !url.includes("?v=") || await cache.match(url)) continue;

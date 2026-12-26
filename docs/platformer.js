@@ -415,8 +415,11 @@ const PlatformMixin = {
       return f;
     });
     // each level's own gate (build_gates.py): its first frame shut, the last one open. Shut until the boss is down: openGate
-    this.gate = this.add.sprite(LV.gate, topAt(LV.gate) + 6, this.art + "Gate").setOrigin(0.5, 1).setDepth(1);
-    this.gate.setScale(PLAT.GATE_H[this.art] / this.gate.height).setFrame(this.BC ? 0 : this.gate.texture.frameTotal - 2);
+    this.gate = this.add.sprite(LV.gate, topAt(LV.gate) + 6).setOrigin(0.5, 1).setDepth(1).setVisible(false);
+    this.whenHere([this.art + "Gate"], () => {
+      this.gate.setTexture(this.art + "Gate").setVisible(true);
+      this.gate.setScale(PLAT.GATE_H[this.art] / this.gate.height).setFrame(this.BC ? 0 : this.gate.texture.frameTotal - 2);
+    });
 
     // coins and hibiscus
     const pts = [];
@@ -439,9 +442,12 @@ const PlatformMixin = {
     this.createEnemies();
     this.boss = null; this.gateOpen = false; // the scene object is reused on restart
     this.inArena = false; this.story = null; this.storyTold = false; this.talk = null; this.haze = null;
-    if (this.BC) this.createBoss(this.solids);
     this.heroHP = HERO_HP; this.heroKO = false; this.invulnUntil = 0; this.mana = MANA_MAX; this.manaFlash = 0;
     this.bossMode = "wait"; // keeps the boss bar hidden
+    if (this.BC) this.whenHere([this.BC.atlas, this.BC.atlas + "Idle"], () => {
+      this.createAnims(); this.createBoss(this.solids);
+      if (this.inRoom) { this.bossBody = true; this.boss.body.enable = false; } // as setRoom does
+    });
     this.timeLeft = LV.time; this.over = false;
     this.respawn = { x: LV.start, y: GROUND };
     h.setPosition(LV.start, GROUND);
@@ -838,7 +844,7 @@ const PlatformMixin = {
 
     this.updateCheckpoints();
     if (Math.abs(h.x - this.LV.gate) < 40 && onGround) {
-      if (!this.boss || this.gateOpen) { if (!this.gate.anims.isPlaying) this.winPlat(); } // not through a door still moving
+      if (!this.BC || this.gateOpen) { if (!this.gate.anims.isPlaying) this.winPlat(); } // not through a door still moving
       else if (now > (this.gateNagAt || 0)) { this.bossSign("goal" + this.levelN, 340, 1500, `DEFEAT THE ${this.BC.name.toUpperCase()} FIRST!`); this.gateNagAt = now + 2500; }
     }
     // camera leads the way Mochi is moving, not facing: it swaps sides only after CAM_TURN of steady movement the other
@@ -957,7 +963,7 @@ const PlatformMixin = {
     this.banner.setText("");
     if (this.pad) for (const id of [...this.padTouch.keys()]) this.padRelease({ id });
     this.padBox?.setVisible(false);
-    this.overShown = this.overCard(why);
+    this.whenHere(picturesLike(/^over/), () => { if (this.over) this.overShown = this.overCard(why); });
   },
 
   continuePlat() {
@@ -1382,8 +1388,8 @@ const PlatformMixin = {
     const best = progress.record(this.levelN, { coins: this.coinCount, flowers: this.flowerCount, stars, score: this.score + bonus });
     this.gear.setVisible(false);
     const next = nextLevel(this.levelN);
-    this.time.delayedCall(1600, () => this.clearCard({ coins: this.coinCount, coinsTotal: this.coinsTotal,
-      flowers: this.flowerCount, flowersTotal: this.flowers.length, time, best, next, score: this.score, bonus, stars }));
+    this.time.delayedCall(1600, () => this.whenHere(picturesLike(/^clear/), () => this.clearCard({ coins: this.coinCount, coinsTotal: this.coinsTotal,
+      flowers: this.flowerCount, flowersTotal: this.flowers.length, time, best, next, score: this.score, bonus, stars })));
   },
 
   // the drawn puff on the ground at x, y: n 1 (a running step) to 6 (a big landing)

@@ -1,5 +1,5 @@
 """Cut the "DEFEAT THE <BOSS>!" plates (goal-gen/*.png, Nexabot NexaVids on magenta) into final/goal-1..3.png:
-levels 1-3's boss fight openers (game.html showGoal). Run from character/: python build_goal_plates.py"""
+levels 1-3's boss fight openers (game.html bossSign). Run from character/: python build_goal_plates.py"""
 from pathlib import Path
 import numpy as np
 from scipy import ndimage

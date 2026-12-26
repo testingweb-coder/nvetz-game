@@ -74,6 +74,14 @@ const PLAT_ENEMY = {
 // px under the grass's top outline: feet on the outline itself looked as if they floated on the grass's back edge
 // KP is in world px; the kp-* pictures are ART times that (sharp at the 2.5x+ zoom of a full-height window)
 const ART = 3;
+// what level 1 teaches (teach): the button, its presses in the demonstration, [from, to] in s, and how long that lasts;
+// up: the take-off speeds of its two jumps, px/s; the words on a phone and with a keyboard
+const LESSONS = {
+  jump: { button: "jump", key: "Space", title: "Lompat dua kali", say: ["Tekan lompat, tekan\nlagi di udara!", "Tekan Space, tekan\nlagi di udara!"], taps: [[0.35, 0.5], [0.72, 0.87]], up: [75, 100], T: 2.3 },
+  fire: { button: "claw", key: "X", title: "Kuasa api", say: ["Tekan cakar untuk\nbaling api!", "Tekan X untuk\nbaling api!"], taps: [[0.35, 0.5]], T: 1.7 },
+  wau: { button: "jump", key: "Space", title: "Kuasa wau", say: ["Di udara, tekan dan\ntahan: melayang!", "Di udara, tekan dan\ntahan: melayang!"], taps: [[0.35, 0.5], [0.72, 2.2]], up: [62, 80], T: 2.8 },
+};
+const TEACH = { window: [57, 156, 309, 236], socket: [1068, 273], r: 82, tab: [620, 100], words: [676, 273] }; // where they go on the board, px of teach.png (printed by build_teach.py)
 const KP = { TOP: 22, H: 128, LEDGE: 122, LIP: 12, TILE: 540, PLAT_TOP: 28, PLAT_W: 180, PLAT_X: 4 };
 // a level's terrain and scenery art (LEVELS[n].art): key prefix, grass surface row of its ground (KP.TOP for kp).
 // The sky, coin, mist, flags and sign are kp's in every level; ko-platform is drawn on kp-platform's frame.
@@ -348,6 +356,8 @@ const PlatformMixin = {
     this.cameras.main.setBackgroundColor(0x3494e1); // kp-sky's top colour: a rising camera can lead the sky by a pixel
     this.createPlatHud();
     this.drawHud();
+    this.lesson = null; this.lessons = []; this.learnt = new Set();
+    this.teach("jump", 2.4); // once the level's sign has gone up
     if (/[?&]check\b/.test(location.search)) this.checkLevel();
   },
 
@@ -569,6 +579,7 @@ const PlatformMixin = {
       const full = Phaser.Math.Clamp(PLAT.JUMP_TOP - (this.jumpFrom - h.y), ...PLAT.AIR_RISE);
       const rise = Math.max(PLAT.AIR_LOW, Math.min(full, h.y - this.viewTop() - PLAT.CAM_FEET));
       body.setVelocityY(-Math.sqrt(2 * PLAT.G_HOLD * rise));
+      this.learn("jump");
       this.airJump = false; this.jumpBuffer = 0; this.jumping = "air"; this.jumpCut = false; this.dropAt = 0;
       this.glideArmed = true; // the wau kite opens on the way down while this press is held
       if (this.busy === "attack") this.busy = null;
@@ -615,6 +626,7 @@ const PlatformMixin = {
   updatePlat() {
     const k = this.keys, h = this.hero, body = h.body, JD = Phaser.Input.Keyboard.JustDown, now = this.time.now;
     const dt = Math.min(0.05, this.game.loop.delta / 1000);
+    this.lesson?.setVisible(false); // updateLesson shows it again: not over a talk, a card or a way through
     if (this.over) {
       if (this.boss) { this.updateBoss(); this.bossShadow.setVisible(this.boss.visible); } // it roars over the fainted cat and walks home
       const go = JD(k.ENTER) || JD(k.SPACE); // JustDown is used up when read: once
@@ -642,6 +654,7 @@ const PlatformMixin = {
     this.updateBlocks(now);
     this.updateFire(now);
     this.updateHazards(now, dt);
+    this.updateLesson(dt);
     if (h.y > H + 60) return this.fallOut();
     if (this.down) { body.setVelocityX(0); return this.updatePlatShadow(); }
 
@@ -692,6 +705,7 @@ const PlatformMixin = {
     else if (this.jumpBuffer && now - this.jumpBuffer < 100) this.glideArmed = true; // a press the jump did not use
     const gliding = this.power === "wau" && this.glideArmed && jumpHeld && !onGround && body.velocity.y >= 0 && this.busy !== "hurt";
     if (gliding && body.velocity.y > PLAT.GLIDE_FALL) body.setVelocityY(PLAT.GLIDE_FALL);
+    if (gliding) this.learn("wau");
     this.updateKite(gliding, now);
 
     if (attack && !this.busy) {
@@ -1149,7 +1163,7 @@ const PlatformMixin = {
   layoutPlatHud() {
     // GAP between pieces (their side sparkles included). Narrow views: the row (two 389-wide pills, the 473-wide
     // timer) shrinks to fit beside the Mochi panel
-    const GAP = 8, VW = this.viewW(), y = GEAR_Y, gearL = VW - GEAR_X - 96 * GEAR_S;
+    const GAP = 8, VW = this.viewW(), y = GEAR_Y, gearL = this.gearX() - 96 * GEAR_S;
     const S = Math.min(ROW_S, (gearL - (PANEL_X + this.barW() + 657 * PANEL_S) - 4 * GAP) / 1251);
     for (const p of [this.timerPiece, this.coinPiece, this.flowerPiece]) p.setScale(S);
     // a pill whose art ends at right: returns its icon socket's centre x (art 1..390 wide, socket at 86,113)
@@ -1574,7 +1588,94 @@ const PlatformMixin = {
     if (it.kind === "1up") return this.oneUp(it.x, it.y - 30);
     Sfx.power(); this.addScore(PLAT.SCORE.power, it.x, it.y - 30);
     if (it.kind === "ketupat") { if (this.heroHP < HERO_HP) { this.heroHP++; this.drawHud(); } this.itemPlate("itemKetupat", "KETUPAT!  +1 PAW", 1500); }
-    else { this.setPower(it.kind); it.kind === "fire" ? this.itemPlate("itemFire", "FIRE PAW!  CLAW TO THROW FIRE", 2200) : this.itemPlate("itemWau", "WAU KITE!  JUMP AGAIN IN THE AIR TO GLIDE", 2200); }
+    else { this.setPower(it.kind); it.kind === "fire" ? this.itemPlate("itemFire", "FIRE PAW!  CLAW TO THROW FIRE", 2200) : this.itemPlate("itemWau", "WAU KITE!  JUMP AGAIN IN THE AIR TO GLIDE", 2200); this.teach(it.kind); }
+  },
+
+  // level 1 shows how: a board like the level's own title sign (build_teach.py), where the plates pop up. In its window Mochi does the move over and over
+  // while its button is pressed, there and on the screen. It goes once the player has done it (learn), or after a while;
+  // a power's lesson goes before the double jump's, which then comes back. wait: s before it shows
+  teach(name, wait = 0) {
+    if (this.levelN !== 1 || this.learnt.has(name) || !this.textures.exists("level1Teach")) return;
+    this.lessons = [name, ...this.lessons.filter(n => n !== name)];
+    this.dropLesson();
+    const L = LESSONS[name], P = this.textures.get("level1Teach").getSourceImage(), W = 380, s = W / P.width, res = this.textRes || 1;
+    const px = ([x, y]) => [x * s - W / 2, y * s], [wx, wy, ww, wh] = TEACH.window;
+    const c = this.lesson = this.add.container(0, 0).setScrollFactor(0).setDepth(11).setVisible(false);
+    const text = (at, str, size, color, line) => this.add.text(...px(at), str, { fontFamily: "Baloo, Tahoma, sans-serif", fontSize: size + "px", fontStyle: "bold", color, stroke: line, strokeThickness: line ? 4 : 0, lineSpacing: -5, align: "center" }).setOrigin(0.5).setResolution(res);
+    // the little picture, behind the board's window: 116 x 90, from its top's middle; Mochi's ground at GND
+    const GND = 80, img = (key, w, x, y) => { const o = this.add.image(x, y, key); return o.setScale(w / o.width); };
+    const part = (key, x, y, w, h) => this.add.image(-62 - x * 0.125, -3 - y * 0.125, key).setOrigin(0).setScale(0.125).setCrop(x, y, w, h); // the level's own scenery
+    const land = this.add.image(0, GND - 6, "kpPlatform").setOrigin(0.5, 0).setScale(124 / 568).setCrop(0, 0, 568, 84);
+    c.hero = this.add.image(0, GND, "hero", "idle_0").setOrigin(this.hero.originX, this.hero.originY).setScale(0.17);
+    c.prize = name === "fire" ? img("puCrate", 20, 44, GND - 10) : img("kpCoin", 14, name === "jump" ? 0 : 40, name === "jump" ? 9 : GND - 34);
+    c.extra = name === "fire" ? img("puFireball", 20, 0, GND - 14) : name === "wau" ? img("puWau", 21, 0, 0) : this.add.container();
+    const scene = this.add.container(...px([wx + ww / 2, wy]), [part("kpSky", 520, 560, 992, 760), part("kpMountains", 520, 560, 992, 760).setAlpha(0.4), land, c.prize, c.hero, c.extra]).setScale(ww * s / 116, wh * s / 90);
+    c.words = text(TEACH.words, L.say[this.touch ? 0 : 1], 17, "#fff3c4", "#3b1c0a");
+    c.button = this.add.container(...px(TEACH.socket));
+    if (this.touch) c.button.add(this.add.image(0, 0, "pad", PAD_FRAME[L.button]).setDisplaySize(TEACH.r * 2 * s, TEACH.r * 2 * s));
+    else c.button.add(text([P.width / 2, 0], L.key, L.key.length > 1 ? 15 : 24, "#fff3c4"));
+    const title = text(TEACH.tab, L.title, 16, "#fff3c4", "#06343a");
+    title.setScale(Math.min(1, 100 / title.width)); // between the tab's screws
+    c.ring = this.add.circle(c.button.x, c.button.y, 30).setStrokeStyle(4, 0xffe066);
+    c.add([scene, this.add.image(-W / 2, 0, "level1Teach").setOrigin(0).setScale(s), c.words, title, c.ring, c.button]);
+    Object.assign(c, { name, L, GND, t: -wait });
+  },
+
+  dropLesson() { this.lesson?.hint?.destroy(); this.lesson?.destroy(); this.lesson = null; },
+
+  // done: the card says so and goes; the one it put off comes back
+  learn(name) {
+    if (this.levelN !== 1 || this.learnt.has(name)) return;
+    this.learnt.add(name); this.lessons = this.lessons.filter(n => n !== name);
+    if (this.lesson?.name !== name) return;
+    if (this.lesson.t < 0) return this.dropLesson(); // known before it was shown
+    this.lesson.over = this.lesson.t + 0.7; this.lesson.words.setText("Bagus!");
+    Sfx.tone(880, 1320, 0.12, "sine", 0.12);
+  },
+
+  updateLesson(dt) {
+    const c = this.lesson;
+    if (!c) return;
+    const { L, name } = c, wide = this.viewW();
+    if (this.mistPlate?.active || this.banner.text) return void c.hint?.setVisible(false); // a plate or a message has the place
+    c.t += dt;
+    if ((L.button === "claw" || name === "wau") && this.power !== name && !c.over) { this.lessons = this.lessons.filter(n => n !== name); c.over = c.t; } // the power is gone: no use now
+    if (c.t > 14 && !c.over) { this.lessons = this.lessons.filter(n => n !== name); c.over = c.t; }
+    if (c.over && c.t > c.over + 0.25) { this.dropLesson(); if (this.lessons[0]) this.teach(this.lessons[0], 0.6); return; }
+    if (c.t < 0) return void c.hint?.setVisible(false);
+    // in with a small pop, out with a fade; under the clock, on a narrow view under Mochi's panel too
+    const k = Math.min(1, wide / 760) * (1 - 0.12 * Math.max(0, 1 - c.t / 0.2));
+    c.setVisible(true).setPosition(wide / 2, wide < 700 ? 96 : 68).setScale(k).setAlpha(Math.min(1, c.t / 0.15, c.over ? Math.max(0, 1 - (c.t - c.over) / 0.25) : 1));
+    const t = c.t % L.T, press = L.taps.find(([a, b]) => t >= a && t < b), since = Math.min(...L.taps.map(([a]) => t < a ? 9 : t - a)) / 0.45;
+    c.button.setScale(press ? 0.86 : 1);
+    const ring = (o, r) => o.setVisible(since < 1).setRadius(r * (1 + 0.35 * since)).setAlpha(1 - since);
+    ring(c.ring, 27);
+    if (this.pad) { // and round the real button (made here: the first lesson is set before the buttons are)
+      if (!c.hint) this.padBox.add(c.hint = this.add.circle(0, 0, 40).setStrokeStyle(5, 0xffe066));
+      const b = this.pad.find(b => b.icon === L.button);
+      ring(c.hint.setPosition(b.x, b.y), b.r);
+    }
+    // Mochi in the little picture: up: px over the ground, v: its speed upwards
+    let up = 0, v = 0, x = 0, frame = "idle_0";
+    if (name === "fire") {
+      const n = Math.floor((t - 0.35) / 0.06), fx = -14 + (t - 0.6) * 130;
+      x = -32; if (n >= 0 && n < 12) frame = "attack_" + n;
+      c.extra.setVisible(t > 0.6 && fx < 36).setX(fx);
+      const hit = (t - 0.6) * 130 - 50; // the crate goes when the fire reaches it
+      c.prize.setVisible(hit < 14).setAlpha(hit < 0 ? 1 : 1 - hit / 14).setScale(20 / c.prize.width * (hit < 0 ? 1 : 1 + hit / 28));
+    } else {
+      const G = 240, [t1, t2] = L.taps.map(p => p[0]), leg = (s, v0) => [v0 * s - G / 2 * s * s, v0 - G * s];
+      if (t >= t2) { const [y0] = leg(t2 - t1, L.up[0]); [up, v] = leg(t - t2, L.up[1]); up += y0; }
+      else if (t >= t1) [up, v] = leg(t - t1, L.up[0]);
+      const top = t2 + L.up[1] / G, glide = name === "wau" && t > top;
+      if (glide) { up = leg(t2 - t1, L.up[0])[0] + leg(top - t2, L.up[1])[0] - 17 * (t - top); v = -20; }
+      up = Math.max(0, up);
+      if (name === "wau") { x = -34 + 68 * Phaser.Math.Clamp((t - t1) / 1.9, 0, 1); c.extra.setVisible(glide && up > 0).setPosition(x - 5, c.GND - up - 52).setRotation(Math.sin(t * 6) * 0.12); }
+      if (up > 0) frame = "jump_" + (v > 0 ? Math.max(1, 8 - Math.ceil(v / 14)) : Math.min(16, 8 + Math.floor(-v / 14)));
+      const got = name === "jump" ? t2 + 0.3 : 2.05; // the coin only the second jump reaches; the one the kite brings her to
+      c.prize.setVisible(t < got);
+    }
+    c.hero.setTexture("hero", frame).setPosition(x, c.GND - up);
   },
 
   // a drawn plate under the HUD (game.html popPlate, build_goal_plates.py), or the words in the banner if it is missing
@@ -1613,7 +1714,7 @@ const PlatformMixin = {
     const f = this.fireGroup.create(h.x + dir * 40, h.y - 38, "puFireball").setOrigin(0.775, 0.51).setScale(1 / ART).setDepth(3).setRotation(dir < 0 ? Math.PI : 0);
     f.body.setCircle(20, 73, 18).setVelocity(dir * PLAT.FIRE_V, 0);
     f.dir = dir; f.until = this.time.now + PLAT.FIRE_LIFE; f.dead = false;
-    Sfx.fire();
+    Sfx.fire(); this.learn("fire");
   },
 
   updateFire(now) {

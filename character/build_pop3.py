@@ -43,6 +43,19 @@ def frames(name):
         return [np.asarray(Image.open(f).convert("RGB")).astype(np.float32) for f in sorted(glob.glob(f"{tmp}/*.png"))[:FRAMES]]
 
 
+def alone(a, img):
+    """a down- clip's frame without the star dust floating round the plate, and solid inside: only what lies within 3 px of
+    plain magenta is see-through (a pink tongue is near enough to magenta to come out half clear, and beige)"""
+    lab, n = ndimage.label(a[..., 3] < 25)
+    size = np.bincount(lab.ravel(), minlength=n + 1); size[0] = 0
+    inside = ~ndimage.binary_dilation(size[lab] > 5, iterations=3)
+    a = np.where(inside[..., None], np.dstack([img, np.full(img.shape[:2], 255.0)]), a)
+    lab, n = ndimage.label(a[..., 3] > 140)
+    size = np.bincount(lab.ravel(), minlength=n + 1); size[0] = 0
+    keep = ndimage.binary_dilation(size[lab] >= size.max() * 0.01, iterations=2)
+    return np.dstack([a[..., :3], a[..., 3] * keep]).astype(np.float32)
+
+
 def room(keyed, x0, y0, x1, y1, c):
     """px to add left and right, above and below: how far anything in the clip gets past the plate, up to ROOM"""
     seen = ndimage.binary_opening(np.max([a[..., 3] for a in keyed], 0) > 90)
@@ -58,7 +71,8 @@ def build(name):
     k = m["s"] * CLIP_K  # plate px -> clip px
     x0, y0 = m["x"] * CLIP_K, m["y"] * CLIP_K
     x1, y1 = x0 + m["w"] * k, y0 + m["h"] * k
-    keyed, c = [key(f) for f in frames(name)], pw / (x1 - x0)  # c: clip px -> cell px
+    shot, c = frames(name), pw / (x1 - x0)  # c: clip px -> cell px
+    keyed = [alone(key(f), f) if name.startswith("down-") else key(f) for f in shot]
     rx, ry = room(keyed, x0, y0, x1, y1, c)
     w, h = pw + 2 * rx, ph + 2 * ry
     still = np.zeros((h, w, 4), np.float32)

@@ -51,8 +51,11 @@ def run():
 CLIPS = [("ketupat", "item-ketupat.png", 380, 170), ("fire", "item-fire.png", 400, 170), ("wau", "item-wau.png", 400, 170),
          ("oneup", "item-oneup.png", 300, 130), ("gate1", "goal-gate-kp.png", 320, 280), ("gate2", "goal-gate-ko.png", 320, 280),
          ("gate3", "goal-gate-kb.png", 320, 280), ("gate4", "goal-gate-kr.png", 320, 280),
-         ("boss4", "goal-4.png", 470, 290)]  # boss4.mp4: mon/l4/plate-goal.mp4
-AT = {"ketupat": 5, "fire": 6, "wau": 3, "oneup": 2.5, "gate1": 5.5, "gate2": 5.5, "gate3": 1.5, "gate4": 5.5, "boss4": 11.0}  # seconds into each clip: a clean frame (no shine sweep, no dust)
+         ("boss4", "goal-4.png", 470, 290),  # boss4.mp4: mon/l4/plate-goal.mp4
+         *((f"down/{n}", f"down-{n}.png", 470, 290) for n in (1, 2, 4))]  # <BOSS> DEFEATED! (down/gen.sh; 3: down/octopus.py)
+AT = {"ketupat": 5, "fire": 6, "wau": 3, "oneup": 2.5, "gate1": 5.5, "gate2": 5.5, "gate3": 1.5, "gate4": 5.5, "boss4": 11.0, "down/1": 3.0, "down/2": 3.5, "down/4": 2.0}
+# a down- clip's clean piece, s: the boss flops from the first to the second, then to the third and back (rays and stars come after)
+FLOP = {"down/1": (1.5, 4.5, 5.6), "down/2": (2.55, 3.15, 3.8), "down/4": (0.5, 3.5, 4.6)}  # seconds into each clip: a clean frame (no shine sweep, no dust)
 
 
 def clip_plate(name, out, w, h):
@@ -70,8 +73,26 @@ def clip_plate(name, out, w, h):
     lab, n = ndimage.label(a[..., 3] > 0)
     size = ndimage.sum(np.ones(lab.shape), lab, range(1, n + 1))
     a[..., 3][~np.isin(lab, 1 + np.flatnonzero(size >= size.max() * 0.01))] = 0
-    plate = bk.Image.fromarray(bk.trim(np.clip(a, 0, 255).astype(np.uint8)), "RGBA")
-    bk.save(bk.fit(plate, w * R, h * R), out)
+    plate = bk.fit(bk.Image.fromarray(bk.trim(np.clip(a, 0, 255).astype(np.uint8)), "RGBA"), w * R, h * R)
+    bk.save(plate, out)
+    if name.startswith("down/"): moving(name, Path(out).stem, a[..., 3], plate)
+
+
+def moving(name, stem, alpha, plate):
+    """The same clip's FLOP, 4 s of it, for build_pop3.py: its piece in pop3/ and where the plate is in it (that script's 1920 px frame)."""
+    import json, subprocess
+    ys, xs = np.nonzero(alpha)
+    a, rest, b = FLOP[name]
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(a), "-i", str(GEN / f"{name}.mp4"), "-t", str(b - a), "-vf", "fps=24",
+                          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+    f = np.frombuffer(raw, np.uint8).reshape(-1, 720, 1280, 3)
+    n, k = len(f) - 1, round((rest - a) * 24)
+    order = list(range(n)) + [n - i % (2 * (n - k)) if i % (2 * (n - k)) <= n - k else k + i % (2 * (n - k)) - (n - k) for i in range(96)]
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1280x720", "-r", "24", "-i", "-",
+                    "-crf", "10", "-pix_fmt", "yuv444p", f"pop3/clip-{stem}.mp4"], input=f[order[:96]].tobytes(), check=True)
+    meta = json.load(open("pop3/meta.json"))
+    meta[stem] = {"s": (xs.max() + 1 - xs.min()) / plate.width * 1.5, "x": xs.min() * 1.5, "y": ys.min() * 1.5, "w": plate.width, "h": plate.height}
+    json.dump(meta, open("pop3/meta.json", "w"))
 
 
 if __name__ == "__main__":

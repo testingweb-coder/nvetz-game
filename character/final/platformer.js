@@ -45,6 +45,9 @@ const PLAT = {
   SHELL_V: 470, SHELL_WAKE: 7000, SHELL_SAFE: 260,
   LEAF_V: 730, LEAF_TAP_V: 700, // a bouncy leaf's fling: jump held (G_HOLD, apex ~200 px), not held (G_FALL, ~110 px)
   FRUIT_WARN: 300, FRUIT_G: 1500, FRUIT_GAP: 2200, // a durian: shadow before it drops (ms), its fall, ms till the next
+  // the boss's arena: Mochi this far into its view starts it; how long the view takes to close in and open again (ms);
+  // the story: ms a letter, then ms the finished line stays by itself
+  ARENA_IN: 0.29, ARENA_MS: 750, STORY_LETTER: 26, TALK_UP: 100,
   ROOM_MID: 2, ROOM_CUT: 0.7, PORTAL_BACK: 300, PORTAL_H: 150, // the bonus room: copies of its picture's left 70% (no ladder) before the whole picture
   STAR_COINS: 0.8, // the clear card's stars: one for the clear, one for every Nvetz Mist, one for this share of the coins
 };
@@ -322,6 +325,7 @@ const PlatformMixin = {
 
     this.createEnemies();
     this.boss = null; this.gateOpen = false; // the scene object is reused on restart
+    this.inArena = false; this.story = null; this.storyTold = false; this.talk = null;
     if (this.BC) this.createBoss(this.solids);
     this.heroHP = HERO_HP; this.heroKO = false; this.invulnUntil = 0; this.mana = MANA_MAX; this.manaFlash = 0;
     this.bossMode = "wait"; // keeps the boss bar hidden
@@ -618,6 +622,7 @@ const PlatformMixin = {
     }
     if (this.won) { body.setVelocityX(body.velocity.x * 0.85); body.setGravityY(0); return this.updatePlatShadow(); } // the victory hops at plain gravity
     if (this.warping) return;
+    if (this.story) return this.updateStory(dt);
     this.mana = Math.min(MANA_MAX, this.mana + MANA_REGEN * dt);
     this.drawMana();
     if (!this.inSpecial) this.timeLeft = Math.max(0, this.timeLeft - dt); // the special stage is a bonus: no clock
@@ -625,6 +630,7 @@ const PlatformMixin = {
     if (this.timeLeft <= 0) return this.gameOver("Time's up!", true);
     this.updateEnemies(dt);
     if (this.boss && !this.inRoom) {
+      if (!this.inArena && this.bossMode === "wait" && body.blocked.down && !this.heroKO && h.x > this.arenaLeft() + this.worldW() * PLAT.ARENA_IN) return this.enterArena();
       this.updateBoss();
       this.bossShadow.setVisible(this.boss.visible);
       // the arena's left edge is a pit: the boss stops there (knock-back too)
@@ -808,6 +814,7 @@ const PlatformMixin = {
   placeAtRespawn() {
     const h = this.hero;
     if (this.inRoom) this.setRoom(false);
+    if (this.inArena) this.setArena(false);
     this.inSpecial = false;
     this.warping = false; h.body.moves = true;
     for (const f of this.fruits) { this.clearFruit(f); f.next = this.time.now + 1500; }
@@ -834,12 +841,176 @@ const PlatformMixin = {
   continuePlat() {
     if (this.lives <= 0) return;
     this.overShown?.destroy(); this.overShown = null; this.overBtns = null; this.over = false;
-    this.heroHP = HERO_HP; this.mana = MANA_MAX; this.timeLeft = Math.max(this.timeLeft, 90);
+    this.heroHP = HERO_HP; this.mana = MANA_MAX; this.timeLeft = Math.max(this.timeLeft, 150);
     this.placeAtRespawn();
     if (this.boss && this.bossMode !== "dead") this.resetBoss(); // back to its spot, full health
     this.setHudVisible(true); // the card hid it
     this.drawHud();
     this.padBox?.setVisible(true);
+  },
+
+  // the boss's arena: the level's end, one still view of it. Mochi walks in and the view closes round the place, the two
+  // have a few words (LEVELS[n].boss.story, once a run), then the fight; it opens again when the boss is down (bossDown),
+  // or at once when Mochi goes back to the flag (placeAtRespawn)
+  arenaLeft() { return Math.max(this.LV.arena - 40, WORLD - this.worldW()); }, // Mochi's side wall: never past the pit's edge
+
+  // on: nobody leaves, the camera keeps still. ms: the camera's left limit slides there, so the view never jumps
+  setArena(on, ms = 0) {
+    this.inArena = on;
+    const c = this.cameras.main, x = on ? this.arenaLeft() : 0, end = on ? WORLD - this.worldW() : 0;
+    const limit = left => c.setBounds(left, -PLAT.CAM_UP, WORLD - left, PLAT.CAM_UP + PLAT.VIEW_TOP + PLAT.VIEW);
+    this.physics.world.setBounds(x + 40, 0, WORLD - 80 - x, H);
+    this.arenaMove?.remove(); this.arenaMove = null;
+    if (!ms) return void limit(end);
+    const from = c.worldView.x, to = on ? end : from - this.worldW(); // opening: no further than the camera goes anyway
+    this.arenaMove = this.tweens.addCounter({ from, to, duration: ms, ease: on ? "Sine.easeInOut" : "Sine.easeIn",
+      onUpdate: t => limit(t.getValue()), onComplete: () => limit(end) });
+  },
+
+  enterArena() {
+    this.setArena(true, PLAT.ARENA_MS);
+    if (this.storyTold || !this.BC.story) return this.wakeBoss(); // game.html
+    this.storyTold = true; this.boss.setFlipX(true);
+    this.tellStory(this.BC.story, () => this.wakeBoss());
+  },
+
+  // the talk: it holds the clock and the fight until its last line is read, then done()
+  tellStory(lines, done) {
+    this.busy = null; this.hero.setFlipX(this.hero.x > this.boss.x);
+    if (this.pad) { for (const id of [...this.padTouch.keys()]) this.padRelease({ id }); this.padBox.setVisible(false); }
+    this.story = { lines, done, i: -1, up: 0 };
+    this.tweens.add({ targets: this.story, up: 1, duration: 450, ease: "Sine.easeInOut", onUpdate: () => this.liftView() });
+    this.storyNext();
+  },
+
+  // the next line, or on with the game
+  storyNext() {
+    const S = this.story;
+    if (S.over) return;
+    if (S.i + 1 < S.lines.length) {
+      const [who] = S.lines[++S.i];
+      if (who === "boss" && !S.i) Sfx[this.BC.call](); else Sfx.tone(520, 620, 0.05, "square", 0.05);
+      S.at = S.born = this.time.now; S.shown = 0;
+      return this.drawTalk(who !== S.lines[S.i - 1]?.[0]);
+    }
+    S.over = true;
+    this.tweens.add({ targets: S, up: 0, duration: 350, ease: "Sine.easeInOut", onUpdate: () => this.liftView(), onComplete: () => {
+      this.story = null; this.lastInput = this.time.now;
+      this.closeTalk(); this.liftView();
+      this.padBox?.setVisible(true);
+      S.done();
+    } });
+  },
+
+  // a tap or a key: the line is written out at once; again: the next one. Not in a line's first moment: a claw still
+  // striking at the boss that just fell must not skip its last words
+  storySkip() {
+    const S = this.story;
+    if (this.time.now - S.born < 250) return;
+    if (S.shown < S.lines[S.i][1].length) S.at = -Infinity; else this.storyNext();
+  },
+
+  // each line writes itself out, then waits for a tap or a key
+  updateStory(dt) {
+    const h = this.hero, k = this.keys, JD = Phaser.Input.Keyboard.JustDown, S = this.story, vx = h.body.velocity.x * 0.82 ** (dt * 60);
+    h.body.setVelocityX(Math.abs(vx) < 12 ? 0 : vx).setGravityY(0);
+    this.playIf(Math.abs(vx) > 60 ? "walk" : "idle"); h.anims.timeScale = 1;
+    this.updateEnemies(dt); this.updatePlatShadow();
+    this.boss.body.setVelocityX(0); this.bossShadow.setPosition(this.boss.x, GROUND + 2);
+    if (S.over) return;
+    const line = S.lines[S.i][1], n = Math.min(line.length, Math.floor((this.time.now - S.at) / PLAT.STORY_LETTER));
+    if (n !== S.shown) { S.shown = n; this.talk.words.setText(this.talk.line.slice(0, n)); this.talk.hint.setVisible(n === line.length); }
+    if ([k.ENTER, k.SPACE, k.X, k.J].filter(JD).length) this.storySkip(); // every one read: a JustDown left over would act in the fight
+  },
+
+  // the talk needs the view's bottom: the level's picture is lifted off it whole (its camera's window, so nothing
+  // in it shifts), and the talk rises into its place
+  liftView() {
+    const up = this.story?.up ?? 0, c = this.cameras.main;
+    c.setPosition(0, -Math.round(up * PLAT.TALK_UP * c.height / H));
+    if (this.talk) this.talk.y = (1 - up) * (PLAT.TALK_UP + 6);
+  },
+
+  // a comic balloon from x0 to x1 (h tall, its top at Y) with the characters' own dark line: its tail at whoever talks
+  // (right: they stand on its right), their name on a tag over the rim. Drawn at the screen's own sharpness
+  balloon(x0, x1, Y, h, right, name) {
+    const key = "talkBalloon", res = this.textRes || 1, up = 22, ink = "#1a2028";
+    if (this.textures.exists(key)) this.textures.remove(key);
+    const t = this.textures.createCanvas(key, Math.ceil(this.viewW() * res), Math.ceil((h + up + 12) * res)), g = t.getContext();
+    const shape = new Path2D(`M${x0 + 27} 0H${x1 - 27}Q${x1} 0 ${x1} 27V32Q${x1 + 18} 35 ${x1 + 40} 27Q${x1 + 24} 53 ${x1} 56V${h - 27}Q${x1} ${h} ${x1 - 27} ${h}H${x0 + 27}Q${x0} ${h} ${x0} ${h - 27}V27Q${x0} 0 ${x0 + 27} 0Z`);
+    g.scale(res, res); g.translate(0, up); g.lineJoin = "round"; g.strokeStyle = ink;
+    g.save();
+    if (!right) { g.translate(x0 + x1, 0); g.scale(-1, 1); }
+    g.translate(0, 5.5); g.fillStyle = "rgba(0,0,0,0.22)"; g.fill(shape); g.translate(0, -5.5);
+    g.fillStyle = "#fffdf6"; g.fill(shape); g.lineWidth = 3.6; g.stroke(shape);
+    g.restore();
+    g.font = "bold 17px Baloo, Tahoma, sans-serif"; g.textAlign = "center"; g.textBaseline = "alphabetic";
+    const w = g.measureText(name).width + 24;
+    g.translate(x0 + 21 + w / 2, -2); g.rotate(-0.035);
+    g.beginPath(); g.roundRect(-w / 2, -14, w, 28, 8.5); g.fillStyle = "#12a5a6"; g.fill(); g.lineWidth = 3; g.stroke();
+    g.fillStyle = "#ffffff"; g.fillText(name, 0, 5.8);
+    t.refresh();
+    return this.add.image(0, Y - up, key).setOrigin(0).setScale(1 / res);
+  },
+
+  closeTalk() {
+    if (!this.talk) return;
+    this.tweens.killTweensOf([this.talk.blink, this.talk.face, this.talk.bubble]);
+    this.talk.destroy(); this.talk = null;
+  },
+
+  // the talk as it stands: dark plants along the bottom, whoever talks large at their own side (Mochi left, the boss right),
+  // a comic balloon with the name, the words and how to go on. Drawn anew for each line and on a resize
+  drawTalk(enter) {
+    const S = this.story, [who, line] = S.lines[S.i], boss = who === "boss", VW = this.viewW(), res = this.textRes || 1;
+    const text = (x, y, str, style) => this.add.text(x, y, str, style).setResolution(res);
+    this.closeTalk();
+    const c = this.talk = this.add.container(0, 0).setScrollFactor(0).setDepth(28); // over the HUD, under the settings card
+    // the level's own front plants, in the shade, over a dark ground
+    c.add(this.add.graphics().fillGradientStyle(0x0a2a26, 0x0a2a26, 0x0a2a26, 0x0a2a26, 0, 0, 1, 1).fillRect(0, 272, VW, 62).fillStyle(0x0a2a26, 1).fillRect(0, 333.5, VW, 220));
+    const plants = this.art + "Front", src = this.textures.get(plants).getSourceImage(), fs = 200 / src.height;
+    for (let x = 0; x < VW; x += src.width * fs - 1) c.add(this.add.image(x, H + 4, plants).setOrigin(0, 1).setScale(fs).setTint(0x1f4a40));
+    // the balloon: beside whoever talks, to the other side's edge
+    const k = Math.min(1, VW / 760), key = "talk" + (boss ? this.BC.atlas : "Mochi"), P = this.textures.get(key).getSourceImage();
+    const ps = Math.min(232 * k / P.height, 290 * k / P.width), body = P.width * ps, Y = 328, h = 94;
+    const at = x => boss ? VW - x : x; // measured from the side of the one who talks
+    const [x0, x1] = [at(body + 14 * k), at(VW - 24 * k - (boss ? this.barW() : 0))].sort((a, b) => a - b), room = x1 - x0 - 46;
+    const b = c.bubble = this.add.container(0, 0, [this.balloon(x0, x1, Y, h, boss, boss ? this.BC.nama : "Mochi")]);
+    // the words in two lines at most; broken up now, so no word jumps to the next line while it is written
+    c.words = text(x0 + 25, 0, "", { fontFamily: "Baloo, Tahoma, sans-serif", fontSize: "24px", fontStyle: "bold", color: "#1a2028", lineSpacing: -6, wordWrap: { width: room } });
+    for (let px = 23; c.words.getWrappedText(line).length > 2 && px > 12; px--) c.words.setFontSize(px).setLineSpacing(-px / 4);
+    let lines = c.words.getWrappedText(line);
+    for (let w = room - 15; lines.length === 2; w -= 15) { // both about as long: no lone word on the second
+      const even = c.words.setWordWrapWidth(w).getWrappedText(line);
+      if (even.length > 2) break;
+      lines = even;
+    }
+    c.line = lines.map(l => l.trim()).join("\n");
+    c.words.setWordWrapWidth(null).setText(c.line);
+    c.words.setY(Y + 4 + (h - c.words.height) / 2).setText(c.line.slice(0, S.shown));
+    // how to go on: a button on the lower rim, in once the line is all there
+    c.blink = this.add.container(x1 - 27, Y + h - 2, [this.add.graphics().fillStyle(0x1a2028).fillCircle(0, 0, 16).fillStyle(0xffc93c).fillCircle(0, 0, 12.8)
+      .fillStyle(0x1a2028).lineStyle(2.6, 0x1a2028).fillTriangle(-3, -5, 5, 0, -3, 5).strokeTriangle(-3, -5, 5, 0, -3, 5)]);
+    b.add([c.words, c.hint = this.add.container(0, 0, [c.blink]).setVisible(S.shown === line.length)]);
+    c.add(b);
+    this.tweens.add({ targets: c.blink, scale: 1.14, duration: 480, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    if (enter) { // it pops out of the mouth
+      const tx = boss ? x1 : x0, ty = Y + 44;
+      this.tweens.add({ targets: b, scale: { from: 0.8, to: 1 }, duration: 240, ease: "Back.easeOut", onUpdate: () => b.setPosition(tx * (1 - b.scaleX), ty * (1 - b.scaleX)) });
+      b.setScale(0.8).setPosition(tx * 0.2, ty * 0.2);
+    }
+    // whoever talks, over the tail's tip; breathing
+    const p = c.face = this.add.image(at(body / 2), H + 2, key).setOrigin(0.5, 1).setScale(ps).setFlipX(boss);
+    c.add(p);
+    if (enter) { p.x += boss ? 60 : -60; p.setAlpha(0); this.tweens.add({ targets: p, x: at(body / 2), alpha: 1, duration: 260, ease: "Cubic.easeOut" }); }
+    this.tweens.add({ targets: p, scaleY: ps * 1.015, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.liftView();
+  },
+
+  // the boss is down (game.html strikeBoss): its last words while it lies there, then the gate and the way back open
+  bossDown() {
+    const open = () => { this.setArena(false, 1100); this.openGate(); };
+    if (this.heroKO || this.over) open(); else this.tellStory([["boss", this.BC.beaten]], open);
   },
 
   // the boss is down: the gate lights up and lets Mochi through

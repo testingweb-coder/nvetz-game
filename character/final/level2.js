@@ -3,23 +3,37 @@
 // near, its shadow showing first; roosters charge, ducklings and turkeys walk, turtles give shells. Pits 160-180.
 // Written by build_layouts.js; blocks and secret by place_blocks.js.
 const LEVEL2 = {
-  width: 7000, time: 180, start: 270, gate: 6850, sign: 420, arena: 5700, bossX: 6450,
+  width: 14600, time: 300, start: 170, gate: 14450, sign: 420, arena: 13300, bossX: 14290,
   ground: [
-    [0, 1000], [1160, 2200], [2380, 3400], [3580, 4500], [4680, 5500], [5660, 7000],
+    [0, 1000], [1160, 2200], [2380, 3400], [3580, 4500], [4680, 5500], [5680, 6700],
+    [6880, 8000], [8180, 8900], [9440, 10640], [10820, 11700], [11880, 13100], [13260, 14600],
   ],
   hills: [
     [780, 930, 254], [2950, 3100, 264], [3800, 3960, 254], [3960, 4100, 204],
+    [7050, 7200, 264], [7200, 7350, 214], [7350, 7600, 164], [7600, 7750, 224],
+    [10960, 11100, 254], [11100, 11240, 204],
   ],
   platforms: [
     { x0: 2560, x1: 2700, top: 210 },
     { x0: 2760, x1: 2900, top: 160 },
+    { x0: 8960, x1: 9080, top: 260 },
+    { x0: 9130, x1: 9250, top: 220, move: { dx: 0, dy: -80, period: 2.8 } },
+    { x0: 9300, x1: 9400, top: 250 },
+    { x0: 11310, x1: 11450, top: 150 },
+    { x0: 11520, x1: 11660, top: 100 },
   ],
-  fruit: [1450, 1800, 2650, 3250, 4300, 4950, 5300], // durian trees
+  fruit: [1450, 1800, 2650, 3250, 4300, 4950, 5300, 5900, 6100, 6450, 7860, 8310, 8640, 9680, 9920, 10160, 12080, 12320, 12740], // durian trees
   coins: [
     { line: [380, 620, 290, 6] }, { line: [815, 895, 220, 2] }, { arc: [1010, 1150, 290, 180, 4] }, { line: [1430, 1670, 290, 6] },
     { line: [1924, 2020, 290, 3] }, { arc: [2210, 2370, 290, 170, 4] }, { line: [2590, 2670, 176, 3] }, { line: [2790, 2870, 126, 2] },
-    { line: [2985, 3065, 230, 3] }, { arc: [3410, 3570, 290, 170, 4] }, { line: [3820, 3940, 220, 4] }, { line: [3990, 4070, 170, 2] },
-    { line: [4166, 4406, 290, 6] }, { arc: [4510, 4670, 290, 170, 4] }, { line: [4756, 4948, 290, 5] }, { arc: [5510, 5650, 290, 170, 4] },
+    { line: [2985, 3065, 230, 3] }, { arc: [3410, 3570, 290, 170, 4] }, { line: [3820, 3940, 220, 4] }, { line: [3990, 4070, 170, 3] },
+    { line: [4166, 4406, 290, 6] }, { arc: [4510, 4670, 290, 170, 4] }, { line: [4756, 4948, 290, 5] }, { arc: [5510, 5670, 290, 170, 4] },
+    { line: [5780, 6020, 290, 6] }, { line: [6196, 6388, 290, 5] }, { arc: [6710, 6870, 290, 170, 4] }, { line: [7085, 7165, 230, 3] },
+    { line: [7235, 7315, 180, 3] }, { line: [7390, 7560, 130, 4] }, { line: [7635, 7715, 190, 3] }, { arc: [8010, 8170, 290, 170, 4] },
+    { line: [8376, 8568, 290, 5] }, { line: [8980, 9060, 226, 3] }, { line: [9150, 9230, 106, 2] }, { line: [9620, 9980, 290, 7] },
+    { line: [10266, 10506, 290, 6] }, { arc: [10650, 10810, 290, 170, 4] }, { line: [10990, 11070, 220, 3] }, { line: [11130, 11210, 170, 3] },
+    { line: [11340, 11420, 116, 3] }, { line: [11550, 11630, 66, 2] }, { arc: [11710, 11870, 290, 170, 4] }, { line: [12396, 12636, 290, 6] },
+    { line: [12800, 12944, 290, 4] },
   ],
   // the secret: entrance prop at x, comes out at exit (platformer.js createSecret)
   secret: { x: 1330, exit: 2120, prop: "puJar", room: "puRoom2", ladder: 0.91 },
@@ -29,9 +43,13 @@ const LEVEL2 = {
     { x: 1900, top: 162, crate: true }, { x: 1948, top: 162, item: "coins" }, { x: 1996, top: 162, crate: true },
     { x: 4190, top: 162, item: "coins" },
     { x: 5020, top: 162, crate: true, item: "coin" }, { x: 5068, top: 162, item: "fire" }, { x: 5116, top: 162, crate: true }, { x: 5164, top: 162, item: "coins" },
-    { x: 2430, top: 162, hidden: true, item: "1up" }, { x: 3620, top: 162, hidden: true, item: "coin" }, { x: 4320, top: 162, hidden: true, item: "coin" }],
+    { x: 6220, top: 162, crate: true }, { x: 6268, top: 162, item: "fire" }, { x: 6316, top: 162, crate: true },
+    { x: 8400, top: 162, crate: true }, { x: 8448, top: 162, item: "coins" }, { x: 8496, top: 162, crate: true },
+    { x: 10290, top: 162, crate: true, item: "coin" }, { x: 10338, top: 162, item: "wau" }, { x: 10386, top: 162, crate: true }, { x: 10434, top: 162, item: "coins" },
+    { x: 12420, top: 162 }, { x: 12468, top: 162, item: "ketupat" }, { x: 12516, top: 162 }, { x: 12564, top: 162, item: "coins" },
+    { x: 2430, top: 162, hidden: true, item: "1up" }, { x: 3620, top: 162, hidden: true, item: "coin" }, { x: 10040, top: 162, hidden: true, item: "coin" }],
   flowers: [
-    [855, 220], [2830, 126], [3490, 150], [4030, 170], [5050, 236],
+    [855, 220], [2830, 126], [7475, 90], [9190, 106], [11590, 66],
   ],
   enemies: [
     { type: "duckling", x0: 380, x1: 700 },
@@ -45,6 +63,20 @@ const LEVEL2 = {
     { type: "turkey", x0: 4750, x1: 5050 },
     { type: "turtle", x0: 5100, x1: 5450 },
     { type: "rooster", x: 5300 },
+    { type: "duckling", x0: 5760, x1: 6060 },
+    { type: "rooster", x: 6540 },
+    { type: "duckling", x0: 6920, x1: 7040 },
+    { type: "turkey", x0: 7370, x1: 7580, top: 164 },
+    { type: "rooster", x: 7900 },
+    { type: "duckling", x0: 8300, x1: 8560 },
+    { type: "rooster", x: 8780 },
+    { type: "duckling", x0: 9600, x1: 9880 },
+    { type: "turtle", x0: 9950, x1: 10250 },
+    { type: "turkey", x0: 10300, x1: 10600 },
+    { type: "rooster", x: 11340 },
+    { type: "duckling", x0: 11950, x1: 12250 },
+    { type: "turkey", x0: 12350, x1: 12650 },
+    { type: "rooster", x: 12900 },
   ],
-  checkpoints: [2450, 3650, 4750, 5700],
+  checkpoints: [2450, 3650, 4750, 6930, 8230, 9500, 11930, 13300],
 };

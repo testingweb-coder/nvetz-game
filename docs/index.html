@@ -252,9 +252,10 @@ if (window.bring) {
 // the pieces in title-tags.png, x y w h (build_title_tags.py prints them)
 const TAGS = { ver: [0, 0, 294, 101], barL: [297, 0, 91, 92], barM: [391, 0, 56, 92], barR: [0, 104, 91, 92], up: [94, 104, 93, 97], down: [190, 104, 92, 97], enter: [285, 104, 171, 97], esc: [0, 204, 128, 97], tap: [131, 204, 164, 146] };
 const TITLE_FIRST = /^(menuBg|logo|titleFront|titleTags|btn|title.*Still$)/; // what the menu needs to open; the rest: loadRest()
-// what level n opens without, half its size: the boss, the gate and the two end cards wait for it (whenHere), the plates'
-// moving versions play once here (plateAnim). loadRest() brings them while the level is on
-const levelLater = n => key => /^(item|goal|down|room).*Anim$|^(clear|over)|^k[pobr]Gate$/.test(key) || [LEVELS[n].boss.atlas, LEVELS[n].boss.atlas + "Idle"].includes(key);
+// what level n opens without, half its size: the boss, the gate and the two end cards wait for it (whenHere). loadRest()
+// brings them while the level is on, and fetches the plates' moving versions: those are kept packed, in plateBlobs (movePlate)
+const PLATE_ANIM = /^(item|goal|down|room).*Anim$/, plateBlobs = new Map();
+const levelLater = n => key => PLATE_ANIM.test(key) || /^(clear|over)|^k[pobr]Gate$/.test(key) || [LEVELS[n].boss.atlas, LEVELS[n].boss.atlas + "Idle"].includes(key);
 const picturesLike = re => Object.values(ASSETS).flatMap(o => Object.keys(o)).filter(key => re.test(key));
 // world-<n>.jpeg: each level's scene strip (build_level_world.py); the world is as wide as the strip
 const W = 960, H = 440;
@@ -618,27 +619,19 @@ class Game extends Phaser.Scene {
   // and this must then stop
   loadRest() {
     const want = this.wants(), files = { ...ASSETS.image, ...ASSETS.spritesheet, ...ASSETS.atlas };
-    const left = new Set(Object.keys(files).filter(key => want(key) && !this.textures.exists(key)));
+    const left = new Set(Object.keys(files).filter(key => want(key) && !this.textures.exists(key) && !plateBlobs.has(key)));
     const n = builtLevels.filter(n => progress.open(n)).pop(), level = levelWants(n), later = levelLater(n), ahead = key => level(key) && !later(key) && !want(key);
     const queue = [...left, ...(this.started || window.HERO_SRC ? [] : Object.keys(files).filter(ahead))];
     const off = new AbortController(), rest = this.rest = { left, waits: [], small: queue.filter(key => key in ASSETS.image || /^(kpLife|map)/.test(key)) };
     let on = true;
     this.events.once("shutdown", () => { on = false; off.abort(); });
-    const rank = key => this.started ? +/Anim$/.test(key) : !left.has(key) ? 2 : rest.small.includes(key) ? 0 : key.startsWith({ select: "sel", levels: "map" }[this.titleView] ?? "title") ? 1 : 3;
+    const rank = key => this.started ? +PLATE_ANIM.test(key) : !left.has(key) ? 2 : rest.small.includes(key) ? 0 : key.startsWith({ select: "sel", levels: "map" }[this.titleView] ?? "title") ? 1 : 3;
     const fetchBlob = async f => {
       while (on) try {
         const url = fileUrl(f), res = !window.bring && await fetch(url, { signal: off.signal });
         if (res && !res.ok) throw new Error(res.status);
         return await (res ? res.blob() : bring(url, off.signal));
       } catch { await new Promise(r => setTimeout(r, 2000)); } // a dropped line: again
-    };
-    const fetchPic = async (key, f) => {
-      const blob = await fetchBlob(f), img = new Image();
-      if (!blob) return;
-      img.src = URL.createObjectURL(blob);
-      await new Promise(done => { img.onload = img.onerror = done; });
-      URL.revokeObjectURL(img.src);
-      return unpack(img, blob, key);
     };
     const fetchJson = async f => {
       while (on) try {
@@ -652,9 +645,9 @@ class Game extends Phaser.Scene {
         if (!on || !queue.length) return;
         const key = queue.sort((a, b) => rank(a) - rank(b)).shift(), f = files[key];
         if (!left.has(key)) { for (const name of [f].flat()) if (typeof name === "string") await fetchBlob(name); continue; }
-        const img = await fetchPic(key, [f].flat()[0]), json = key in ASSETS.atlas && await fetchJson(f[1]);
-        if (!on) return void img?.bitmap?.close();
-        if (json) this.textures.addAtlas(key, img, json); else if (Array.isArray(f)) this.textures.addSpriteSheet(key, img, { frameWidth: f[1], frameHeight: f[2] ?? f[1] }); else this.textures.addImage(key, img);
+        const blob = await fetchBlob([f].flat()[0]), json = key in ASSETS.atlas && await fetchJson(f[1]), img = blob && !PLATE_ANIM.test(key) && await pictureOf(blob, key);
+        if (!on) return void (img && img.bitmap?.close());
+        if (!img) plateBlobs.set(key, blob); else if (json) this.textures.addAtlas(key, img, json); else if (Array.isArray(f)) this.textures.addSpriteSheet(key, img, { frameWidth: f[1], frameHeight: f[2] ?? f[1] }); else this.textures.addImage(key, img);
         left.delete(key);
         const here = rest.waits.filter(w => !w.keys.some(k => left.has(k)));
         rest.waits = rest.waits.filter(w => !here.includes(w));
@@ -711,6 +704,7 @@ class Game extends Phaser.Scene {
   dropUnused() {
     const want = this.wants();
     for (const key of this.textures.getTextureKeys()) if (!want(key)) this.textures.remove(key);
+    for (const key of plateBlobs.keys()) if (!want(key)) plateBlobs.delete(key);
     for (const a of this.anims.anims.getArray().slice()) if (a.frames.some(f => !this.textures.exists(f.textureKey))) this.anims.remove(a.key);
   }
 
@@ -2125,25 +2119,30 @@ class Game extends Phaser.Scene {
   // the 5th Nvetz Mist: SPECIAL WORLD OPEN! (goal-special.png), held while the camera shows the portal (openPortal)
   showSpecial() { Sfx.flower(); this.popPlate([this.add.image(0, 0, "goalSpecial")], 340, 2400); }
 
-  // a plate's moving version (<key>Anim, build_pop3.py: its flames, flag, leaves), played once over it, in its size
-  plateAnim(img) {
-    const k = img.texture.key + "Anim";
-    if (!this.textures.exists(k)) return [];
-    if (!this.anims.exists(k)) this.anims.create({ key: k, frames: this.anims.generateFrameNumbers(k), frameRate: 12 });
-    const s = this.add.sprite(0, 0, k).play(k);
+  // a plate's moving version (<key>Anim, build_pop3.py: its flames, flag, leaves), played once over it, in its size. A
+  // level's dozen take 200 MB unpacked, so each is unpacked as its plate pops in (the still one shows until then) and goes with it
+  async movePlate(plate, img) {
+    const key = img.texture.key + "Anim", blob = plateBlobs.get(key);
+    if (!blob) return;
+    const pic = await pictureOf(blob, key);
+    if (!plate.active || this.textures.exists(key)) return void pic.bitmap?.close();
+    const [, w, h] = ASSETS.spritesheet[key];
+    this.textures.addSpriteSheet(key, pic, { frameWidth: w, frameHeight: h ?? w });
+    this.anims.create({ key, frames: this.anims.generateFrameNumbers(key), frameRate: 12 });
+    plate.addAt(this.add.sprite(0, 0, key).play(key).setScale(img.width / PLATE_CELL_W), 1);
     img.setVisible(false); // still there: popPlate sizes by it
-    return [s.setScale(img.width / PLATE_CELL_W)];
+    plate.once("destroy", () => { this.anims.remove(key); this.textures.remove(key); });
   }
 
   // a drawn plate under the HUD, w px wide at most, its middle at y: pops in, holds ms, fades up. The banner waits while it shows (say)
   popPlate(parts, w, ms, y = 124) {
     this.mistPlate?.destroy(); this.banner.setText("");
-    parts.splice(1, 0, ...this.plateAnim(parts[0]));
     const plate = this.mistPlate = this.add.container(this.viewW() / 2, y, parts).setScrollFactor(0).setDepth(11);
     const scale = Math.min(this.viewW() * 0.42 * w / 280, w) / parts[0].width;
     plate.setScale(scale * 0.6).setAlpha(0);
     this.tweens.add({ targets: plate, scale, alpha: 1, duration: 240, ease: "Back.easeOut" });
     this.tweens.add({ targets: plate, alpha: 0, y: y - 12, delay: ms, duration: 300, onComplete: () => plate.destroy() });
+    this.movePlate(plate, parts[0]);
   }
 
   // a boss's two drawn plates, DEFEAT THE BUFFALO! (goal-N.png) and BUFFALO DEFEATED! (down-N.png, both build_goal_plates.py),
@@ -2594,7 +2593,7 @@ const canvasSize = () => (UPRIGHT.matches ? [innerHeight, innerWidth] : [innerWi
 // nothing else has to know; Phaser still reads the full size from the source.
 const ART_PX = [ // a picture's own pixels per world pixel where it is drawn largest (measured in play)
   [/^kpCoinSpin$/, 6.8], [/^k[pobr]Front$/, 6], [/^hud(Gear|Portrait)$/, 4.4], [/^hud(Panel|Timer|Pill)$/, 3.3], [/^menuBg$/, 2.8], [/^title(Bird|Capybara|Mochi|Bulldog)\d?$/, 2.8], [/^titleFx$/, 3.1],
-  [/^(k[pobr](Sky|Mountains|Fields))$/, 3], [/^hero(Idle)?$/, 2.5], [/^bee$/, 2.3],
+  [/^(k[pobr](Sky|Mountains|Fields))$/, 3], [/^hero(Idle)?$/, 2.5], [/^bee$/, 2.3], [/^k[ob]Gate$/, 2.95], [/^k[pr]Gate$/, 2.65],
 ];
 const SCREEN_PX = Math.min(screen.width, screen.height) * DPR / H * 1.15; // canvas pixels per world pixel at full screen, and a little over
 const shrinkOf = key => { const px = ART_PX.find(([re]) => re.test(key))?.[1], k = px ? SCREEN_PX / px : 1; return k > 0.9 ? 1 : k; };
@@ -2602,24 +2601,57 @@ const shrinkOf = key => { const px = ART_PX.find(([re]) => re.test(key))?.[1], k
 // A picture handed to the graphics card as it is, is unpacked there and then, and the game stands still: 2 s of a level's
 // opening on a PC, 9 s on a slow phone. unpack() has the browser do it beside the game (and shrink it, as above), four at
 // a time: a big sheet takes 40 MB until it is sent. The pixels wait in img.bitmap for the texture
-const bitmapOf = (blob, w, h) => createImageBitmap(blob, { premultiplyAlpha: "premultiply", ...(w && { resizeWidth: w, resizeHeight: h, resizeQuality: "high" }) });
-// Not in Safari (every browser on an iPhone): there it is done on the game's thread too, and took 15% longer (WebKit 27)
-const canUnpack = !!window.createImageBitmap && navigator.vendor !== "Apple Computer, Inc.";
-const unpackers = Array(4).fill(Promise.resolve());
+// Safari (every browser on an iPhone) stops the game for it all the same, unless a worker asks: there each of the four has
+// one
+const SAFARI = navigator.vendor === "Apple Computer, Inc.";
+const workerUnpack = () => {
+  const code = "onmessage = async ({ data: [blob, how] }) => { const b = await createImageBitmap(blob, how).catch(() => null); postMessage(b, b ? [b] : []); }";
+  const worker = new Worker(URL.createObjectURL(new Blob([code])));
+  let dead = false; // it failed, or the phone took it away: the pictures go as they are from then on
+  return (blob, how) => dead ? null : new Promise(done => {
+    const late = setTimeout(() => { dead = true; done(null); }, 8000);
+    worker.onmessage = ({ data }) => { clearTimeout(late); done(data); };
+    worker.onerror = () => { clearTimeout(late); dead = true; done(null); };
+    worker.postMessage([blob, how]);
+  });
+};
+const unpackers = window.createImageBitmap ? Array.from({ length: 4 }, () => ({ free: Promise.resolve(), unpack: SAFARI ? workerUnpack() : (blob, how) => createImageBitmap(blob, how) })) : [];
+// an older Safari knows only some of this and gets its pictures as they are: a half-clear red square, shrunk, must come out right
+const canUnpack = !SAFARI ? Promise.resolve(unpackers.length > 0) : (async () => {
+  const c = document.createElement("canvas"), g = c.getContext("2d"), gl = document.createElement("canvas").getContext("webgl"), out = new Uint8Array(4);
+  c.width = c.height = 8; g.fillStyle = "rgba(255,0,0,0.5)"; g.fillRect(0, 0, 8, 8);
+  const dot = await new Promise(r => c.toBlob(r)), bm = await unpackers[0].unpack(dot, { premultiplyAlpha: "premultiply", resizeWidth: 4, resizeHeight: 4, resizeQuality: "high" }), t = gl.createTexture();
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bm);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, out);
+  gl.getExtension("WEBGL_lose_context")?.loseContext();
+  return bm.width === 4 && [128, 0, 0, 128].every((v, i) => Math.abs(out[i] - v) < 4);
+})().catch(() => false);
 let unpackN = 0;
-const unpack = (img, blob, key) => {
-  if (!canUnpack) return img;
-  const i = unpackN++ % 4, k = shrinkOf(key);
-  return unpackers[i] = unpackers[i].then(async () => {
-    if (blob && img.width) img.bitmap = await bitmapOf(blob, k < 1 && Math.ceil(img.width * k), Math.ceil(img.height * k)).catch(() => null);
+const unpack = async (img, blob, key) => {
+  if (!blob || !img.width || !await canUnpack) return img;
+  const u = unpackers[unpackN++ % 4], k = shrinkOf(key), how = { premultiplyAlpha: "premultiply" };
+  if (k < 1) Object.assign(how, { resizeWidth: Math.ceil(img.width * k), resizeHeight: Math.ceil(img.height * k), resizeQuality: "high" });
+  return u.free = u.free.then(async () => {
+    try { img.bitmap = await u.unpack(blob, how); } catch {}
     return img;
   });
+};
+const pictureOf = async (blob, key) => {
+  const img = new Image();
+  img.src = URL.createObjectURL(blob);
+  await new Promise(done => { img.onload = img.onerror = done; });
+  URL.revokeObjectURL(img.src);
+  return unpack(img, blob, key);
 };
 const { ImageFile } = Phaser.Loader.FileTypes;
 for (const how of ["onProcess", "onProcessImage"]) { // a file fetched; a data URL (the standalone build)
   const plain = ImageFile.prototype[how];
   ImageFile.prototype[how] = function () {
-    const blob = how === "onProcess" ? this.xhrLoader.response : canUnpack && fetch(this.src).then(r => r.blob()).catch(() => null);
+    const blob = how === "onProcess" ? this.xhrLoader.response : canUnpack.then(can => can && fetch(this.src).then(r => r.blob())).catch(() => null);
     this.onProcessComplete = async () => {
       const img = await unpack(this.data, await blob, this.key);
       if (this.loader) Phaser.Loader.File.prototype.onProcessComplete.call(this); else img.bitmap?.close();

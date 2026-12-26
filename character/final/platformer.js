@@ -325,7 +325,7 @@ const PlatformMixin = {
 
     this.createEnemies();
     this.boss = null; this.gateOpen = false; // the scene object is reused on restart
-    this.inArena = false; this.story = null; this.storyTold = false; this.talk = null;
+    this.inArena = false; this.story = null; this.storyTold = false; this.talk = null; this.haze = null;
     if (this.BC) this.createBoss(this.solids);
     this.heroHP = HERO_HP; this.heroKO = false; this.invulnUntil = 0; this.mana = MANA_MAX; this.manaFlash = 0;
     this.bossMode = "wait"; // keeps the boss bar hidden
@@ -339,7 +339,7 @@ const PlatformMixin = {
     this.lookX = -this.worldW() * PLAT.LOOK;
     // the camera may rise above the level when Mochi jumps high (followOffset y, set in aimCamera)
     this.cameras.main.setBounds(0, -PLAT.CAM_UP, WORLD, PLAT.CAM_UP + PLAT.VIEW_TOP + PLAT.VIEW).startFollow(h, true, 0.1, 0.3, this.lookX, 0);
-    this.cameras.main.on("followupdate", this.scrollParallax, this);
+    this.cameras.main.on("followupdate", this.scrollParallax, this).on("followupdate", this.blurView, this);
     this.events.on("postupdate", this.aimCamera, this).once("shutdown", () => this.events.off("postupdate", this.aimCamera, this));
     // no pixel snapping here: it rounds Mochi and a moving platform separately, so a rider flickered by a pixel
     this.cameras.main.setRoundPixels(false);
@@ -929,6 +929,58 @@ const PlatformMixin = {
     const up = this.story?.up ?? 0, c = this.cameras.main;
     c.setPosition(0, -Math.round(up * PLAT.TALK_UP * c.height / H));
     if (this.talk) this.talk.y = (1 - up) * (PLAT.TALK_UP + 6);
+  },
+
+  // while they talk, all behind the talk goes a little out of focus: the level, Mochi, the boss and the HUD. Phaser's own blur is
+  // off in this game (it holds a dozen screen-sized pictures, game.html): the screen is drawn into a picture 440 high instead,
+  // smeared twice (each time the mean of nine copies, round a ring) and laid over the sharp one, under the talk. It goes
+  // on moving: drawn anew every frame (after scrollParallax) while the camera moves, then 12 times a second, the pace of
+  // the characters' own pictures. In between only this one picture is drawn, not the level: lighter than without the blur
+  blurView() {
+    const up = this.story?.up ?? 0, c = this.cameras.main, DEPTH = 27; // the talk: 28
+    if (!up) {
+      if (this.haze) for (const o of [this.haze, ...this.haze.stamps]) o.destroy();
+      this.haze = null;
+      return;
+    }
+    const w = Math.round(this.viewW()), keys = ["hazeA", "hazeB", "hazeHud"], [A, B, HUD] = keys.map(key => {
+      const t = this.textures.exists(key) ? this.textures.get(key) : this.textures.addDynamicTexture(key, w, H);
+      return t.width === w ? t : t.setSize(w, H);
+    });
+    if (!this.haze) {
+      this.haze = this.add.image(0, 0, "hazeA").setOrigin(0).setScrollFactor(0).setDepth(DEPTH);
+      this.haze.stamps = keys.map(key => this.make.image({ key }, false).setOrigin(0));
+    }
+    const draw = (to, zoom, x, y, list) => {
+      to.camera.setOrigin(0).setZoom(zoom).setScroll(x, y);
+      to.draw(list.filter(o => o.willRender(to.camera)));
+    };
+    const smear = (from, to, r) => {
+      to.camera.setOrigin(0).setZoom(1).setScroll(0, 0);
+      to.beginDraw();
+      for (let i = 0; i < 9; i++) to.batchDraw(from.setAlpha(1 / (i + 1)), i && r * Math.cos(i * Math.PI / 4), i && r * Math.sin(i * Math.PI / 4));
+      to.endDraw();
+    };
+    const k = 1 - 1 / c.zoom, x = c.scrollX + c.width * c.originX * k, y = c.scrollY + c.height * c.originY * k - c.y / c.zoom;
+    const level = [], hud = [], at = [x, y, w, up].join(), old = !(this.time.now - this.haze.drawn < 80);
+    for (const o of this.children.list) if (o.scrollFactorX !== 0) level.push(o); else if (o.depth < DEPTH) hud.push(o);
+    this.haze.setAlpha(up);
+    if (up === 1) { // wholly covered: not drawn sharp as well (splitCameras shows it all again). The gear must take a tap
+      for (const o of level) o.cameraFilter |= c.id;
+      for (const o of hud) if (o !== this.gear) o.cameraFilter |= this.uiCam.id;
+    }
+    if (at === this.haze.at && !old) return;
+    this.haze.at = at;
+    if (old) { // the HUD costs more to draw than the whole level, and stands still: from its own picture
+      this.haze.drawn = this.time.now;
+      HUD.clear(); draw(HUD, 1, 0, 0, hud);
+    }
+    // the level as the camera shows it (its window lifted: liftView), then the HUD over it
+    // Without what is small (a coin, an enemy) and more than a view away
+    const mid = x + c.width / c.zoom / 2, far = c.width / c.zoom;
+    draw(A, H * c.zoom / c.height, x, y, level.filter(o => !(o.displayWidth < 300 && Math.abs(o.x - mid) > far)));
+    draw(A, 1, 0, 0, [this.haze.stamps[2]]);
+    smear(this.haze.stamps[0], B, 1); smear(this.haze.stamps[1], A, 1.9); // how far, in game pixels: the look of the blur
   },
 
   // a comic balloon from x0 to x1 (h tall, its top at Y) with the characters' own dark line: its tail at whoever talks

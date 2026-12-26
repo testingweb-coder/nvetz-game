@@ -18,7 +18,7 @@ from build_standalone import FILM, build_assets
 ROOT = Path(__file__).resolve().parent
 FIN = ROOT / "final"
 DOCS = ROOT.parent / "docs"
-ICON = ROOT.parent / "logo" / "Nvetz Universe Fantasy RPG Icon.png"  # home-screen icon: square, its own rounded gold frame
+ICON = ROOT.parent / "logo" / "Nvetz Fantasy RPG Icon.png"  # home-screen icon: square, its own rounded gold frame
 ICON_RADIUS = 0.272  # that frame's corner radius / width (measured: the frame starts 100 px in along the 1254 px diagonal)
 
 
@@ -59,7 +59,7 @@ def main():
         icon.putalpha(mask.resize((size, size), Image.LANCZOS))
         icon.save(DOCS / f"icon-{size}.png", optimize=True)
     manifest = {
-        "name": "Nvetz Universe", "short_name": "Nvetz", "start_url": ".", "display": "fullscreen",
+        "name": "Nvetz Fantasy", "short_name": "Nvetz", "start_url": ".", "display": "fullscreen",
         "orientation": "landscape", "background_color": "#0d1a22", "theme_color": "#0d1a22",
         "icons": [{"src": versioned(f"icon-{n}.png"), "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)],
     }

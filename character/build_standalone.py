@@ -29,10 +29,10 @@ PHASER_TAG = '<script src="lib/phaser.min.js"></script>'
 FILM = "intro.mp4"
 SFX_TAG = "<!-- sfx.js: the recorded sounds (Sfx.load fetches it; build_standalone.py puts it here) -->"  # audio-gen/pack_sfx.py
 # picture -> WebP quality, alpha quality (pictures not named: 82, 85: side by side the same to the eye as 90 and a fifth
-# smaller); None = lossless (the title logo is shown unaltered). The title's big looping sheets: a quarter smaller, and
+# smaller); None = lossless (the title logo is shown unaltered). The title's scenery fills the window: 90. The big looping sheets of SELECT CHARACTER: a quarter smaller, and
 # still the same to the eye at 2.6 times their size
-LOOPS = ("title-bird", "title-capybara", "title-mochi", "title-mochi-2", "title-bulldog", "sel-mochi", "sel-cheer", "sel-capybara", "sel-bird")
-QUALITY = {"logo.png": (None, 85)} | {f"{n}.png": (75, 50) for n in LOOPS}
+LOOPS = ("sel-mochi", "sel-cheer", "sel-capybara", "sel-bird")
+QUALITY = {"logo.png": (None, 85), "title-fx.png": (None, 85), "menu-plate.jpg": (90, 85)} | {f"{n}.png": (75, 50) for n in LOOPS}
 
 
 def webp_bytes(name, src=None):

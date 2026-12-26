@@ -192,13 +192,11 @@ window.introOver = new Promise(over => {
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
 {
-  "image": {"bg5": "world-5.jpeg", "bg6": "world-6.jpeg", "bg7": "world-7.jpeg", "bg8": "world-8.jpeg", "bg9": "world-9.jpeg", "bg10": "world-10.jpeg", "logo": "logo.png", "menuBg": "menu-plate.jpg", "titleFront": "title-front.png", "btnOn": "btn-on.png", "btnOff": "btn-off.png",
+  "image": {"bg5": "world-5.jpeg", "bg6": "world-6.jpeg", "bg7": "world-7.jpeg", "bg8": "world-8.jpeg", "bg9": "world-9.jpeg", "bg10": "world-10.jpeg", "logo": "logo.png", "menuBg": "menu-plate.jpg", "titleFront": "title-front.png", "titleTags": "title-tags.png", "btnOn": "btn-on.png", "btnOff": "btn-off.png",
             "titleBirdStill": "title-bird-still.png", "titleCapybaraStill": "title-capybara-still.png", "titleMochiStill": "title-mochi-still.png", "titleBulldogStill": "title-bulldog-still.png", "selCapybaraStill": "sel-capybara-still.png", "selMochiStill": "sel-mochi-still.png", "selBirdStill": "sel-bird-still.png",
             "selLand": "sel-land.png", "selFloor": "sel-floor.png", "selStand": "sel-stand.png", "selPanel": "sel-panel.png", "selBtn": "sel-btn.png", "selFlower": "sel-flower.png",
-            "mapWorld": "map-world.jpg", "mapLabel": "map-label.png", "mapTitle": "map-title.png", "mapCheck": "map-check.png", "mapLock": "map-lock.png", "mapGlow": "map-glow.png",
-            "mapBack": "map-back.png", "mapClose": "map-close.png", "mapPlay": "map-play.png", "mapPanel": "map-panel.png",
-            "mapMochi1": "map-mochi-1.png", "mapMochi2": "map-mochi-2.png", "mapMochi3": "map-mochi-3.png", "mapMochi4": "map-mochi-4.png", "mapMochi5": "map-mochi-5.png",
-            "mapMochi6": "map-mochi-6.png", "mapMochi7": "map-mochi-7.png", "mapMochi8": "map-mochi-8.png", "mapMochi9": "map-mochi-9.png", "mapMochi10": "map-mochi-10.png",
+            "mapWorld": "map-world.jpg", "mapTitle": "map-title.png", "selTitle": "sel-title.png", "mapStone": "map-stone.png", "mapSwirl": "map-swirl.png", "mapStar": "map-star.png", "mapStarOff": "map-star-off.png", "mapGlow": "map-glow.png",
+            "mapBack": "map-back.png", "mapClose": "map-close.png",
             "hudPanelSharp": "hud-panel-sharp.png", "hudTimerSharp": "hud-timer-sharp.png", "hudPillSharp": "hud-pill-sharp.png", "hudGearSharp": "hud-gear-sharp.png", "hudBossSharp": "hud-boss-sharp.png", "hudBossGooseSharp": "hud-boss-goose-sharp.png", "hudBossOctopusSharp": "hud-boss-octopus-sharp.png", "hudBossFace": "hud-boss-face.png", "hudBossGooseFace": "hud-boss-goose-face.png", "hudBossOctopusFace": "hud-boss-octopus-face.png", "hudBossOrangutanSharp": "hud-boss-orangutan-sharp.png", "hudBossOrangutanFace": "hud-boss-orangutan-face.png", "hudPanelFront": "hud-panel-front.png",
             "clearSignSharp": "clear-sign-sharp.png", "clearBarSharp": "clear-bar-sharp.png", "clearBestSharp": "clear-best-sharp.png", "clearNextSharp": "clear-next-sharp.png", "clearAgainSharp": "clear-again-sharp.png",
             "overSignSharp": "over-sign-sharp.png", "overPlankSharp": "over-plank-sharp.png", "overGoSharp": "over-go-sharp.png", "overRestartSharp": "over-restart-sharp.png",
@@ -209,8 +207,8 @@ window.introOver = new Promise(over => {
             "kbMountains": "kb-mountains.png", "kbFields": "kb-fields.png", "kbFront": "kb-front.png", "kbGround": "kb-ground.png", "kbLedgeL": "kb-ledge-l.png", "kbLedgeR": "kb-ledge-r.png", "kbPlatform": "kb-platform.png", 
             "krMountains": "kr-mountains.png", "krFields": "kr-fields.png", "krFront": "kr-front.png", "krGround": "kr-ground.png", "krLedgeL": "kr-ledge-l.png", "krLedgeR": "kr-ledge-r.png", "krPlatform": "kr-platform.png", "krLeaf": "kr-leaf.png", "down1": "down-1.png", "down2": "down-2.png", "down3": "down-3.png", "down4": "down-4.png", "talkMochi": "talk-mochi.png", "talkbuffalo": "talk-buffalo.png", "talkgoose": "talk-goose.png", "talkoctopus": "talk-octopus.png", "talkorangutan": "talk-orangutan.png", 
             "puBlock": "pu-block.png", "puBlockUsed": "pu-block-used.png", "puCrate": "pu-crate.png", "puKetupat": "pu-ketupat.png", "puFire": "pu-fire.png", "puWau": "pu-wau.png", "puFireball": "pu-fireball.png", "puShell": "pu-shell.png", "puShellPeek": "pu-shell-peek.png", "krBall": "kr-ball.png", "krBallPeek": "kr-ball-peek.png",
-            "puWell": "pu-well.png", "puJar": "pu-jar.png", "level2Egg": "shot-egg.png", "level3Ink": "shot-ink.png", "puRock": "pu-rock.png", "puStump": "pu-stump.png", "puOneUp": "pu-oneup.png", "roomSwim": "room-swim.png", "roomGlow": "room-glow.png", "roomTree": "room-tree.png", "roomCoins": "room-coins.png", "roomRain": "room-rain.png", "roomCannon": "room-cannon.png", "puCannon": "pu-cannon.png", "puShroom": "pu-shroom.png", "clue1": "clue-1.jpg", "clue2": "clue-2.jpg", "clue3": "clue-3.jpg", "clue4": "clue-4.jpg", "specialWorld": "special-world.jpg", "puRoom1": "pu-room1.jpg", "puRoom2": "pu-room2.jpg", "puRoom3": "pu-room3.jpg", "puRoom4": "pu-room4.jpg", "puDurian": "pu-durian.png", "goal1": "goal-1.png", "goal2": "goal-2.png", "goal3": "goal-3.png", "goal4": "goal-4.png", "goalMist": "goal-mist.png", "goalSpecial": "goal-special.png", "goalCheckpoint": "goal-checkpoint.png", "level1Teach": "teach.png", "itemKetupat": "item-ketupat.png", "itemFire": "item-fire.png", "itemWau": "item-wau.png", "itemOneUp": "item-oneup.png", "goalGatekp": "goal-gate-kp.png", "goalGatekb": "goal-gate-kb.png", "goalGateko": "goal-gate-ko.png", "goalGatekr": "goal-gate-kr.png", "mapSpecial": "map-special.png"},
-  "atlas": {"hero": ["hero-teal.png", "hero-teal-phaser.json"], "heroIdle": ["hero-idle.png", "hero-idle-phaser.json"], "boss": ["boss.png", "boss-phaser.json"],
+            "puWell": "pu-well.png", "puJar": "pu-jar.png", "level2Egg": "shot-egg.png", "level3Ink": "shot-ink.png", "puRock": "pu-rock.png", "puStump": "pu-stump.png", "puOneUp": "pu-oneup.png", "roomSwim": "room-swim.png", "roomGlow": "room-glow.png", "roomTree": "room-tree.png", "roomCoins": "room-coins.png", "roomRain": "room-rain.png", "roomCannon": "room-cannon.png", "puCannon": "pu-cannon.png", "puShroom": "pu-shroom.png", "clue1": "clue-1.jpg", "clue2": "clue-2.jpg", "clue3": "clue-3.jpg", "clue4": "clue-4.jpg", "specialWorld": "special-world.jpg", "puRoom1": "pu-room1.jpg", "puRoom2": "pu-room2.jpg", "puRoom3": "pu-room3.jpg", "puRoom4": "pu-room4.jpg", "puDurian": "pu-durian.png", "goal1": "goal-1.png", "goal2": "goal-2.png", "goal3": "goal-3.png", "goal4": "goal-4.png", "goalMist": "goal-mist.png", "goalSpecial": "goal-special.png", "goalCheckpoint": "goal-checkpoint.png", "level1Teach": "teach.png", "itemKetupat": "item-ketupat.png", "itemFire": "item-fire.png", "itemWau": "item-wau.png", "itemOneUp": "item-oneup.png", "goalGatekp": "goal-gate-kp.png", "goalGatekb": "goal-gate-kb.png", "goalGateko": "goal-gate-ko.png", "goalGatekr": "goal-gate-kr.png"},
+  "atlas": {"titleFx": ["title-fx.png", "title-fx-phaser.json"], "hero": ["hero-teal.png", "hero-teal-phaser.json"], "heroIdle": ["hero-idle.png", "hero-idle-phaser.json"], "boss": ["boss.png", "boss-phaser.json"],
             "goose": ["goose.png", "goose-phaser.json"], "gooseIdle": ["goose-idle.png", "goose-idle-phaser.json"], "duckling": ["duckling.png", "duckling-phaser.json"],
             "rooster": ["rooster.png", "rooster-phaser.json"], "seagull": ["seagull.png", "seagull-phaser.json"], "turtle": ["turtle.png", "turtle-phaser.json"], "octopusIdle": ["octopus-idle.png", "octopus-idle-phaser.json"], "turkey": ["turkey.png", "turkey-phaser.json"],
             "octopus": ["octopus.png", "octopus-phaser.json"], "crab": ["crab.png", "crab-phaser.json"],
@@ -225,8 +223,8 @@ window.introOver = new Promise(over => {
             "acorn": ["acorn.png", "acorn-phaser.json"], "bee": ["bee.png", "bee-phaser.json"],
             "buffalo": ["buffalo.png", "buffalo-phaser.json"], "buffaloIdle": ["buffalo-idle.png", "buffalo-idle-phaser.json"], "snake": ["snake.png", "snake-phaser.json"]},
   "spritesheet": {"selMochi": ["sel-mochi.png", 317, 438], "selCheer": ["sel-cheer.png", 395, 541], "selCapybara": ["sel-capybara.png", 339, 364], "selBird": ["sel-bird.png", 295, 359],
-                  "pad": ["pad.png", 192], "padStick": ["pad-stick.png", 288], "fxDust": ["fx-dust.png", 300, 89], "fxHit": ["fx-hit.png", 300, 245], "kpLife": ["kp-life.png", 72, 77], "koLife": ["ko-life.png", 104, 96], "kbLife": ["kb-life.png", 200, 97], "kpCoinSpin": ["kp-coin-spin.png", 192], "portalSheet": ["portal-sheet.png", 444, 340], "kpGate": ["kp-gate.png", 445, 540], "koGate": ["ko-gate.png", 937, 540], "kbGate": ["kb-gate.png", 890, 540], "krGate": ["kr-gate.png", 507, 540], "level1Card": ["level1-card-anim.png", 760, 272], "level2Card": ["level2-card-anim.png", 600, 392], "level3Card": ["level3-card-anim.png", 600, 389], "level4Card": ["level4-card-anim.png", 600, 396],
-                  "down1Anim": ["down-1-anim.png", 506, 299], "down2Anim": ["down-2-anim.png", 480, 259], "down3Anim": ["down-3-anim.png", 496, 278], "down4Anim": ["down-4-anim.png", 516, 321], "goal1Anim": ["goal-1-anim.png", 528, 256], "goal2Anim": ["goal-2-anim.png", 538, 330], "goal3Anim": ["goal-3-anim.png", 510, 270], "goal4Anim": ["goal-4-anim.png", 480, 281], "goalCheckpointAnim": ["goal-checkpoint-anim.png", 576, 341], "goalGatekbAnim": ["goal-gate-kb-anim.png", 480, 295], "goalGatekoAnim": ["goal-gate-ko-anim.png", 576, 384], "goalGatekpAnim": ["goal-gate-kp-anim.png", 510, 466], "goalGatekrAnim": ["goal-gate-kr-anim.png", 576, 526], "roomSwimAnim": ["room-swim-anim.png", 552, 251], "roomGlowAnim": ["room-glow-anim.png", 512, 254], "roomTreeAnim": ["room-tree-anim.png", 516, 154], "roomCoinsAnim": ["room-coins-anim.png", 480, 181], "roomRainAnim": ["room-rain-anim.png", 526, 245], "roomCannonAnim": ["room-cannon-anim.png", 514, 329], "goalMistAnim": ["goal-mist-anim.png", 524, 270], "goalSpecialAnim": ["goal-special-anim.png", 570, 266], "itemFireAnim": ["item-fire-anim.png", 576, 339], "itemKetupatAnim": ["item-ketupat-anim.png", 576, 231], "itemOneUpAnim": ["item-oneup-anim.png", 514, 225], "itemWauAnim": ["item-wau-anim.png", 516, 188], "hudPanel": ["hud-panel-anim.png", 668, 304], "hudTimer": ["hud-timer-anim.png", 487, 194], "hudPill": ["hud-pill-anim.png", 394, 180], "hudGear": ["hud-gear-anim.png", 194, 188], "hudBoss": ["hud-boss-anim.png", 502, 162], "hudBossGoose": ["hud-boss-goose-anim.png", 502, 162], "hudBossOctopus": ["hud-boss-octopus-anim.png", 502, 162], "hudBossOrangutan": ["hud-boss-orangutan-anim.png", 502, 162], "hudPortrait": ["hud-portrait-anim.png", 256, 306], "titleBird": ["title-bird.png", 318, 265], "titleCapybara": ["title-capybara.png", 295, 367], "titleMochi": ["title-mochi.png", 378, 434], "titleMochi2": ["title-mochi-2.png", 378, 434], "titleBulldog": ["title-bulldog.png", 339, 338],
+                  "pad": ["pad.png", 192], "padStick": ["pad-stick.png", 288], "fxDust": ["fx-dust.png", 300, 89], "fxPaw": ["fx-paw.png", 440, 194], "fxHurt": ["fx-hurt.png", 440, 254], "kpLife": ["kp-life.png", 72, 77], "koLife": ["ko-life.png", 104, 96], "kbLife": ["kb-life.png", 200, 97], "mapPlaces": ["map-places.png", 400, 330], "mapPlacesOff": ["map-places-off.png", 400, 330], "mapStop": ["map-stop.png", 256, 212], "mapMochi": ["map-mochi.png", 183, 214], "kpCoinSpin": ["kp-coin-spin.png", 192], "portalSheet": ["portal-sheet.png", 444, 340], "kpGate": ["kp-gate.png", 445, 540], "koGate": ["ko-gate.png", 937, 540], "kbGate": ["kb-gate.png", 890, 540], "krGate": ["kr-gate.png", 507, 540], "level1Card": ["level1-card-anim.png", 760, 272], "level2Card": ["level2-card-anim.png", 600, 392], "level3Card": ["level3-card-anim.png", 600, 389], "level4Card": ["level4-card-anim.png", 600, 396],
+                  "down1Anim": ["down-1-anim.png", 480, 299], "down2Anim": ["down-2-anim.png", 480, 259], "down3Anim": ["down-3-anim.png", 496, 281], "down4Anim": ["down-4-anim.png", 516, 321], "goal1Anim": ["goal-1-anim.png", 528, 256], "goal2Anim": ["goal-2-anim.png", 538, 330], "goal3Anim": ["goal-3-anim.png", 510, 270], "goal4Anim": ["goal-4-anim.png", 480, 281], "goalCheckpointAnim": ["goal-checkpoint-anim.png", 576, 341], "goalGatekbAnim": ["goal-gate-kb-anim.png", 480, 295], "goalGatekoAnim": ["goal-gate-ko-anim.png", 576, 384], "goalGatekpAnim": ["goal-gate-kp-anim.png", 510, 466], "goalGatekrAnim": ["goal-gate-kr-anim.png", 576, 526], "roomSwimAnim": ["room-swim-anim.png", 552, 251], "roomGlowAnim": ["room-glow-anim.png", 512, 254], "roomTreeAnim": ["room-tree-anim.png", 516, 154], "roomCoinsAnim": ["room-coins-anim.png", 480, 181], "roomRainAnim": ["room-rain-anim.png", 526, 245], "roomCannonAnim": ["room-cannon-anim.png", 514, 329], "goalMistAnim": ["goal-mist-anim.png", 524, 270], "goalSpecialAnim": ["goal-special-anim.png", 570, 266], "itemFireAnim": ["item-fire-anim.png", 576, 339], "itemKetupatAnim": ["item-ketupat-anim.png", 576, 231], "itemOneUpAnim": ["item-oneup-anim.png", 514, 225], "itemWauAnim": ["item-wau-anim.png", 516, 188], "hudPanel": ["hud-panel-anim.png", 668, 304], "hudTimer": ["hud-timer-anim.png", 487, 194], "hudPill": ["hud-pill-anim.png", 394, 180], "hudGear": ["hud-gear-anim.png", 194, 188], "hudBoss": ["hud-boss-anim.png", 502, 162], "hudBossGoose": ["hud-boss-goose-anim.png", 502, 162], "hudBossOctopus": ["hud-boss-octopus-anim.png", 502, 162], "hudBossOrangutan": ["hud-boss-orangutan-anim.png", 502, 162], "hudPortrait": ["hud-portrait-anim.png", 256, 306], "titleBird": ["title-bird.png", 445, 366], "titleCapybara": ["title-capybara.png", 412, 514], "titleMochi": ["title-mochi.png", 528, 606], "titleMochi2": ["title-mochi-2.png", 528, 606], "titleMochi3": ["title-mochi-3.png", 528, 606], "titleBulldog": ["title-bulldog.png", 475, 459],
                   "clearSign": ["clear-sign-anim.png", 580, 167], "clearBar": ["clear-bar-anim.png", 579, 58], "clearBest": ["clear-best-anim.png", 142, 48], "clearNext": ["clear-next-anim.png", 260, 66], "clearAgain": ["clear-again-anim.png", 245, 66],
                   "overSign": ["over-sign-anim.png", 580, 170], "overPlank": ["over-plank-anim.png", 568, 56], "overGo": ["over-go-anim.png", 264, 67], "overRestart": ["over-restart-anim.png", 264, 67]}
 }
@@ -251,7 +249,9 @@ if (window.bring) {
     nearUrl(this.url).then(near => { this.url = near; }, () => {}).then(() => { if (this.loader) load.call(this); });
   };
 }
-const TITLE_FIRST = /^(menuBg|logo|titleFront|btn|title.*Still$)/; // what the menu needs to open; the rest: loadRest()
+// the pieces in title-tags.png, x y w h (build_title_tags.py prints them)
+const TAGS = { ver: [0, 0, 294, 101], barL: [297, 0, 91, 92], barM: [391, 0, 56, 92], barR: [0, 104, 91, 92], up: [94, 104, 93, 97], down: [190, 104, 92, 97], enter: [285, 104, 171, 97], esc: [0, 204, 128, 97], tap: [131, 204, 164, 146] };
+const TITLE_FIRST = /^(menuBg|logo|titleFront|titleTags|btn|title.*Still$)/; // what the menu needs to open; the rest: loadRest()
 // world-<n>.jpeg: each level's scene strip (build_level_world.py); the world is as wide as the strip
 const W = 960, H = 440;
 let WORLD = W;          // set from the strip's size in drawWorld()
@@ -348,25 +348,20 @@ const LEVELS = {
 const READY = 4;
 for (const n in LEVELS) if (n > READY) delete LEVELS[n];
 const LEVEL_COUNT = 10;
-const TITLE_ANIM = {"titleBird": {x: 137.2, y: 109.0, n: [70]}, "titleCapybara": {x: -7.8, y: 566.6, n: [48]}, "titleMochi": {x: 350.9, y: 475.0, n: [90, 16]}, "titleBulldog": {x: 2012.4, y: 367.4, n: [96]}}; // title-screen idles (build_title_anim.py prints these)
+const TITLE_ANIM = {"titleBird": {x: 137.1, y: 110.1, n: [66]}, "titleCapybara": {x: -6.6, y: 564.9, n: [51]}, "titleMochi": {x: 352.0, y: 476.2, n: [42, 42, 21]}, "titleBulldog": {x: 2013.5, y: 386.5, n: [48]}}; // title-screen idles (build_title_anim.py prints these)
 const LEVEL_NAMES = ["Kampung Adventure", "Kampung Orchard", "Kampung Beach", "Rainforest", "Mangrove River", "Limestone Cave",
                      "Waterfall Mountain", "Plantation", "Night Market", "Old Town"];
-// the world map (map-world.jpg): where Mochi stands at each level's stop, as fractions of the picture (her feet), and
-// her height there as a fraction of the map's. Each stands on the road beside its place: paddy fields, orchard village,
-// beach, giant tree, mangrove, cave, waterfall valley, oil palms, night market, heritage town. MAP_TOP: view px kept
-// clear above the markers for the title, back and close buttons
-const MAP_STOPS = [[0.161, 0.266], [0.391, 0.282], [0.771, 0.305], [0.81, 0.565], [0.498, 0.553], [0.166, 0.56],
-                   [0.161, 0.8], [0.3125, 0.792], [0.527, 0.8], [0.83, 0.86]];
-const MAP_MARK_H = 0.15;
-// the Special World: a bonus stage in each of levels 1-3, through a portal that opens before the boss on a run with all
-// 5 Nvetz Mist (platformer.js openPortal). Its stop on the map (map-special.png, a misty tea-hill island over the sea right
-// of the beach) is a trophy: lit once a stage is found, it counts them. Not in LEVELS: it never opens a level
-const SPECIAL = 11, SPECIAL_FROM = [1, 2, 3], SPECIAL_STOP = [0.935, 0.29];
-const MAP_TOP = 40;
+// the world map (map-world.jpg), as fractions of the picture: the levels' stops, the Special World's island, the bay's boat, and
+// the road's middle line, which Mochi walks (map/layout.py prints them). MAP_HIGH, MAP_LOW: the upper places' tops and the
+// lower stops' stars, kept between the title and the board
+const MAP_STOPS = [[0.17, 0.395], [0.335, 0.395], [0.5, 0.395], [0.665, 0.395], [0.83, 0.395], [0.83, 0.695], [0.665, 0.695], [0.5, 0.695], [0.335, 0.695], [0.17, 0.695]];
+const MAP_BOAT = [0.418, 0.312], MAP_HIGH = 0.14, MAP_LOW = 0.755;
+const MAP_ROAD = [[-0.016,0.42],[0.008,0.423],[0.031,0.425],[0.054,0.425],[0.077,0.423],[0.1,0.418],[0.124,0.412],[0.147,0.404],[0.17,0.395],[0.194,0.388],[0.217,0.383],[0.241,0.38],[0.264,0.38],[0.288,0.383],[0.311,0.388],[0.335,0.395],[0.359,0.402],[0.382,0.407],[0.406,0.41],[0.429,0.41],[0.453,0.407],[0.476,0.402],[0.5,0.395],[0.524,0.388],[0.547,0.383],[0.571,0.38],[0.594,0.38],[0.618,0.383],[0.641,0.388],[0.665,0.395],[0.689,0.402],[0.712,0.407],[0.736,0.41],[0.759,0.41],[0.783,0.407],[0.806,0.402],[0.83,0.395],[0.863,0.406],[0.891,0.439],[0.91,0.488],[0.916,0.545],[0.91,0.602],[0.891,0.651],[0.863,0.684],[0.83,0.695],[0.806,0.688],[0.783,0.683],[0.759,0.68],[0.736,0.68],[0.712,0.683],[0.689,0.688],[0.665,0.695],[0.641,0.702],[0.618,0.707],[0.594,0.71],[0.571,0.71],[0.547,0.707],[0.524,0.702],[0.5,0.695],[0.476,0.688],[0.453,0.683],[0.429,0.68],[0.406,0.68],[0.382,0.683],[0.359,0.688],[0.335,0.695],[0.311,0.702],[0.288,0.707],[0.264,0.71],[0.241,0.71],[0.217,0.707],[0.194,0.702],[0.17,0.695],[0.147,0.692],[0.124,0.69],[0.1,0.69],[0.077,0.692],[0.054,0.697],[0.031,0.703],[0.008,0.711],[-0.016,0.72]];
+// the Special World: a picture puzzle in every level, through a portal that opens before the boss on a run with all 5 Nvetz
+// Mist (platformer.js openPortal). Its stop on the map is a trophy: lit once one is found. Not in LEVELS: it never opens a level
+const SPECIAL = 11, SPECIAL_STOP = [0.905, 0.875];
 const FONT = "Baloo,Tahoma,sans-serif"; // no spaces: Phaser cuts "bold 16px <font>" at them. All the game's own words; Tahoma for the few signs Baloo has none of (arrows, x of lives)
 document.fonts?.load("bold 20px Baloo"); // drawn on canvases only, which do not wait for a font
-const MAP_MARK_MIN = 0.6; // the smallest the markers get (against their 16:9 size) on far-off window shapes
-const MAP_HALO = 60; // px of soft gold round the chosen marker (in its picture)
 const builtLevels = Object.keys(LEVELS).map(Number).sort((a, b) => a - b);
 const nextLevel = n => builtLevels.find(m => m > n); // the next built level, or undefined after the last
 // progress: the highest level cleared, kept in the browser (private windows may refuse storage: then nothing is kept)
@@ -594,7 +589,7 @@ class Game extends Phaser.Scene {
     this.lives = data.lives ?? LIVES;
     this.L = LEVELS[this.levelN]; this.BC = this.L.boss;
     this.plat = this.L.type === "platform"; this.over = false;
-    this.titleLife = this.titlePose = null; this.opening = false; this.notice = data.notice;
+    this.titleLife = this.titlePose = this.titleFx = null; this.opening = false; this.notice = data.notice;
     this.titleCard = null; // reused scene object: back at the title, the first fitCams() must not rebuild the destroyed one
     // the scene object is reused on restart: what the last scene drew is destroyed, fitCams() must not lay it out again
     this.hudParts = this.platHud = this.bossHud = this.gear = this.pauseCard = this.banner = this.boss = this.pad = this.padBox = this.talk = null; this.inRoom = this.inArena = false;
@@ -616,9 +611,9 @@ class Game extends Phaser.Scene {
   // at a time: first the small pictures of the character screen and the map, then the big looping sheets, those of the
   // screen in view before the others. Not by Phaser's loader: a level may start at any moment, and this must then stop
   loadRest() {
-    const want = this.wants(), files = { ...ASSETS.image, ...ASSETS.spritesheet };
+    const want = this.wants(), files = { ...ASSETS.image, ...ASSETS.spritesheet, ...ASSETS.atlas };
     const left = new Set(Object.keys(files).filter(key => want(key) && !this.textures.exists(key))), queue = [...left], coming = new Set();
-    const off = new AbortController(), rest = this.rest = { left, waits: [], small: queue.filter(key => key in ASSETS.image || key === "kpLife") };
+    const off = new AbortController(), rest = this.rest = { left, waits: [], small: queue.filter(key => key in ASSETS.image || /^(kpLife|map)/.test(key)) };
     let on = true;
     this.events.once("shutdown", () => { on = false; off.abort(); for (const img of coming) img.src = ""; });
     const rank = key => rest.small.includes(key) ? 0 : key.startsWith(this.titleView === "select" ? "sel" : "title") ? 1 : 2;
@@ -630,13 +625,19 @@ class Game extends Phaser.Scene {
       img.onerror = () => { if (on) setTimeout(ask, 2000); else done(); }; // a dropped line: again
       ask();
     });
+    const fetchJson = async f => {
+      while (on) try {
+        const at = fileUrl(f); // the standalone build holds it parsed
+        return typeof at === "string" ? await (await fetch(await nearUrl(at, off.signal))).json() : at;
+      } catch { await new Promise(r => setTimeout(r, 2000)); }
+    };
     const lane = async () => {
       while (on && queue.length) {
         await filmFed();
         if (!on || !queue.length) return;
-        const key = queue.sort((a, b) => rank(a) - rank(b)).shift(), f = files[key], img = await fetchPic(fileUrl([f].flat()[0]));
+        const key = queue.sort((a, b) => rank(a) - rank(b)).shift(), f = files[key], img = await fetchPic(fileUrl([f].flat()[0])), json = key in ASSETS.atlas && await fetchJson(f[1]);
         if (!on) return;
-        if (Array.isArray(f)) this.textures.addSpriteSheet(key, img, { frameWidth: f[1], frameHeight: f[2] ?? f[1] }); else this.textures.addImage(key, img);
+        if (json) this.textures.addAtlas(key, img, json); else if (Array.isArray(f)) this.textures.addSpriteSheet(key, img, { frameWidth: f[1], frameHeight: f[2] ?? f[1] }); else this.textures.addImage(key, img);
         left.delete(key);
         const here = rest.waits.filter(w => !w.keys.some(k => left.has(k)));
         rest.waits = rest.waits.filter(w => !here.includes(w));
@@ -667,7 +668,7 @@ class Game extends Phaser.Scene {
   // A picture that no rule here names is used in every level
   wants() {
     const menu = /^(title|menuBg|sel|map|logo)/; // its canvases (mapTexture) too; never in a level
-    if (!this.started) return key => menu.test(key) || /^(btn|kpSky|kpLife)/.test(key); // the levels' own, borrowed: buttons, sky, butterflies
+    if (!this.started) return key => menu.test(key) || /^(btn|kpSky|kpLife|kpCoin$|kpMist$)/.test(key); // the levels' own, borrowed: buttons, sky, butterflies, a coin and a Mist for the map's board
     const n = String(this.levelN), L = this.L, art = this.plat ? L.art || "kp" : null, plate = this.BC.plate ?? "hudBoss";
     const cast = [this.BC.atlas, L.monster?.atlas, ...(L.data?.enemies || []).map(e => PLAT_ENEMY[e.type].atlas.find(a => a in ASSETS.atlas))];
     const atlases = new Set(["hero", "heroIdle", ...cast, ...cast.map(a => a + "Idle")]);
@@ -1165,8 +1166,8 @@ class Game extends Phaser.Scene {
     const fresh = this.titleShown !== this.titleView;
     this.titleShown = this.titleView;
     if (this.titleView === "select") return this.buildSelect(fresh);
-    if (this.titleView === "levels") return this.buildLevels();
-    const VW = this.viewW(), cx = VW / 2, foot = { font: "bold 13px " + FONT, color: "#ffffff" };
+    if (this.titleView === "levels") return this.buildLevels(fresh);
+    const VW = this.viewW(), cx = VW / 2;
     const c = this.titleCard = this.add.container(0, 0).setScrollFactor(0).setDepth(30);
     this.titleTweens = [];
     const bg = this.add.image(cx, H / 2, "menuBg"); // title art (title2/bg.png)
@@ -1174,10 +1175,10 @@ class Game extends Phaser.Scene {
     bg.setTint(0xb4b4b4); // a little darker so the logo and buttons stand out
     c.add(bg);
     // the four characters breathe, flap and growl: one looping idle sheet each, laid where it stood in the art
-    // (build_title_anim.py: x, y = a cell's top-left in art pixels, n = frames per sheet; a sheet pixel is 2 art pixels)
+    // (build_title_anim.py: x, y = a cell's top-left in art pixels, n = frames per sheet; 0.7 = its SHEET)
     const art = (x, y) => [bg.x + (x - bg.width / 2) * bg.scaleX, bg.y + (y - bg.height / 2) * bg.scaleY];
     this.titleLife = Object.entries(TITLE_ANIM).map(([key, p], i) => {
-      const s = this.add.sprite(...art(p.x, p.y), key + "Still").setOrigin(0).setScale(bg.scaleX * 2).setTint(0xb4b4b4);
+      const s = this.add.sprite(...art(p.x, p.y), key + "Still").setOrigin(0).setScale(bg.scaleX / 0.7).setTint(0xb4b4b4);
       // p.n: frames per sheet; a long loop runs on from <key> into <key>2, ... (one sheet stays within 4096 px)
       this.playWhenHere(s, key, p.n.map((n, j) => [j ? key + (j + 1) : key, n - 1]), { startFrame: this.titlePose?.frames[i] || 0 });
       c.add(s);
@@ -1199,18 +1200,70 @@ class Game extends Phaser.Scene {
       gc.filter = "blur(28px)"; gc.drawImage(shape, 0, 0); gc.drawImage(shape, 0, 0);
       tex.refresh();
     }
-    const glow = this.add.image(cx, 100, "logoGlow").setScale(0.32).setAlpha(0.45);
-    const logo = this.add.image(cx, 100, "logo").setScale(0.32);
+    const glow = this.add.image(0, 0, "logoGlow").setScale(0.32).setAlpha(0.45), logo = this.add.image(0, 0, "logo").setScale(0.32);
+    const mark = this.add.container(cx, 100, [glow, logo]);
     this.titleTweens.push(this.tweens.add({ targets: glow, alpha: { from: 0.45, to: 0.85 }, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
-    this.titleTweens.push(this.tweens.add({ targets: [glow, logo], y: { from: 100, to: 94 }, duration: 1800, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
+    this.titleTweens.push(this.tweens.add({ targets: mark, y: { from: 100, to: 94 }, duration: 1800, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
     this.titlePose?.ms.forEach((ms, i) => this.titleTweens[i].seek(ms % (this.titleTweens[i].data[0].duration * 2)));
-    c.add([glow, logo]);
+    c.add(mark);
+    this.menuFx = null;
     if (this.titleView === "controls") this.buildControls(c, cx); else this.buildMenu(c, cx);
-    const ver = this.add.text(32 + this.barW(), H - 22, "v0.1", foot).setOrigin(0.5);
-    const hint = this.add.text(VW - 28, H - 22, this.titleView === "controls" ? (this.touch ? "Tap to go back" : "Esc / Enter  back") : (this.touch ? "Tap a button" : "↑ ↓  select    |    Enter  confirm"), foot).setOrigin(1, 0.5);
-    this.plate(g, ver.x, ver.y, ver.width + 30, 22, 0x0b3338, 0.9, 1.5);
-    this.plate(g, hint.x - hint.width / 2, hint.y, hint.width + 30, 22, 0x0b3338, 0.9, 1.5);
-    c.add([ver, hint]);
+    this.buildTags(c, this.titleView === "controls" ? (this.touch ? ["tap", "Tap to go back"] : ["esc", "enter", "Back"]) : this.touch ? ["tap", "Tap a button"] : ["up", "down", "Select", "enter", "Confirm"]);
+    this.whenHere(["titleFx"], () => { if (mark.active) this.buildTitleFx(mark, logo); });
+  }
+
+  // what moves on the logo and the buttons (its pieces, cut from their pictures: build_title_fx.py)
+  buildTitleFx(mark, logo) {
+    const img = (box, frame, z) => { const i = this.add.image(0, 0, "titleFx", frame).setScale(z); box.add(i); return i; };
+    const light = (box, frame, z) => img(box, frame, z).setBlendMode("ADD").setVisible(false);
+    const lights = (n, ...a) => Array.from({ length: n }, () => light(...a));
+    const spark = (box, frame, z) => { // grows about its own middle
+      const i = light(box, frame, z).setVisible(true), f = i.frame, u = (f.x + f.cutWidth / 2) / f.realWidth, v = (f.y + f.cutHeight / 2) / f.realHeight;
+      return i.setOrigin(u, v).setPosition((u - 0.5) * f.realWidth * z, (v - 0.5) * f.realHeight * z).setData("z", z);
+    };
+    const k = logo.setTexture("titleFx", "logo").scaleX, fx = this.titleFx = {};
+    fx.ring = lights(9, mark, "ring-0", k * 2);
+    fx.wings = [img(mark, "wingL-0", k), img(mark, "wingR-0", k)];
+    fx.glint = lights(3, mark, "glint-9", k * 2);
+    fx.stars = Array.from({ length: 16 }, (_, i) => spark(mark, "star-" + i, k));
+    fx.paw = spark(mark, "paw-0", k);
+    if (!this.menuFx) return;
+    fx.btnGlint = this.menuBtns.map(b => lights(3, this.menuFx, "off-9", 1).map(i => i.setPosition(b.x, b.y)));
+    fx.pick = this.add.container(0, 0).setScale(250 / 640); // on the chosen button
+    this.menuFx.add(fx.pick);
+    fx.btnWings = [img(fx.pick, "btnL-0", 1), img(fx.pick, "btnR-0", 1)];
+    fx.stars.push(...[0, 1, 2, 3].map(i => spark(fx.pick, "gem-" + i, 1)));
+    fx.steps = [spark(fx.pick, "step-0", 1), spark(fx.pick, "step-1", 1)];
+    this.paintMenu();
+  }
+
+  // all of it by the clock alone, so it goes on unbroken when the controls open or close
+  playTitleFx() {
+    const fx = this.titleFx, t = this.time.now / 1000, tex = this.textures.get("titleFx");
+    const show = (i, a, grow) => i.setAlpha(a).setScale(i.getData("z") * (1 + grow * a));
+    const beat = (pair, name, secs) => pair.forEach((i, j) => i.setFrame(`${name}${"LR"[j]}-${Math.round(7.5 - 7.5 * Math.cos(t / secs * 2 * Math.PI))}`));
+    // the light at piece <at> of <name>-0, -1, ...; bright(d): how bright the piece d behind it is
+    const run = (imgs, name, at, bright, round) => imgs.forEach((i, j) => {
+      const n = Math.floor(at) + 1 - j, frame = `${name}-${round ? (n + round) % round : n}`, here = tex.has(frame);
+      i.setVisible(here);
+      if (here) i.setFrame(frame).setAlpha(bright(at - n));
+    });
+    const band = d => Math.cos((d - 0.5) / 1.5 * Math.PI / 2) ** 2, turn = t % 6; // every 6 s: down the logo, then button after button
+    beat(fx.wings, "wing", 1.8);
+    run(fx.ring, "ring", t / 4 * 48 % 48, d => d < 2 ? Math.sin((d + 1) / 6 * Math.PI) ** 2 : (1 - (d - 2) / 6) ** 2, 48);
+    run(fx.glint, "glint", 4 + turn * 28, band);
+    fx.stars.forEach((s, i) => show(s, Math.max(0, Math.sin((t / 3.4 + i * 0.618) * 2 * Math.PI)) ** 8, 0.4));
+    show(fx.paw, 0.3 - 0.3 * Math.cos(t / 2.4 * 2 * Math.PI), 0.1);
+    if (!this.menuFx) return;
+    const b = this.menuBtns[this.menuIndex];
+    fx.pick.setPosition(b.x, b.y);
+    beat(fx.btnWings, "btn", 1.4);
+    fx.steps.forEach((s, j) => show(s, 0.7 * Math.max(0, Math.sin((t / 1.6 + j / 2) * 2 * Math.PI)) ** 2, 0.15)); // left, right
+    fx.btnGlint.forEach((imgs, j) => {
+      imgs.forEach(i => i.setScale(this.menuBtns[j].scaleX * 2));
+      run(imgs, j === this.menuIndex ? "on" : "off", (turn - 0.7 - j * 0.2) * 22, band);
+    });
+    if (this.menuIndex !== 2 && !Sfx.muted) this.paintSpeaker(t);
   }
 
   // character select (art: build_select.py): the kampung green with three wooden stages. ← → hop the chosen one onto
@@ -1259,33 +1312,21 @@ class Game extends Phaser.Scene {
     this.selectChars = [["sel-capybara", "selCapybara", 47, 0.450, 0.993, 178, 350], ["sel-mochi", "selMochi", 59, 0.659, 0.995, 200, 434], ["sel-bird", "selBird", 73, 0.582, 0.994, 178, 350]]
       .map(([idle, key, end, ox, oy, h, px]) => {
         const open = key === "selMochi", shade = this.add.image(0, 0, "mapGlow").setTint(0x2a1c10);
-        const img = this.add.sprite(0, 0, key + "Still").setOrigin(ox, oy), lock = this.add.image(0, 0, "mapLock").setVisible(!open);
+        const img = this.add.sprite(0, 0, key + "Still").setOrigin(ox, oy), lock = this.add.image(0, 0, "mapStone").setVisible(!open);
         this.playWhenHere(img, idle, [[key, end]]);
         c.add([shade, img, lock]);
         return { img, shade, lock, open, h: h / px };
       });
-    // the level map's corner pieces; at the bottom a wooden name board like the stages, its button on the right
-    const ui = Math.min(1, VW / 640), pw = Math.min(VW - 24, 440), pk = pw / 440, board = this.textures.get("selPanel").getSourceImage();
-    const py = H - 5 - pw * board.height / board.width / 2, left = cx - pw / 2 + 63 * pk;
-    const body = (px, color) => ({ fontFamily: FONT, fontSize: Math.round(px * pk) + "px", color });
-    const tt = this.add.image(cx, 22, "mapTitle").setScale(0.33 * ui, 0.25 * ui);
-    const tx = this.add.text(cx, 21, "SELECT CHARACTER", { font: `bold ${Math.round(16 * ui)}px ${FONT}`, color: "#24343a" }).setOrigin(0.5);
+    const tt = this.add.image(cx, 26, "selTitle"), board = this.woodBoard();
+    tt.setScale(272 * Math.min(1, VW / 640) / tt.width);
     this.mapBack = { x: 26 + this.barW(), y: 24 }; this.mapClose = { x: VW - 26, y: 24 };
     this.selectArrows = [{ x: 30 + this.barW(), y: 236 }, { x: VW - 30, y: 236 }];
     const round = (p, key) => this.add.image(p.x, p.y, key).setScale(40 / 120);
     const back = round(this.mapBack, "mapBack"), close = round(this.mapClose, "mapClose");
     this.selectArrowImgs = this.selectArrows.map((p, i) => round(p, "mapBack").setFlipX(i === 1));
     this.selectArrowImgs.forEach((a, i) => tween({ targets: a, x: a.x + (i ? 4 : -4), duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
-    const panel = this.add.image(cx, py, "selPanel").setScale(pw / board.width);
-    const flower = this.add.image(cx - pw / 2 + 24 * pk, py - 14 * pk, "selFlower").setScale(0.26 * pk);
-    tween({ targets: flower, angle: { from: -5, to: 5 }, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    this.selectName = this.add.text(left, py - 8.5 * pk, "", { font: `bold ${Math.round(17 * pk)}px ${FONT}`, color: "#3a1f0b" }).setOrigin(0, 0.5);
-    this.selectInfo = this.add.text(left, py + 8 * pk, "", body(12, "#54321a")).setOrigin(0, 0.5);
-    this.mapPlay = { x: cx + pw / 2 - 74 * pk, y: py, rx: 54 * pk, ry: 19 * pk };
-    this.mapPlayImg = this.add.image(this.mapPlay.x, this.mapPlay.y, "selBtn");
-    this.mapPlayImg.setScale(104 * pk / this.mapPlayImg.width);
-    this.mapPlayText = this.add.text(this.mapPlay.x, this.mapPlay.y - 3 * pk, "", { ...body(15, "#fff8e8"), fontStyle: "bold" }).setOrigin(0.5);
-    const top = [tt, tx, back, close], low = [panel, flower, this.selectName, this.selectInfo, this.mapPlayImg, this.mapPlayText];
+    this.selectName = board.name; this.selectInfo = board.info;
+    const top = [tt, back, close], low = board.all;
     c.add([...this.selectArrowImgs, ...top, ...low]);
     this.paintSelect(false);
     // the title and the panel slide in, the stages rise, the three drop onto them one after another: all by one clock,
@@ -1317,158 +1358,200 @@ class Game extends Phaser.Scene {
     tween({ targets: { ms: this.selectIn }, ms: end, duration: end - this.selectIn, onUpdate: (t, at) => show(at.ms) });
   }
 
-  // level select: the world map (map-world.jpg, build_map.py), one winding road from level 1 to 10 across the ten
-  // places, with Mochi standing at each stop (map-mochi-N.png, a different pose per level) above a white "Lv.N" label.
-  // The map always covers the whole view (no bars, no fill). It slides so every stop sits clear of the title, buttons
-  // and panel; on window shapes far from 16:9 the markers shrink a little instead. Built levels that are open can be
-  // played. Cleared ones get a green check; locked ones are grey with a padlock.
-  buildLevels() {
-    const VW = this.viewW();
-    const c = this.titleCard = this.add.container(0, 0).setScrollFactor(0).setDepth(30);
-    this.titleTweens = [];
-    const src = this.textures.get("mapWorld").getSourceImage(), iw = src.width, ih = src.height;
-    // the bottom panel (laid out below): no label may sit under it
-    const ui = Math.min(1, VW / 640); // narrow windows: the corner pieces shrink a little
-    const pw = Math.min(VW - 24, 420), ph = pw * 162 / 1500, py = H - 8 - ph / 2, panelL = VW / 2 - pw / 2, panelR = VW / 2 + pw / 2;
-    const s = Math.max(VW / iw, H / ih), mw = iw * s, mh = ih * s;
-    // every stop in view at marker size mk: its head below the title bar, its label clear of the panel and the edges
-    const fits = (mx, my, mk) => [...MAP_STOPS, SPECIAL_STOP].every(([nx, ny], i) => {
-      const x = mx + nx * mw, y = my + ny * mh, k = mh / H * mk, lw = (i === MAP_STOPS.length ? 46 : 34) * k, bottom = y + 22 * k; // "Special" is a longer label
-      const underPanel = x + lw > panelL && x - lw < panelR, head = 0.3 * MAP_MARK_H * mh * mk; // half her head and ears
-      const underTop = Math.abs(x - VW / 2) < 75 * ui + head || x - head < 46 || x + head > VW - 46; // the title pill, back, close
-      return y - MAP_MARK_H * mh * mk >= (underTop ? MAP_TOP : 2) && x - lw >= 4 && x + lw <= VW - 4 && bottom <= (underPanel ? py - ph / 2 - 2 : H - 3);
-    });
-    // the picture's possible offsets (it may only slide as far as it still covers), centred ones first
-    const offsets = (view, size) => {
-      const lo = view - size, out = [];
-      for (let o = lo / 2, d = 0; d <= -lo / 2 + 1; d += 2) out.push(Math.min(0, o + d), Math.max(lo, o - d));
-      return out;
-    };
-    const ox = offsets(VW, mw), oy = offsets(H, mh);
-    let mx = ox[0], my = oy[0], mk = MAP_MARK_MIN;
-    find: for (let t = 1; t >= MAP_MARK_MIN; t -= 0.05)
-      for (const y of oy) for (const x of ox) if (fits(x, y, t)) { mx = x; my = y; mk = t; break find; }
-    c.add(this.add.image(mx, my, "mapWorld").setOrigin(0).setScale(s));
-    const k = mh / H * mk; // markers and labels grow and shrink with the map, times their fitting factor
-    this.mapK = k;
-    this.mapStops = [...MAP_STOPS, SPECIAL_STOP].map(([nx, ny], i) => {
-      const n = i + 1, sp = n === SPECIAL, edge = (sp ? 46 : 34) * k + 4, y = my + ny * mh, open = sp ? progress.specials.length > 0 : progress.open(n);
-      const x = Phaser.Math.Clamp(mx + nx * mw, edge, VW - edge); // a window too narrow for the whole road: its ends stay in view
-      const art = sp ? "mapSpecial" : "mapMochi" + n, key = open ? art : this.mapTexture(art, "grey");
-      const halo = this.add.image(x, y, this.mapTexture(art, "glow")).setAlpha(0);
-      halo.setOrigin(0.5, 1 - MAP_HALO / halo.height); // its feet on hers
-      const shadow = this.add.image(x, y, "mapGlow").setScale(70 * k / 320).setTint(0x223322).setAlpha(0.35);
-      const img = this.add.image(x, y, key).setOrigin(0.5, 1);
-      const base = MAP_MARK_H * mh * mk / img.height;
-      img.setScale(base); halo.setScale(base);
-      if (!open) img.setAlpha(0.92);
-      const done = !sp && n <= progress.best && !!LEVELS[n], icon = done ? "mapCheck" : open ? null : "mapLock";
-      const ly = y + 9 * k, lw = (icon ? 64 : 50) * k + (sp ? 22 * k : 0);
-      const label = this.add.image(x, ly, "mapLabel").setScale(lw / 240 * 1.06, 25 * k / 84);
-      const text = this.add.text(x + (icon ? 8 * k : 0), ly - 1 * k, sp ? "Special" : "Lv." + n,
-        { fontFamily: FONT, fontStyle: "bold", fontSize: Math.round(13 * k) + "px", color: open ? "#24343a" : "#7b8588" }).setOrigin(0.5);
-      const parts = [shadow, halo, img, label, text];
-      if (icon) parts.push(this.add.image(x - lw / 2 + 11 * k, ly - 1 * k, icon).setScale(19 * k / 72));
-      c.add(parts);
-      return { n, x, y, ly, img, halo, base, open, w: img.displayWidth, h: img.displayHeight, lw: lw / 2 + 4 * k };
-    });
-    // the pool of warm light under the chosen stop, below the markers
-    this.mapGlow = this.add.image(0, 0, "mapGlow").setScale(150 * k / 320).setBlendMode(Phaser.BlendModes.ADD);
-    c.addAt(this.mapGlow, c.list.indexOf(this.mapStops[0].img) - 2);
-    this.titleTweens.push(this.tweens.add({ targets: this.mapGlow, alpha: { from: 0.55, to: 1 }, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
-    // the UI over the map, kept to the corners and the bottom edge: title, back, close, the chosen level and PLAY
-    // (ui: narrow windows shrink the corner pieces a little, set above)
-    const tt = this.add.image(VW / 2, 22, "mapTitle").setScale(0.25 * ui);
-    const tx = this.add.text(VW / 2, 21, "SELECT LEVEL", { font: `bold ${Math.round(16 * ui)}px ${FONT}`, color: "#24343a" }).setOrigin(0.5);
-    this.mapBack = { x: 26 + this.barW(), y: 24, r: 18 }; this.mapClose = { x: VW - 26, y: 24, r: 18 };
-    const back = this.add.image(this.mapBack.x, this.mapBack.y, "mapBack").setScale(40 / 120);
-    const close = this.add.image(this.mapClose.x, this.mapClose.y, "mapClose").setScale(40 / 120);
-    const panel = this.add.image(VW / 2, py, "mapPanel").setScale(pw / 1500);
-    const pk = pw / 420, left = panelL + 16 * pk;
-    this.mapTitleText = this.add.text(left, py - 9 * pk, "", { font: `bold ${Math.round(17 * pk)}px ${FONT}`, color: "#24343a" }).setOrigin(0, 0.5);
-    this.levelInfo = this.add.text(left, py + 10 * pk, "", { fontFamily: FONT, fontSize: Math.round(12 * pk) + "px", color: "#4b5a5e" }).setOrigin(0, 0.5);
-    this.mapPlay = { x: panelR - 58 * pk, y: py - 1, rx: 48 * pk, ry: 17 * pk };
-    this.mapPlayImg = this.add.image(this.mapPlay.x, this.mapPlay.y, "mapPlay").setScale(108 * pk / 330);
-    this.mapPlayText = this.add.text(this.mapPlay.x, this.mapPlay.y - 2 * pk, "Play",
-      { fontFamily: FONT, fontStyle: "bold", fontSize: Math.round(16 * pk) + "px", color: "#fff8e8" }).setOrigin(0.5);
-    c.add([tt, tx, back, close, panel, this.mapTitleText, this.levelInfo, this.mapPlayImg, this.mapPlayText]);
-    this.mapHover = null;
-    this.paintLevels();
+  // the wooden name board along the bottom of the character screen and the map: a name, a line under it, a button on its right
+  woodBoard() {
+    const VW = this.viewW(), cx = VW / 2, src = this.textures.get("selPanel").getSourceImage();
+    const w = Math.min(VW - 24, 440), k = w / 440, h = w * src.height / src.width, y = H - 5 - h / 2, left = cx - w / 2 + 63 * k;
+    const text = (dy, px, color) => this.add.text(left, y + dy * k, "", { fontFamily: FONT, fontSize: Math.round(px * k) + "px", color }).setOrigin(0, 0.5);
+    const flower = this.add.image(cx - w / 2 + 24 * k, y - 14 * k, "selFlower").setScale(0.26 * k), panel = this.add.image(cx, y, "selPanel").setScale(w / src.width);
+    this.titleTweens.push(this.tweens.add({ targets: flower, angle: { from: -5, to: 5 }, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }));
+    const name = text(-8.5, 17, "#3a1f0b").setFontStyle("bold"), info = text(8, 12, "#54321a");
+    this.mapPlay = { x: cx + w / 2 - 74 * k, y, rx: 54 * k, ry: 19 * k };
+    this.mapPlayImg = this.add.image(this.mapPlay.x, y, "selBtn");
+    this.mapPlayImg.setScale(104 * k / this.mapPlayImg.width);
+    this.mapPlayText = this.add.text(this.mapPlay.x, y - 3 * k, "", { fontFamily: FONT, fontSize: Math.round(15 * k) + "px", fontStyle: "bold" }).setOrigin(0.5);
+    return { k, y, left, top: y - h / 2, name, info, all: [panel, flower, name, info, this.mapPlayImg, this.mapPlayText] };
   }
 
-  // a marker texture made once from a Mochi pose: "grey" (locked: faded, no colour) or "glow" (a soft gold silhouette
-  // drawn behind the chosen marker)
-  mapTexture(key, kind) {
-    const out = key + "_" + kind;
-    if (this.textures.exists(out)) return out;
-    const src = this.textures.get(key).getSourceImage(), pad = kind === "glow" ? MAP_HALO : 0;
-    const t = this.textures.createCanvas(out, src.width + pad * 2, src.height + pad * 2), ctx = t.getContext();
-    if (kind === "grey") { ctx.filter = "grayscale(1) brightness(1.08) contrast(0.85)"; ctx.drawImage(src, 0, 0); }
-    else {
-      const sh = document.createElement("canvas"); sh.width = t.width; sh.height = t.height;
-      const sc = sh.getContext("2d");
-      // her shape grown by ~a third of the pad (stamped round in a ring), turned gold, then blurred into a soft halo
-      for (let a = 0; a < 16; a++) sc.drawImage(src, pad + Math.cos(a * Math.PI / 8) * pad * 0.35, pad + Math.sin(a * Math.PI / 8) * pad * 0.35);
-      sc.globalCompositeOperation = "source-in"; sc.fillStyle = "#ffd35a"; sc.fillRect(0, 0, sh.width, sh.height);
-      ctx.filter = `blur(${pad * 0.4}px)`; ctx.drawImage(sh, 0, 0);
+  // its button: "Play" or "Select", or a grey "Locked"
+  boardButton(on, word) {
+    this.mapPlayImg.setTexture(on ? "selBtn" : this.mapTexture("selBtn"));
+    this.mapPlayText.setText(on ? word : "Locked").setColor(on ? "#fff8e8" : "#d8d2c8");
+  }
+
+  // level select: the world map (build_map.py). One road through the ten places, a medal at each stop, and one Mochi, who
+  // walks along it to the level chosen. A locked place is faded and its medal is a stone with a padlock; a cleared level
+  // shows its stars. The map always covers the whole view; it slides up or down so that the lower road clears the board
+  buildLevels(fresh) {
+    const VW = this.viewW(), cx = VW / 2;
+    const c = this.titleCard = this.add.container(0, 0).setScrollFactor(0).setDepth(30);
+    this.titleTweens = [];
+    const tween = o => { const t = this.tweens.add(o); this.titleTweens.push(t); return t; };
+    const board = this.board = this.woodBoard(), ui = Math.min(1, VW / 640);
+    const src = this.textures.get("mapWorld").getSourceImage(), s = Math.max(VW / src.width, H / src.height), mh = src.height * s, k = this.mapK = mh / H;
+    const mw = this.mapW = Math.min(src.width * s, VW * 1.04), thin = mw / (src.width * s); // a squarer screen (a tablet): the map is drawn narrower, all ten stops in view
+    const mx = (VW - mw) / 2, my = Phaser.Math.Clamp(Math.min(board.top - 4 - MAP_LOW * mh, Math.max((H - mh) / 2, 40 - MAP_HIGH * mh)), H - mh, 0);
+    const at = ([x, y]) => ({ x: mx + x * mw, y: my + y * mh });
+    this.mapRoad = MAP_ROAD.map(at);
+    c.add(this.add.image(mx, my, "mapWorld").setOrigin(0).setScale(s * thin, s));
+    // a picture with its feet at p, w px wide on a map 440 high
+    const stand = (p, key, frame, w) => { const o = this.add.sprite(p.x, p.y, key, frame).setOrigin(0.5, 1); return o.setScale(w * k / o.width); };
+    const sway = (o, dy, ms) => tween({ targets: o, y: o.y - dy * k, duration: ms, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    const boat = stand(at(MAP_BOAT), "mapPlaces", 11, 30);
+    c.add(boat); sway(boat, 2, 1700);
+    tween({ targets: boat, angle: { from: -2.5, to: 2.5 }, duration: 2300, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.mapGlow = this.add.image(0, 0, "mapGlow").setScale(120 * k / 320).setBlendMode(Phaser.BlendModes.ADD); // under the chosen stop's medal
+    tween({ targets: this.mapGlow, alpha: { from: 0.55, to: 1 }, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.mapStops = [...MAP_STOPS, SPECIAL_STOP].map((p, i) => {
+      const n = i + 1, sp = n === SPECIAL, q = at(p), open = sp ? progress.specials.length > 0 : progress.open(n), done = !sp && open && n <= progress.best;
+      const place = stand({ x: q.x, y: q.y - (sp ? 0 : n > 5 ? 20 * k : 23 * k) }, open ? "mapPlaces" : "mapPlacesOff", i, (sp ? 78 : n > 5 ? 95 : 104) * thin), parts = [place];
+      if (sp) {
+        if (open) { // its swirl turns (build_map.py prints where it lies)
+          const z = place.scaleX, turn = this.add.image(q.x - z, q.y - 191 * z, "mapSwirl").setScale(z);
+          parts.push(turn); tween({ targets: turn, angle: -360, duration: 9000, repeat: -1 });
+        }
+        for (const o of parts) sway(o, 4, 1500);
+      } else {
+        const medal = this.add.image(q.x, q.y, "mapStop", open ? i : 10); // the stage she stands on, its number on the shield
+        parts.push(medal.setScale(58 * k / medal.width));
+        const stars = done ? progress.stats(n)?.stars || 0 : 0;
+        if (done) for (const j of [0, 1, 2]) {
+          const o = this.add.image(q.x + (j - 1) * 14 * k, q.y + (j === 1 ? 23 : 20) * k, j < stars ? "mapStar" : "mapStarOff");
+          parts.push(o.setScale((j === 1 ? 17 : 15) * k / o.width));
+        }
+      }
+      return { n, ...q, open, place, medal: sp ? place : parts[1], parts, base: parts.map(o => [o.scaleX, o.scaleY]) };
+    });
+    for (const m of this.mapStops) c.add(m.place);
+    c.add(this.mapGlow);
+    for (const m of this.mapStops) c.add(m.parts.slice(1));
+    // Mochi, where she last stood on this map, or at the chosen level
+    if (!this.anims.exists("map-walk")) {
+      this.anims.create({ key: "map-walk", frames: this.anims.generateFrameNumbers("mapMochi", { end: 28 }), frameRate: 30, repeat: -1 });
+      this.anims.create({ key: "map-idle", frames: this.anims.generateFrameNumbers("mapMochi", { start: 29, end: 58 }), frameRate: 12, repeat: -1 });
     }
+    this.mapShade = this.add.image(0, 0, "mapGlow").setScale(54 * k / 320).setTint(0x223322).setAlpha(0.45);
+    this.mapMochi = this.add.sprite(0, 0, "mapMochi", 29).setOrigin(0.5, 1).setScale(70 * k / 214).play("map-idle");
+    c.add([this.mapShade, this.mapMochi]);
+    this.mapPlace(this.mapAt ?? this.mapStopIndex(this.levelPick));
+    // the UI over the map: title, back and close along the top, the board at the bottom
+    const title = this.add.image(cx, 27, "mapTitle"), tz = 232 * ui / title.width;
+    title.setScale(tz);
+    this.mapBack = { x: 26 + this.barW(), y: 24, r: 18 }; this.mapClose = { x: VW - 26, y: 24, r: 18 };
+    const top = [title, this.add.image(this.mapBack.x, 24, "mapBack").setScale(40 / 120), this.add.image(this.mapClose.x, 24, "mapClose").setScale(40 / 120)];
+    this.levelStats = this.add.container(board.left, board.y + 8 * board.k);
+    c.add([...top, ...board.all, this.levelStats]);
+    this.mapHover = null;
+    this.paintLevels();
+    if (!fresh) return;
+    // the title and the board slide in, and the places spring up one after another along the road
+    for (const [list, dy] of [[top, -70], [[...board.all, this.levelStats], 80]])
+      for (const o of list) { const y = o.y; o.y = y + dy; tween({ targets: o, y, duration: 400, ease: "Cubic.easeOut" }); }
+    this.mapStops.forEach((m, i) => m.parts.forEach((o, j) => {
+      const [scaleX, scaleY] = m.base[j];
+      o.setScale(0);
+      tween({ targets: o, scaleX, scaleY, delay: 120 + i * 55 + j * 40, duration: 340, ease: "Back.easeOut" });
+    }));
+  }
+
+  // Mochi's place on the road: a number along MAP_ROAD's points
+  mapStopIndex(n) {
+    const [x, y] = MAP_STOPS[n - 1] || MAP_STOPS[0], d = MAP_ROAD.map(p => Math.hypot((p[0] - x) * 16, (p[1] - y) * 9));
+    return d.indexOf(Math.min(...d));
+  }
+
+  mapPlace(i) {
+    const R = this.mapRoad, a = R[Math.floor(i)], b = R[Math.min(R.length - 1, Math.floor(i) + 1)], f = i % 1, k = this.mapK;
+    this.mapAt = i;
+    const x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f - 9 * k; // behind the medal's number
+    this.mapMochi.setPosition(x, y); this.mapShade.setPosition(x, y - 1 * k);
+  }
+
+  // she walks along the road to stop n; stops are about 7 points apart
+  mapWalk(n) {
+    const to = this.mapStopIndex(n), from = this.mapAt, far = Math.abs(to - from), s = this.mapMochi;
+    this.mapStep?.remove(); this.mapStep = null;
+    if (far < 0.01) return s.setFlipX(false).play("map-idle", true);
+    const p = { i: from };
+    s.play("map-walk", true);
+    this.mapStep = this.tweens.add({ targets: p, i: to, duration: Math.min(1900, 90 * far), onUpdate: () => {
+      const x = s.x;
+      this.mapPlace(p.i);
+      if (Math.abs(s.x - x) > 0.05) s.setFlipX(s.x < x);
+    }, onComplete: () => { this.mapPlace(to); s.setFlipX(false).play("map-idle"); } });
+    this.titleTweens.push(this.mapStep);
+  }
+
+  // a grey copy of a picture (a button that is locked), made once
+  mapTexture(key) {
+    const out = key + "_grey";
+    if (this.textures.exists(out)) return out;
+    const src = this.textures.get(key).getSourceImage(), t = this.textures.createCanvas(out, src.width, src.height), ctx = t.getContext();
+    ctx.drawImage(src, 0, 0);
+    // px by px: Safari has no ctx.filter
+    const im = ctx.getImageData(0, 0, src.width, src.height), d = im.data;
+    for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = Math.min(255, (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) * 0.92 + 18);
+    ctx.putImageData(im, 0, 0);
     t.refresh();
     return out;
   }
 
-  // the chosen stop floats and glows; the panel says where it is and how far it was got (coins, Nvetz Mist)
+  // the chosen stop glows and Mochi walks there (a locked one: she stays); the board says where it is and how far it was
+  // got: stars, coins, Nvetz Mist, score
   paintLevels() {
-    const n = this.levelPick, place = LEVEL_NAMES[n - 1], st = progress.stats(n), k = this.mapK;
-    this.mapBob?.remove();
-    for (const m of this.mapStops) {
-      const on = m.n === n;
-      m.img.y = m.y; m.halo.y = m.y;
-      m.halo.setAlpha(on ? 0.75 : 0);
-      if (on) {
-        this.mapGlow.setPosition(m.x, m.y - 2 * k);
-        this.mapBob = this.tweens.add({ targets: [m.img, m.halo], y: `-=${6 * k}`, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-      }
-    }
-    this.titleTweens.push(this.mapBob);
+    const n = this.levelPick, L = LEVELS[n], st = progress.stats(n), m = this.mapStops[n - 1], { name, info, k } = this.board, S = this.levelStats;
+    this.mapGlow.setPosition(m.x, m.y).setVisible(n !== SPECIAL);
+    this.mapBob?.remove(); this.mapBob = null;
+    for (const o of this.mapStops) if (o.n !== SPECIAL) o.medal.y = o.y;
+    if (!m.open && n !== SPECIAL) // Mochi does not go there: the stone itself hops
+      this.titleTweens.push(this.mapBob = this.tweens.add({ targets: m.medal, y: m.y - 5 * this.mapK, duration: 420, yoyo: true, repeat: -1, ease: "Sine.easeOut" }));
+    S.removeAll(true);
     if (n === SPECIAL) { // a trophy: played only through a level's portal
-      const found = progress.specials.length;
-      this.mapTitleText.setText("Special World: Misty Tea Hills");
-      this.levelInfo.setText(`${found}/${SPECIAL_FROM.length} found, all 5 Nvetz Mist in a level opens its portal`);
-      this.mapPlayImg.setTexture(this.mapTexture("mapPlay", "grey"));
-      this.mapPlayText.setText(found ? "Found" : "Locked");
-      return;
+      const found = progress.specials.length, all = builtLevels.length;
+      name.setText("Special World");
+      info.setText(found ? `${found}/${all} portals found` : "Find all 5 Nvetz Mist in a level");
+      this.mapPlayImg.setTexture(this.mapTexture("selBtn"));
+      return this.mapPlayText.setText(found ? "Found" : "Locked").setColor("#d8d2c8");
     }
-    const L = LEVELS[n], open = progress.open(n);
-    const goal = !L ? "Coming soon" : L.type !== "platform" ? `Boss: ${L.boss.name}`
-      : st ? `${st.stars ? "★".repeat(st.stars) + "☆".repeat(3 - st.stars) + " | " : ""}Best: ${st.coins} coins | ${st.flowers}/5 Nvetz Mist${st.score ? ` | ${st.score}` : ""}`
-      : `Find 5 Nvetz Mist, beat the ${L.boss.name}`;
-    this.mapTitleText.setText(`Level ${n}: ${place}`);
-    this.levelInfo.setText(!L ? "Coming soon" : open ? goal : "Clear the level before it first");
-    this.mapPlayImg.setTexture(open ? "mapPlay" : this.mapTexture("mapPlay", "grey"));
-    this.mapPlayText.setText(open ? "Play" : "Locked");
+    name.setText(`Level ${n}: ${LEVEL_NAMES[n - 1]}`);
+    this.boardButton(m.open, "Play");
+    if (m.open) this.mapWalk(n);
+    info.setText(!L ? "Coming soon" : !m.open ? "Clear the level before it first" : st ? "" : `Find 5 Nvetz Mist, beat the ${L.boss.name}`);
+    if (!L || !m.open || !st) return;
+    let x = 0;
+    const pic = (key, w, frame) => { const o = this.add.image(x, 0, key, frame).setOrigin(0, 0.5); S.add(o.setScale(w * k / o.width)); x += (w + 2) * k; };
+    const say = t => { const o = this.add.text(x + 1 * k, 0, t, { fontFamily: FONT, fontSize: Math.round(12 * k) + "px", color: "#54321a" }).setOrigin(0, 0.5); S.add(o); x += o.width + 9 * k; };
+    for (const j of [0, 1, 2]) pic(j < (st.stars || 0) ? "mapStar" : "mapStarOff", 13);
+    x += 7 * k;
+    pic("kpCoin", 14); say(String(st.coins));
+    pic("kpMist", 11); say(`${st.flowers}/5`);
+    if (st.score) say(String(st.score));
   }
 
-  // the stop under a view point: the marker's body or its label
+  // the stop under a view point: its place, its medal and its stars
   mapStopAt(x, y) {
-    return this.mapStops.find(m => (Math.abs(x - m.x) < m.w * 0.42 && y > m.y - m.h * 0.95 && y < m.y)
-      || (Math.abs(x - m.x) < m.lw && Math.abs(y - m.ly) < 13 * this.mapK));
+    const k = this.mapK;
+    return this.mapStops.find(m => m.n === SPECIAL ? Math.abs(x - m.x) < 40 * k && y < m.y + 6 * k && y > m.y - 70 * k
+      : Math.abs(x - m.x) < 0.08 * this.mapW && y < m.y + 28 * k && y > m.y - 100 * k);
   }
 
-  // mouse over the map: the stop under it grows a little, and the pointer becomes a hand over anything tappable
+  // mouse over the map: the place under it grows a little, and the pointer becomes a hand over anything tappable
   mapPointer(p) {
     const z = this.scale.gameSize.height / H, x = p.x / z, y = p.y / z;
-    const m = this.mapStopAt(x, y), near = (c, rx, ry) => Math.abs(x - c.x) < rx && Math.abs(y - c.y) < ry;
-    const btn = near(this.mapBack, 18, 18) || near(this.mapClose, 18, 18) || near(this.mapPlay, this.mapPlay.rx, this.mapPlay.ry);
+    const near = (c, rx, ry) => Math.abs(x - c.x) < rx && Math.abs(y - c.y) < ry;
+    const btn = near(this.mapBack, 18, 18) || near(this.mapClose, 18, 18) || near(this.mapPlay, this.mapPlay.rx, this.mapPlay.ry), m = btn ? undefined : this.mapStopAt(x, y);
     this.game.canvas.style.cursor = m || btn ? "pointer" : "default";
     if (m === this.mapHover) return;
-    for (const o of [this.mapHover, m]) if (o) this.tweens.add({ targets: [o.img, o.halo], scale: o.base * (o === m ? 1.08 : 1), duration: 140, ease: "Quad.easeOut" });
+    for (const o of [this.mapHover, m]) if (o) this.tweens.add({ targets: o.place, scale: o.base[0][0] * (o === m ? 1.06 : 1), duration: 140, ease: "Quad.easeOut" });
     this.mapHover = m;
   }
 
-  // a tap: a quick squash and spring on the marker
+  // a tap: a quick squash and spring on the medal
   mapBounce(m) {
-    this.tweens.add({ targets: [m.img, m.halo], scaleX: m.base * 1.12, scaleY: m.base * 0.9, duration: 90, yoyo: true, ease: "Quad.easeOut",
-      onComplete: () => { m.img.setScale(m.base * (m === this.mapHover ? 1.08 : 1)); m.halo.setScale(m.img.scaleX); } });
+    const [x, y] = m.base[m.parts.indexOf(m.medal)];
+    this.tweens.killTweensOf(m.medal);
+    m.medal.setScale(x, y);
+    this.tweens.add({ targets: m.medal, scaleX: x * 1.18, scaleY: y * 0.85, duration: 90, yoyo: true, ease: "Quad.easeOut" });
   }
 
   leaveSelect() { this.titleView = "menu"; this.game.canvas.style.cursor = "default"; this.rebuildTitle(); Sfx.tone(660, 440, 0.06, "square", 0.06); }
@@ -1479,7 +1562,7 @@ class Game extends Phaser.Scene {
     o.now = { x: p.x, y: ground, k: p.k };
     o.img.setPosition(p.x, p.y).setScale(o.h * p.k);
     o.shade.setPosition(p.x, ground).setScale(150 * p.k * (1 - up * 0.4) / 320).setAlpha(0.5 * (1 - up * 0.6));
-    o.lock.setPosition(p.x + 46 * p.k, p.y - 14 * p.k).setScale(34 * p.k / 72);
+    o.lock.setPosition(p.x + 46 * p.k, p.y - 14 * p.k).setScale(34 * p.k / o.lock.width);
   }
 
   // feet down on its stage (o.at): a squash and spring, and the stage gives a little
@@ -1513,8 +1596,7 @@ class Game extends Phaser.Scene {
     });
     this.selectName.setText(["Capybara", "Mochi", "Songbird"][i]);
     this.selectInfo.setText(on.open ? "Claws, a double jump and a kite to glide on" : "Coming soon");
-    this.mapPlayImg.setTexture(on.open ? "selBtn" : this.mapTexture("selBtn", "grey"));
-    this.mapPlayText.setText(on.open ? "Select" : "Locked").setColor(on.open ? "#fff8e8" : "#d8d2c8");
+    this.boardButton(on.open, "Select");
   }
 
   // Mochi is chosen: she jumps for joy, then the map; a second press skips the jump, and so do sheets still on their way
@@ -1531,33 +1613,41 @@ class Game extends Phaser.Scene {
     this.titleTweens.push(this.tweens.add({ targets: this.mapPlayImg, scale: z * 0.94, duration: 80, yoyo: true }));
   }
 
-  // gold-edged plate with pointed ends, centred on (x, y): the button and tag shape of the title screen
-  plate(g, x, y, w, h, fill, alpha, edge) {
-    const l = x - w / 2, r = x + w / 2, t = y - h / 2, b = y + h / 2, tip = h / 2;
-    const pts = [{ x: l, y }, { x: l + tip, y: t }, { x: r - tip, y: t }, { x: r, y }, { x: r - tip, y: b }, { x: l + tip, y: b }];
-    g.fillStyle(fill, alpha).fillPoints(pts, true);
-    if (!edge) return; // fill only: used for the soft halo
-    g.lineStyle(edge, 0xf2c14e, 1).strokePoints(pts, true);
-    const inset = pts.map(p => ({ x: p.x + Math.sign(x - p.x) * 5, y: p.y + Math.sign(y - p.y) * 3 }));
-    g.lineStyle(1, 0xf2c14e, 0.7).strokePoints(inset, true);
+  // the bottom of the title: the version at the left, and at the right a ribbon as long as its keys and words need.
+  // parts: a piece's name in TAGS (a key, the pointing glove) or a word
+  buildTags(c, parts) {
+    const tex = this.textures.get("titleTags"), y = H - 22, edge = 13 + (this.touch ? this.sideW() : 0); // a phone's round corners
+    for (const n in TAGS) if (!tex.has(n)) tex.add(n, 0, ...TAGS[n]);
+    const piece = (n, h) => { const i = this.add.image(0, y, "titleTags", n); return i.setScale(h / i.height); };
+    const word = t => this.add.text(0, y, t, { font: "bold 14px " + FONT, color: "#fff6de" }).setOrigin(0, 0.5);
+    const ver = piece("ver", 31), v = word("v0.1").setOrigin(0.5);
+    ver.setX(Math.max(edge, 8 + this.barW()) + ver.displayWidth / 2); v.setX(ver.x + 15);
+    const row = parts.map(p => TAGS[p] ? piece(p, p === "tap" ? 25 : 21).setOrigin(0, 0.5) : word(p));
+    const gap = i => !i ? 0 : TAGS[parts[i]] && !TAGS[parts[i - 1]] ? 16 : TAGS[parts[i]] ? 3 : 7; // wider before the next pair
+    const w = row.reduce((sum, o, i) => sum + gap(i) + o.displayWidth, 0) + 50, left = this.viewW() - edge - w;
+    const l = piece("barL", 28).setOrigin(0, 0.5).setX(left), r = piece("barR", 28).setOrigin(1, 0.5).setX(left + w), m = piece("barM", 28);
+    m.setX(left + w / 2).setDisplaySize(w - l.displayWidth - r.displayWidth + 1, 28);
+    let x = left + 25;
+    row.forEach((o, i) => { o.setX(x += gap(i)); x += o.displayWidth; });
+    c.add([ver, v, m, l, r, ...row]);
   }
 
-
-
   // small gold speaker beside SOUND; crossed out when muted
-  speaker(g, x, y, muted) {
+  speaker(g, x, y, muted, t) {
     g.fillStyle(0xf2c14e, 1).fillPoints([{ x: x - 7, y: y - 3 }, { x: x - 3, y: y - 3 }, { x: x + 3, y: y - 8 }, { x: x + 3, y: y + 8 },
       { x: x - 3, y: y + 3 }, { x: x - 7, y: y + 3 }], true);
     g.lineStyle(2, 0xf2c14e, 1);
     if (muted) { g.lineBetween(x + 6, y - 4, x + 12, y + 4); g.lineBetween(x + 12, y - 4, x + 6, y + 4); return; }
-    g.beginPath(); g.arc(x + 4, y, 5, -0.8, 0.8); g.strokePath();
-    g.beginPath(); g.arc(x + 4, y, 9, -0.8, 0.8); g.strokePath();
+    [5, 9].forEach((r, i) => {
+      if (t !== undefined) g.lineStyle(2, 0xf2c14e, 0.65 + 0.35 * Math.sin((t / 1.2 - i * 0.25) * 2 * Math.PI));
+      g.beginPath(); g.arc(x + 4, y, r, -0.8, 0.8); g.strokePath();
+    });
   }
 
   rebuildTitle() {
     // the characters and the logo go on from where they are, or the whole picture jumps when the controls open or close
     if (this.titleLife) this.titlePose = { frames: this.titleLife.map(s => (s.anims.currentFrame?.index ?? 1) - 1), ms: this.titleTweens.map(t => t.elapsed) };
-    this.titleLife = null;
+    this.titleLife = this.titleFx = null;
     this.titleTweens.forEach(t => t.remove());
     this.titleCard.destroy();
     this.buildTitle();
@@ -1567,6 +1657,7 @@ class Game extends Phaser.Scene {
     const labels = ["START GAME", "CONTROLS", "SOUND: " + (Sfx.muted ? "OFF" : "ON")];
     // generated button art (btn-on: winged, glowing; btn-off: plain), labels drawn on top
     this.menuBtns = labels.map((_, i) => { const b = this.add.image(cx, 244 + i * 48, "btnOff"); c.add(b); return b; });
+    c.add(this.menuFx = this.add.container(0, 0)); // buildTitleFx()
     this.menuCursor = this.add.graphics(); // the sound icon, over the button art
     c.add(this.menuCursor);
     this.menuTexts = labels.map((label, i) => {
@@ -1578,14 +1669,20 @@ class Game extends Phaser.Scene {
   }
 
   paintMenu() {
-    const i = this.menuIndex, g = this.menuCursor.clear();
+    const i = this.menuIndex;
     this.menuTexts.forEach((m, j) => {
       const on = j === i, b = this.menuBtns[j];
-      b.setTexture(on ? "btnOn" : "btnOff");
+      if (on && this.titleFx) b.setTexture("titleFx", "btn"); else b.setTexture(on ? "btnOn" : "btnOff"); // its wings move on their own
       b.setScale((on ? 250 : 195) / b.width);
       m.setColor(on ? "#ffe066" : "#ffffff").setScale(on ? 1.1 : 1);
-      if (j === 2 && !on) this.speaker(g, m.x - m.displayWidth / 2 - 20, m.y, Sfx.muted); // selected art has paws there instead
     });
+    this.paintSpeaker();
+  }
+
+  // t: the clock in seconds; its sound goes out in waves
+  paintSpeaker(t) {
+    const g = this.menuCursor.clear(), m = this.menuTexts[2];
+    if (this.menuIndex !== 2) this.speaker(g, m.x - m.displayWidth / 2 - 20, m.y, Sfx.muted, t); // selected art has paws there instead
   }
 
   // controls panel: one row per key, drawn as a keycap followed by its action
@@ -1624,7 +1721,7 @@ class Game extends Phaser.Scene {
       else if (ok && progress.open(this.levelPick)) { Sfx.tone(880, 1320, 0.1, "square", 0.08); this.playLevel(this.levelPick); }
       else if (ok) { // locked: buzz and shake the line that says why
         Sfx.tone(220, 160, 0.12, "square", 0.08);
-        this.tweens.add({ targets: [this.levelInfo, this.mapTitleText], x: "+=4", duration: 40, yoyo: true, repeat: 3 });
+        this.tweens.add({ targets: [this.board.info, this.board.name], x: "+=4", duration: 40, yoyo: true, repeat: 3 });
       }
       return;
     }
@@ -1845,7 +1942,10 @@ class Game extends Phaser.Scene {
   }
 
   update() {
-    if (!this.started) return this.updateTitle();
+    if (!this.started) {
+      if (this.titleFx) this.playTitleFx();
+      return this.updateTitle();
+    }
     const k = this.keys, h = this.hero, body = h.body;
     const onGround = body.blocked.down;
     const left = k.LEFT.isDown || k.A.isDown, right = k.RIGHT.isDown || k.D.isDown;
@@ -2130,7 +2230,7 @@ class Game extends Phaser.Scene {
     this.blink?.remove();
     this.blink = this.time.addEvent({ delay: 16, loop: true, callback: () => {
       const left = this.invulnUntil - this.time.now, done = left <= 0 || this.heroKO;
-      if (!this.warping) this.hero.setAlpha(done || left % 160 > 80 ? 1 : 0.6);
+      if (!this.warping) this.hero.setAlpha(done || ms - left < 300 || left % 160 > 80 ? 1 : 0.6); // whole while the hit flares (impact)
       if (done) this.blink.remove();
     } });
   }
@@ -2283,23 +2383,35 @@ class Game extends Phaser.Scene {
   // every attack, hit or miss, only sounds: drawn slashes, speed lines and starbursts looked worse than the plain move
   strikeFx() { Sfx.punch(); }
 
-  // hit feedback: white flash then red tint on the target, camera shake, short hit-stop, a drawn burst at the contact point
+  // hit feedback: the one hit flares, camera shake, a short hit-stop, and the drawn hit at the contact point, thrown the way the
+  // blow goes: Mochi's own is a teal paw stamp, a blow to Mochi a coral crash with tufts of fur (build_fx.py)
   impact(target, x, y, shake) {
-    target.setTintFill(0xffffff);
-    this.time.delayedCall(60, () => target.setTint(0xff7a6a));
-    this.time.delayedCall(200, () => target.clearTint());
+    const hurt = target === this.hero, big = shake > 0.01;
+    this.flare(target, hurt ? 0xff5a38 : 0xe4fff8, hurt ? 300 : 190);
     this.cameras.main.shake(140, shake);
     this.physics.world.pause(); this.anims.pauseAll();
     this.time.delayedCall(70, () => { this.physics.world.resume(); this.anims.resumeAll(); });
-    const s = this.fx("fxHit", x, y, shake > 0.01 ? 125 : 95, 4).setAngle(Math.random() * 40 - 20).setFlipX(x < target.x);
-    if (target === this.hero) s.setTint(0xff9a8a); // Mochi is the one hurt
+    const s = this.fx(hurt ? "fxHurt" : "fxPaw", x, y, hurt ? 180 : big ? 200 : 150).setAngle(Math.random() * 20 - 10).setFlipX(x > target.x);
+    if (hurt) s.setDepth(target.depth - 0.01); // behind Mochi, whose face shows the hurt
   }
 
-  // a drawn effect (build_fx.py: a burst or a puff, filmed on KZMart), played once from frame start, w px wide. The hit-stop
-  // holds it with everything else, so a hit starts on a wide-open frame
-  fx(key, x, y, w, startFrame = 0) {
+  // a veil of colour over a sprite, in its own shape and pose, that clears in ms: its drawing shows through all along
+  flare(target, color, ms) {
+    const g = this.add.sprite(0, 0, target.texture.key).setTintFill(color).setDepth(target.depth + 0.01).setAlpha(0.6);
+    const follow = () => { // right before each frame is drawn, once everything has moved
+      if (!g.active || !target.active) { this.events.off("prerender", follow); return void g.destroy(); }
+      g.setTexture(target.texture.key, target.frame.name).setOrigin(target.originX, target.originY).setPosition(target.x, target.y)
+        .setScale(target.scaleX, target.scaleY).setFlip(target.flipX, target.flipY).setRotation(target.rotation);
+    };
+    this.events.on("prerender", follow); follow();
+    this.tweens.add({ targets: g, alpha: 0, duration: ms, ease: "Quad.easeIn", onComplete: () => g.destroy() });
+  }
+
+  // a drawn effect (build_fx.py, filmed on KZMart), played once, w px wide. The hit-stop holds it with everything else, so the
+  // hits start on a wide-open frame
+  fx(key, x, y, w) {
     if (!this.anims.exists(key)) this.anims.create({ key, frames: this.anims.generateFrameNumbers(key), frameRate: 24 });
-    const s = this.add.sprite(x, y, key).setDepth(20).play({ key, startFrame });
+    const s = this.add.sprite(x, y, key).setDepth(20).play(key);
     return s.setScale(w / s.width).once("animationcomplete", () => s.destroy());
   }
 
@@ -2463,7 +2575,7 @@ const canvasSize = () => (UPRIGHT.matches ? [innerHeight, innerWidth] : [innerWi
 // what this screen can show (a phone: under half the memory). Frames find their place by share of the picture, so
 // nothing else has to know; Phaser still reads the full size from the source.
 const ART_PX = [ // a picture's own pixels per world pixel where it is drawn largest (measured in play)
-  [/^kpCoinSpin$/, 6.8], [/^k[pobr]Front$/, 6], [/^hud(Gear|Portrait)$/, 4.4], [/^hud(Panel|Timer|Pill)$/, 3.3], [/^menuBg$/, 2.8],
+  [/^kpCoinSpin$/, 6.8], [/^k[pobr]Front$/, 6], [/^hud(Gear|Portrait)$/, 4.4], [/^hud(Panel|Timer|Pill)$/, 3.3], [/^menuBg$/, 2.8], [/^title(Bird|Capybara|Mochi|Bulldog)\d?$/, 2.8], [/^titleFx$/, 3.1],
   [/^(k[pobr](Sky|Mountains|Fields))$/, 3], [/^hero(Idle)?$/, 2.5], [/^bee$/, 2.3],
 ];
 const SCREEN_PX = Math.min(screen.width, screen.height) * DPR / H * 1.15; // canvas pixels per world pixel at full screen, and a little over

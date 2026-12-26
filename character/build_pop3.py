@@ -66,9 +66,10 @@ def frames(name):
         return [np.asarray(Image.open(f).convert("RGB")).astype(np.float32) for f in sorted(glob.glob(f"{tmp}/*.png"))[:FRAMES]]
 
 
-def alone(a, img):
+def alone(a, img, dust):
     """a down- clip's frame without the star dust floating round the plate, and solid inside: only what lies within 3 px of
-    plain magenta is see-through (a pink tongue is near enough to magenta to come out half clear, and beige)"""
+    plain magenta is see-through (a pink tongue is near enough to magenta to come out half clear, and beige). dust: it hangs on
+    to the plate by a thread"""
     lab, n = ndimage.label(a[..., 3] < 25)
     size = np.bincount(lab.ravel(), minlength=n + 1); size[0] = 0
     inside = ~ndimage.binary_dilation(size[lab] > 5, iterations=3)
@@ -76,7 +77,16 @@ def alone(a, img):
     lab, n = ndimage.label(a[..., 3] > 140)
     size = np.bincount(lab.ravel(), minlength=n + 1); size[0] = 0
     keep = ndimage.binary_dilation(size[lab] >= size.max() * 0.01, iterations=2)
-    return np.dstack([a[..., :3], a[..., 3] * keep]).astype(np.float32)
+    if dust:  # what sticks out and has no dark outline, as a horn's tip has
+        out = (a[..., 3] > 24) & ~ndimage.binary_dilation(ndimage.binary_opening(a[..., 3] > 140, iterations=5))
+        lab, n = ndimage.label(out, np.ones((3, 3)))
+        pale = 1 - ndimage.mean(img.max(2) < 120, lab, range(n + 1)) > 0.9; pale[0] = False
+        keep &= ~ndimage.binary_dilation(pale[lab] & (np.bincount(lab.ravel())[lab] > 6), iterations=2, mask=out)
+    # the magenta taken out of the edge's colour, which leaves its dark outline whole (unpink would break it up), and out of
+    # a gap too small to be see-through, between two fingers
+    over = np.clip(np.minimum(a[..., 0], a[..., 2]) - a[..., 1], 0, None)
+    over *= (ndimage.distance_transform_edt(a[..., 3] * keep > 24) < 6) | ndimage.binary_dilation(over > 60, iterations=3)
+    return np.dstack([a[..., 0] - over, a[..., 1], a[..., 2] - over, a[..., 3] * keep]).astype(np.float32)
 
 
 def room(keyed, x0, y0, x1, y1, c):
@@ -95,7 +105,7 @@ def build(name):
     x0, y0 = m["x"] * CLIP_K, m["y"] * CLIP_K
     x1, y1 = x0 + m["w"] * k, y0 + m["h"] * k
     shot, c = frames(name), pw / (x1 - x0)  # c: clip px -> cell px
-    keyed = [alone(key(f), f) if name.startswith("down-") else room_key(f, name) if name.startswith("room-") else unpink(key(f)) if name.startswith("goal-gate") else key(f) for f in shot]
+    keyed = [alone(key(f), f, name == "down-1") if name.startswith("down-") else room_key(f, name) if name.startswith("room-") else unpink(key(f)) if name.startswith("goal-gate") else key(f) for f in shot]
     rx, ry = room(keyed, x0, y0, x1, y1, c)
     w, h = pw + 2 * rx, ph + 2 * ry
     still = np.zeros((h, w, 4), np.float32)

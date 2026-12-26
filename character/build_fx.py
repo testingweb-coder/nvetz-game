@@ -1,19 +1,23 @@
-"""The drawn effects (game.html fx): final/fx-dust.png, a landing's puff, and final/fx-hit.png, a claw hit's burst.
+"""The drawn effects (game.html fx): final/fx-dust.png, a landing's puff, final/fx-paw.png, Mochi's hit landing, and
+final/fx-hurt.png, a blow to Mochi.
 One round of each is cut from its KZMart clip on magenta (mon/l4/fx/run.sh repeats it), keyed and laid out as a sheet.
 
-    python build_fx.py    prints the cell sizes for game.html's spritesheet table
+    python build_fx.py [name]    prints the cell sizes for game.html's spritesheet table
 """
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent
 COLS = 6
-# clip: s into it, frames (24 a second), cell width
-FX = {"dust": (0.99, 22, 300), "hit": (0.915, 15, 300)}
+# which of the clip's frames (24 a second), cell width, where the effect starts in the clip (its middle, px)
+FX = {"dust": (range(24, 46), 300, 640), "paw": ([52, 53, 54, 55, 56, 58, 60, 61, 62, 63, 64, 65, 67, 69], 440, 612),
+      "hurt": (range(28, 42), 440, 624)}
 MARK = np.s_[560:640, 1120:1200]  # the clip maker's sparkle, bottom right of 1280 x 720
 
 
@@ -29,13 +33,16 @@ def key(img):
 
 
 def build(name):
-    t, n, w = FX[name]
+    pick, w, cx = FX[name]
     with tempfile.TemporaryDirectory() as d:
-        subprocess.run(["ffmpeg", "-v", "error", "-ss", str(t), "-i", str(ROOT / f"mon/l4/fx/{name}.mp4"), "-frames:v", str(n), f"{d}/%03d.png"], check=True)
-        cells = [key(np.asarray(Image.open(p).convert("RGB")).astype(np.float32)) for p in sorted(Path(d).glob("*.png"))]
+        subprocess.run(["ffmpeg", "-v", "error", "-i", str(ROOT / f"mon/l4/fx/{name}.mp4"), "-frames:v", str(max(pick) + 1), f"{d}/%03d.png"], check=True)
+        cells = [key(np.asarray(Image.open(f"{d}/{i + 1:03d}.png").convert("RGB")).astype(np.float32)) for i in pick]
+    for c in cells:  # specks off by themselves
+        lab, _ = ndimage.label(c[..., 3] > 30)
+        c[..., 3][np.bincount(lab.ravel())[lab] < 150] = 0
+    n = len(cells)
     ys, xs = np.nonzero(np.max([c[..., 3] for c in cells], axis=0) > 60)
-    cx = 640  # the effect starts in the middle: the cell is even about it, so it can be flipped
-    r = max(cx - xs.min(), xs.max() - cx) + 3
+    r = max(cx - xs.min(), xs.max() - cx) + 3  # the cell is even about the start, so it can be flipped
     box = (cx - r, ys.min() - 3, cx + r, ys.max() + 3)
     h = round((box[3] - box[1]) * w / (2 * r))
     sheet = Image.new("RGBA", (w * COLS, h * -(-n // COLS)))
@@ -46,5 +53,5 @@ def build(name):
 
 
 if __name__ == "__main__":
-    for k in FX:
+    for k in sys.argv[1:] or FX:
         build(k)

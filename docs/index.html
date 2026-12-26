@@ -138,27 +138,65 @@ function dash(canvas, strip, gone) { // gone: called as she leaves the screen fo
 // one of the scripts below lost on the way left the page at the studio's logo for good: it opens again, and fetches what
 // is still missing. "loading": those scripts only; sfx.js, which comes later, has its own second chance
 {
-  const again = wait => {
-    const open = () => location.reload();
-    if (navigator.onLine) setTimeout(open, wait); else addEventListener("online", open);
-  };
+  let lost = false;
   addEventListener("error", e => {
-    if (e.target.tagName === "SCRIPT" && document.readyState === "loading") again(2000);
+    if (e.target.tagName !== "SCRIPT" || document.readyState !== "loading") return;
+    lost = true;
+    const open = () => location.reload();
+    if (navigator.onLine) setTimeout(open, 2000); else addEventListener("online", open);
   }, true); // a file's error does not bubble
+
   // a line can also go dead without an error: nothing fails and nothing more comes (over IPv6, one opening in ten from one
-  // house). Nothing new for 5 s: the page opens again. Twice as long each time, so a slow line gets there too. Counted in
-  // looks, not by the clock: a busy or sleeping phone does not look. Not for the standalone file, one long piece
-  if (location.protocol.startsWith("http")) {
-    const KEY = "nvetz.tries", tries = +sessionStorage.getItem(KEY) || 0;
-    let had = 0, quiet = 0;
-    const watch = setInterval(() => {
-      const has = performance.getEntriesByType("resource").length + document.getElementsByTagName("*").length;
-      quiet = has === had ? quiet + 1 : 0; had = has;
-      if (quiet < 10 * 2 ** tries) return;
-      clearInterval(watch); sessionStorage.setItem(KEY, tries + 1);
-      again(0);
+  // house). A browser asks a site for everything over one connection, so the page opened again waits on the same dead one,
+  // half a minute at times; what it asks for without cookies goes over another. So whatever is awaited when nothing has come
+  // for 5 s is asked for again over the other one (then 8 s, 11...: a slow line gets there too). Counted in looks, not by
+  // the clock: a busy or sleeping phone does not look. Not for the standalone file, one long piece. Set up once: the page
+  // written anew by finish() passes here again
+  if (location.protocol.startsWith("http") && !window.bring) {
+    let over = "same-origin", cache = "default", quiet = 0, patience = 10, had = 0, opening = true, helping = false;
+    const asked = new Set(), ran = new Set();
+    // a file, as a Blob
+    window.bring = async (url, signal) => {
+      for (;;) {
+        const stop = new AbortController(), end = () => stop.abort(), parts = [];
+        signal?.addEventListener("abort", end);
+        asked.add(stop);
+        try {
+          signal?.throwIfAborted();
+          const res = await fetch(url, { credentials: over, cache, signal: stop.signal }), body = res.body.getReader();
+          if (!res.ok) throw new Error(`${res.status} ${url}`);
+          for (let part; quiet = 0, !(part = await body.read()).done;) parts.push(part.value);
+          patience = 10;
+          return new Blob(parts, { type: res.headers.get("content-type") });
+        } catch (err) { if (!stop.signal.aborted || signal?.aborted) throw err; }
+        finally { asked.delete(stop); signal?.removeEventListener("abort", end); }
+      }
+    };
+    // the page itself was cut short, or waits for a script: it is written anew with all that it needs, unless it gets there first
+    const finish = async () => {
+      let page = await (await bring(location.href.split("#")[0])).text();
+      const files = [...page.matchAll(/<script src="([\w./?=-]+)"|url\((studio[\w./?=-]+)\)/g)].map(m => m[1] ?? m[2]);
+      const here = await Promise.all([...new Set(files)].filter(f => !ran.has(f)).map(async f => [f, URL.createObjectURL(await bring(f))]));
+      if (!opening || lost) return;
+      for (const f of ran) page = page.replace(`<script src="${f}">`, "<script>"); // these run once only
+      for (const [f, url] of here) page = page.replaceAll(f, url);
+      document.open(); document.write(page); document.close();
+    };
+    document.addEventListener("load", e => { if (e.target.tagName === "SCRIPT") ran.add(e.target.getAttribute("src")); }, true);
+    setInterval(() => {
+      const has = opening && performance.getEntriesByType("resource").length + document.getElementsByTagName("*").length;
+      if (has !== had || !opening && !asked.size) quiet = 0;
+      had = has;
+      // how far a script has come cannot be seen: on a line where the page took long, the scripts (four times its size) get longer
+      const [came] = opening ? performance.getEntriesByType("navigation") : [], took = came?.responseEnd ? came.responseEnd - came.responseStart : 0;
+      if (++quiet <= patience + Math.min(24, took / 125)) return;
+      quiet = 0; patience *= 1.5;
+      over = over === "omit" ? "same-origin" : "omit";
+      cache = "no-store"; // through the browser's cache it would queue behind the request for the same file that is stuck
+      for (const stop of asked) stop.abort();
+      if (opening && !helping) { helping = true; finish().catch(() => { helping = false; }); }
     }, 500);
-    window.arrived = () => { clearInterval(watch); sessionStorage.removeItem(KEY); }; // the last line of this page
+    window.arrived = () => { opening = false; }; // called as the game's own script begins: from then on nothing can be written anew
   }
 }
 </script>
@@ -214,10 +252,25 @@ function dash(canvas, strip, gone) { // gone: called as she leaves the screen fo
 }
 </script>
 <script>
+window.arrived?.();
 const ASSETS = JSON.parse(document.getElementById("assets").textContent);
 // a file's address. The standalone build (build_standalone.py) embeds every file in HERO_SRC: pictures as data URLs, JSON
 // parsed. build_web.py gives each name its own ?v=; without one (local work) always the latest file
 const PAGE_V = Date.now(), fileUrl = f => window.HERO_SRC ? HERO_SRC[f] : f.includes("?") ? f : f + "?v=" + PAGE_V;
+// a file fetched by bring() (above: it gets over a dead line), under an address of its own; Phaser's loader takes each so too.
+// One that fails goes the plain way, and fails or not there
+const nearUrl = async (url, signal) => {
+  if (!window.bring) return url;
+  const near = URL.createObjectURL(await bring(url, signal));
+  setTimeout(() => URL.revokeObjectURL(near), 60000);
+  return near;
+};
+if (window.bring) {
+  const { load } = Phaser.Loader.File.prototype;
+  Phaser.Loader.File.prototype.load = function () {
+    nearUrl(this.url).then(near => { this.url = near; }, () => {}).then(() => { if (this.loader) load.call(this); });
+  };
+}
 const TITLE_FIRST = /^(menuBg|logo|titleFront|btn|title.*Still$)/; // what the menu needs to open; the rest: loadRest()
 // world-<n>.jpeg: each level's scene strip (build_level_world.py); the world is as wide as the strip
 const W = 960, H = 440;
@@ -583,16 +636,17 @@ class Game extends Phaser.Scene {
   loadRest() {
     const want = this.wants(), files = { ...ASSETS.image, ...ASSETS.spritesheet };
     const left = new Set(Object.keys(files).filter(key => want(key) && !this.textures.exists(key))), queue = [...left], coming = new Set();
-    const rest = this.rest = { left, waits: [], small: queue.filter(key => key in ASSETS.image || key === "kpLife") };
+    const off = new AbortController(), rest = this.rest = { left, waits: [], small: queue.filter(key => key in ASSETS.image || key === "kpLife") };
     let on = true;
-    this.events.once("shutdown", () => { on = false; for (const img of coming) img.src = ""; });
+    this.events.once("shutdown", () => { on = false; off.abort(); for (const img of coming) img.src = ""; });
     const rank = key => rest.small.includes(key) ? 0 : key.startsWith(this.titleView === "select" ? "sel" : "title") ? 1 : 2;
     const fetchPic = url => new Promise(done => {
       const img = new Image();
       coming.add(img);
       img.onload = () => { coming.delete(img); img.decode().catch(() => {}).then(() => done(img)); }; // decoded off the game's thread
-      img.onerror = () => { if (on) setTimeout(() => { img.src = on ? url : ""; }, 2000); else done(); }; // a dropped line: again
-      img.src = url;
+      const ask = () => nearUrl(url, off.signal).then(near => { img.src = on ? near : ""; }, img.onerror);
+      img.onerror = () => { if (on) setTimeout(ask, 2000); else done(); }; // a dropped line: again
+      ask();
     });
     const lane = async () => {
       while (on && queue.length) {
@@ -2463,6 +2517,5 @@ const keepOffline = async () => {
 
 start();
 </script>
-<script>window.arrived?.();</script>
 </body>
 </html>

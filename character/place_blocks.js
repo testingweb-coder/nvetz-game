@@ -8,9 +8,9 @@ global.GROUND = 324;
 const S = 48, TOP = 162, SPACING = 300, EDGE = 110;
 // row patterns: c = crate, C = crate with a coin, o = coin block, O = coins block, P = this row's power
 const PATTERNS = ["CPcO", "oco", "cPc", "O", "ccCcc", "oPo", "cOc", "CoC"];
-// the secret's look per level: entrance prop, bonus room, the room picture's ladder (share of its width), and where
+// the secret's look per level: entrance prop, bonus room, the room picture's way out (share of its width), its play (platformer.js ROOMS), and where
 // the entrance stands (pinned, so moving coins cannot move it; level 4's: on top of the tree wall, reached by a bouncy leaf)
-const SECRET = { 1: ["puWell", "puRoom1", 0.865, 1730], 2: ["puJar", "puRoom2", 0.91, 1330], 3: ["puRock", "puRoom3", 0.885, 1990], 4: ["puStump", "puRoom4", 0.85, 1980] };
+const SECRET = { 1: ["puWell", "puRoom1", 0.85, 1730, "swim"], 2: ["puJar", "puRoom2", 0.97, 1330, "rain"], 3: ["puRock", "puRoom3", 0.86, 1990, "cannon"], 4: ["puStump", "puRoom4", 0.85, 1980, "glow"] };
 const POWERS = { 1: ["fire", "ketupat", "wau"], 2: ["wau", "ketupat", "fire"], 3: ["ketupat", "fire", "wau"], 4: ["wau", "fire", "ketupat"] };
 
 for (const n of [1, 2, 3, 4]) {
@@ -31,9 +31,9 @@ for (const n of [1, 2, 3, 4]) {
     !L.flowers.some(([fx]) => Math.abs(fx - x) < 90) && !marks.some(m => Math.abs(m - x) < 140) && !leaves.some(l => Math.abs(l - x) < 160) && x < L.arena - 400 &&
     (LAYOUTS[n]?.rows || []).every(([rx, p]) => x < rx - 120 || x > rx + p.length * S + 120); // not under a block row
   const scan = (from, ok) => { for (let x = Math.round(from / 10) * 10; x < L.arena; x += 10) if (ok(x)) return x; };
-  const [prop, room, ladder, at] = SECRET[n];
+  const [prop, room, ladder, at, play] = SECRET[n];
   const sx = at ?? scan(L.arena * 0.2, propClear), ex = LAYOUTS[n]?.exit ?? scan(sx + 600, propClear);
-  const secret = { x: sx, exit: ex, prop, room, ladder };
+  const secret = { x: sx, exit: ex, prop, room, ladder, play };
   const clear = (x0, x1, loose) =>
     Math.abs((x0 + x1) / 2 - sx) > 180 && Math.abs((x0 + x1) / 2 - ex) > 180 &&
     L.ground.some(([g0, g1]) => x0 >= g0 + (loose ? 70 : EDGE) && x1 <= g1 - (loose ? 70 : EDGE)) &&

@@ -48,12 +48,28 @@ const PLAT = {
   // the boss's arena: Mochi this far into its view starts it; how long the view takes to close in and open again (ms);
   // the story: ms a letter, then ms the finished line stays by itself
   ARENA_IN: 0.29, ARENA_MS: 750, STORY_LETTER: 26, TALK_UP: 100,
-  ROOM_MID: 2, ROOM_CUT: 0.7, PORTAL_BACK: 300, PORTAL_H: 150, // the bonus room: copies of its picture's left 70% (no ladder) before the whole picture
+  ROOM_CUT: 0.7, ROOM_FLOOR: 0.835, PORTAL_BACK: 300, PORTAL_H: 190, PORTAL_STEP: 22, GATE_H: { kp: 240, ko: 215, kb: 205, kr: 235 }, // a secret room: copies of its picture's left 70% (no way out) before the whole picture; where Mochi's feet stand in it
   STAR_COINS: 0.8, // the clear card's stars: one for the clear, one for every Nvetz Mist, one for this share of the coins
 };
-// the boss's fight (bossTurn): ms Mochi cannot be hit again after a hit; a ketupat falls every so many hits; ms it draws back before a bite, ms it walks up before a move, ms it cannot be hit again after a hit, ms it does not
+// the secret rooms, each level its own play (LV.secret.play), px and s. mids: copies of the picture's left part before the whole
+// one; zoom: how much larger than the view it is drawn; say: what to do there
+const ROOMS = {
+  swim: { mids: 2, zoom: 1, say: "TAP JUMP TO SWIM!", V: 265, G: 480, FALL: 125, X: 205 },       // a jump press is a stroke
+  rain: { mids: 0, zoom: 1.36, say: "COIN RAIN!", MS: 12000, GAP: 150 },                          // coins fall for MS, one every GAP
+  cannon: { mids: 2, zoom: 1, say: "HOP INTO THE CANNON!", at: [300, 900, 1500], VX: 338, VY: 663, G: 1100 }, // shot along an arc of coins
+  glow: { mids: 2, zoom: 1, say: "LIGHT UP THE MUSHROOMS!", at: [320, 660, 1000, 1340, 1680], DARK: 0.6 },    // bouncy; each one lit takes some dark away
+};
+// the Special World's puzzle, by level: how its picture is cut (columns, rows), s to put it right, and what it tells
+const PUZZLE = {
+  1: { grid: [3, 2], time: 60, tell: "Ayah pakaikan loket ni masa aku kecil. Loket Penjaga Gerbang." },
+  2: { grid: [3, 3], time: 75, tell: "Senja tu ayah pasang pelita. Esoknya dia dah tak ada." },
+  3: { grid: [4, 3], time: 90, tell: "Ayah belayar seorang diri, ke sungai di hujung laut." },
+  4: { grid: [4, 3], time: 90, tell: "Ayah masuk gerbang batu ni seorang diri. Demi aku." },
+};
+const PUZZLE_COINS = 20, PUZZLE_FRAME = [480, 157, 584, 403]; // the inside of the frame in special-world.jpg: x, y, w, h
+// the boss's fight (bossTurn): a ketupat falls every so many hits; ms it draws back before a bite, ms it walks up before a move, ms it cannot be hit again after a hit, ms it does not
 // stagger again; its run, its leap's height and longest reach, its landings' waves: speed, how far they run (px, px/s)
-const BOSS = { MERCY: 1700, FEED: 5, DRAW: 400, WALK: 1200, SAFE: 750, FIRM: 2200, DASH: 430, LEAP: 200, FAR: 440, WAVE: 300, WAVE_LEN: 420 };
+const BOSS = { FEED: 5, DRAW: 400, WALK: 1200, SAFE: 750, FIRM: 2200, DASH: 430, LEAP: 200, FAR: 440, WAVE: 300, WAVE_LEN: 420 };
 // the frames of each boss's own attack and roar that its moves are drawn with
 const BOSS_POSE = {
   buffalo: { wind: "attack_1", leap: "attack_3", land: "attack_10", dash: ["attack_3", "attack_4", "attack_6", "attack_9"] },
@@ -122,7 +138,7 @@ const BOSS_ACT = {
     const every = 0.5 * q, due = Math.floor(Math.max(0, A.t - 0.45 * q) / every), n = S.BC.shot.n + (S.bossMad ? 2 : 0);
     b.setFrame(A.n && A.t - 0.45 * q - (A.n - 1) * every < every + 0.22 * q ? P.toss : P.aim);
     if (due > A.n && A.n < n) { A.n++; b.setFrame(P.toss); S.bossThrow(); }
-    if (due > n) S.actStep("rest", 1.4);
+    if (due > n || S.time.now < S.invulnUntil) S.actStep("rest", 1.4);
   },
   // beats its chest until the durians fall
   rain(S, A, b) {
@@ -229,9 +245,9 @@ ${W.amp ? `  float reach = ${f(W.amp)} * (1.0 - smoothstep(${f(W.top)}, ${f(W.ba
 }
 
 const PlatformMixin = {
-  // what the camera shows of the world, at rest: its top, height and width. A bonus room is one picture, H high
-  viewTop() { return this.inRoom ? 0 : PLAT.VIEW_TOP; },
-  viewH() { return this.inRoom ? H : PLAT.VIEW; },
+  // what the camera shows of the world, at rest: its top, height and width
+  viewTop() { return PLAT.VIEW_TOP; },
+  viewH() { return PLAT.VIEW; },
   viewMid() { return this.viewTop() + this.viewH() / 2; },
   worldW() { return this.viewW() * this.viewH() / H; },
 
@@ -351,16 +367,15 @@ const PlatformMixin = {
     this.solids = []; this.oneWays = []; this.movers = []; this.surfaces = [];
     this.floats = { "1UP": [this.newFloat("1UP", "#7dff8a")] };
     for (const p of [50, 100, 200, 400, 500, 800, 1000, 1600, 2000]) this.floats[p] = [this.newFloat(String(p), "#ffffff")];
-    const solid = (x0, x1, top) => {
+    const solid = (x0, x1, top, bare) => { // bare: not drawn
       const z = this.add.zone((x0 + x1) / 2, (top + H + 200) / 2, x1 - x0, H + 200 - top);
       this.physics.add.existing(z, true);
       this.solids.push(z); this.surfaces.push({ x0, x1, top });
-      this.drawBlock(x0, x1, top);
+      if (!bare) this.drawBlock(x0, x1, top);
     };
     for (const [x0, x1] of LV.ground) solid(x0, x1, GROUND);
     for (const [x0, x1, top] of LV.hills) solid(x0, x1, top);
     this.createSecret(solid);
-    this.createSpecial(solid);
     for (const p of LV.platforms) {
       // the picture's grass reaches 8 px past each end; body offsets are in texture px (ART per KP px), scaled with it.
       // 40 deep (one-way, so only its top counts): a fast fall on a slow frame can't step over it
@@ -394,8 +409,9 @@ const PlatformMixin = {
       f.cpX = x; f.on = false;
       return f;
     });
-    this.gate = this.add.image(LV.gate, topAt(LV.gate) + 6, this.art + "Gate").setOrigin(0.5, 1).setScale(0.85 / ART).setDepth(1);
-    if (this.BC) this.gate.setTint(0x8a8a8a); // shut (greyed) until the boss is down: openGate
+    // each level's own gate (build_gates.py): its first frame shut, the last one open. Shut until the boss is down: openGate
+    this.gate = this.add.sprite(LV.gate, topAt(LV.gate) + 6, this.art + "Gate").setOrigin(0.5, 1).setDepth(1);
+    this.gate.setScale(PLAT.GATE_H[this.art] / this.gate.height).setFrame(this.BC ? 0 : this.gate.texture.frameTotal - 2);
 
     // coins and hibiscus
     const pts = [];
@@ -405,7 +421,7 @@ const PlatformMixin = {
     }
     if (!this.anims.exists("coinSpin")) this.anims.create({ key: "coinSpin", frames: this.anims.generateFrameNumbers("kpCoinSpin"), frameRate: 8, repeat: -1 });
     this.coins = pts.map(([x, y], i) => this.add.sprite(x, y, "kpCoinSpin").setScale(28 / 64 / ART).setDepth(2).play({ key: "coinSpin", startFrame: i % 4 }));
-    this.coinsTotal = this.coins.length + this.blockCoins - this.specialCoinN; // the special stage's coins are a bonus on top
+    this.coinsTotal = this.coins.length + this.blockCoins;
     const fk = "kpMist", fs = 72 / this.textures.get(fk).getSourceImage().height; // 72 px tall with its glow: the bottle ~48 px
     this.flowers = LV.flowers.map(([x, y]) => this.add.image(x, y, fk).setScale(fs).setDepth(2));
     // one tween per bottle: picking one up kills its tweens, and a shared tween would stop them all
@@ -676,8 +692,8 @@ const PlatformMixin = {
     if (body.velocity.y >= 0 || this.busy === "hurt") { this.jumping = false; this.jumpCut = false; }
     body.setGravityY((this.jumping ? PLAT.G_HOLD : this.jumpCut ? PLAT.G_CUT : PLAT.G_FALL) - GRAVITY);
     if (body.velocity.y > PLAT.MAX_FALL) body.setVelocityY(PLAT.MAX_FALL);
-    // no rise takes the head out of the view where the camera can rise no further (at once in a bonus room or a boss level)
-    const left = h.y - PLAT.CAM_FEET + (this.plat && !this.inRoom ? PLAT.CAM_UP : 0);
+    // no rise takes the head out of the view where the camera can rise no further (at once in a secret room or a boss level)
+    const left = h.y - PLAT.CAM_FEET + (!this.plat ? 0 : this.inRoom ? -PLAT.VIEW_TOP : PLAT.CAM_UP);
     body.setVelocityY(Math.max(body.velocity.y, -Math.sqrt(2 * PLAT.G_HOLD * Math.max(0, left))));
   },
 
@@ -718,11 +734,12 @@ const PlatformMixin = {
       return;
     }
     if (this.won) { body.setVelocityX(body.velocity.x * 0.85); body.setGravityY(0); return this.updatePlatShadow(); } // the victory hops at plain gravity
+    if (this.puzzle) return this.updatePuzzle(dt);
     if (this.warping) return;
     if (this.story) return this.updateStory(dt);
     this.mana = Math.min(MANA_MAX, this.mana + MANA_REGEN * dt);
     this.drawMana();
-    if (!this.inSpecial) this.timeLeft = Math.max(0, this.timeLeft - dt); // the special stage is a bonus: no clock
+    if (!this.inRoom) this.timeLeft = Math.max(0, this.timeLeft - dt); // a secret room is a bonus: no clock
     this.drawTimer();
     if (this.timeLeft <= 0) return this.gameOver("Time's up!", true);
     this.updateEnemies(dt);
@@ -745,7 +762,7 @@ const PlatformMixin = {
     // riding a platform that moves down leaves the feet a hair above it after each step: stepMovers puts them back
     const onGround = body.blocked.down || body.touching.down || now - this.rideAt < 50;
     this.landHero(onGround, now);
-    if (this.updatePortal(onGround, now) || this.updateSecret(onGround, now)) return;
+    if (this.updatePortal(onGround, now) || this.updateSecret(onGround, now, dt)) return;
     // down on a floating platform (not on the ground or a hill): drop through it; the one-way test and the
     // mover carry ignore it for a moment, long enough for the feet to pass its top
     const walls = [...this.solids, ...this.blockGroup.getChildren()];
@@ -780,8 +797,10 @@ const PlatformMixin = {
     }
 
     if (this.busy === "hurt") body.setVelocityX(body.velocity.x * 0.94); // the knock-back slides out
+    const swims = this.inRoom && this.room.play === "swim";
     this.moveHero({ dt, now, onGround, dir, running, jumpHeld, steer: this.busy !== "hurt",
-      stop: this.busy === "attack" || this.dropAt || crouch, canJump: this.busy !== "hurt", jumpV: PLAT.JUMP_V });
+      stop: this.busy === "attack" || this.dropAt || crouch, canJump: this.busy !== "hurt" && !swims, jumpV: PLAT.JUMP_V });
+    if (swims) this.swim(now, jumpHeld);
     const vx = body.velocity.x;
     // the wau kite: a jump press in the air (the second jump's too) opens it, and it glides while jump stays held on the way down. Not
     // the held jump itself: that is every jump's, and the kite came out at the top of each (or on a head bump)
@@ -814,8 +833,8 @@ const PlatformMixin = {
 
     this.updateCheckpoints();
     if (Math.abs(h.x - this.LV.gate) < 40 && onGround) {
-      if (!this.boss || this.gateOpen) this.winPlat();
-      else if (now > (this.gateNagAt || 0)) { this.say(`DEFEAT THE ${this.BC.name.toUpperCase()} FIRST!`, 1500); this.gateNagAt = now + 2500; }
+      if (!this.boss || this.gateOpen) { if (!this.gate.anims.isPlaying) this.winPlat(); } // not through a door still moving
+      else if (now > (this.gateNagAt || 0)) { this.bossSign("goal" + this.levelN, 340, 1500, `DEFEAT THE ${this.BC.name.toUpperCase()} FIRST!`); this.gateNagAt = now + 2500; }
     }
     // camera leads the way Mochi is moving, not facing: it swaps sides only after CAM_TURN of steady movement the other
     // way, so turning round, a step back or a skid doesn't swing the view. A spring that never overshoots: it starts the
@@ -882,8 +901,8 @@ const PlatformMixin = {
       this.sparkle(f.x, f.y, 0xff6a8a, 12);
       this.tweens.killTweensOf(f);
       this.tweens.add({ targets: f, scale: f.scale * 1.8, alpha: 0, duration: 400, onComplete: () => f.setVisible(false) });
-      if (this.flowerCount === this.flowers.length && this.specialRoom) this.openPortal(); // all 5: SPECIAL WORLD OPEN!
-      else this.showMist(this.flowerCount, this.flowers.length); // game.html: the drawn plate, the count in its badge
+      if (this.flowerCount === this.flowers.length) this.openPortal(); // all 5: SPECIAL WORLD OPEN!
+      else this.countPlate("goalMist", `${this.flowerCount}/${this.flowers.length}`, 280, 1300); // game.html; small and high: Mochi is often up on a hill under it
       this.paintCounters(false, true);
     }
   },
@@ -915,15 +934,13 @@ const PlatformMixin = {
     const h = this.hero;
     if (this.inRoom) this.setRoom(false);
     if (this.inArena) this.setArena(false);
-    this.inSpecial = false;
     this.warping = false; h.body.moves = true;
     for (const f of this.fruits) { this.clearFruit(f); f.next = this.time.now + 1500; }
     h.body.reset(this.respawn.x, this.respawn.y); // reset, not setPosition: a stale previous position would push the body down through the floor
     h.setFlipX(false).setAlpha(1).play("idle");
     this.busy = null; this.down = false; this.heroKO = false; this.landUntil = 0; this.dropAt = 0;
     this.jumping = false; this.jumpCut = false; this.stompChain = 0; this.leadDir = 1; this.leadTurn = 0; // faces right again
-    this.invulnUntil = this.time.now + PLAT.INVULN;
-    this.tweens.add({ targets: h, alpha: 0.4, duration: 120, yoyo: true, repeat: 5, onComplete: () => h.setAlpha(1) });
+    this.safeFor(PLAT.INVULN);
   },
 
   // costs a life; with none left the card offers only a fresh start of the level
@@ -1102,7 +1119,7 @@ const PlatformMixin = {
     g.translate(0, 5.5); g.fillStyle = "rgba(0,0,0,0.22)"; g.fill(shape); g.translate(0, -5.5);
     g.fillStyle = "#fffdf6"; g.fill(shape); g.lineWidth = 3.6; g.stroke(shape);
     g.restore();
-    g.font = "bold 17px Baloo, Tahoma, sans-serif"; g.textAlign = "center"; g.textBaseline = "alphabetic";
+    g.font = "bold 17px " + FONT; g.textAlign = "center"; g.textBaseline = "alphabetic";
     const w = g.measureText(name).width + 24;
     g.translate(x0 + 21 + w / 2, -2); g.rotate(-0.035);
     g.beginPath(); g.roundRect(-w / 2, -14, w, 28, 8.5); g.fillStyle = "#12a5a6"; g.fill(); g.lineWidth = 3; g.stroke();
@@ -1143,7 +1160,7 @@ const PlatformMixin = {
     const [x0, x1] = [at(body + 14 * k), at(VW - 24 * k - (boss ? this.barW() : 0))].sort((a, b) => a - b), room = x1 - x0 - 46;
     const b = c.bubble = this.add.container(0, 0, [this.balloon(x0, x1, Y, h, boss, boss ? this.BC.nama : "Mochi")]);
     // the words in two lines at most; broken up now, so no word jumps to the next line while it is written
-    c.words = text(x0 + 25, 0, "", { fontFamily: "Baloo, Tahoma, sans-serif", fontSize: "24px", fontStyle: "bold", color: "#1a2028", lineSpacing: -6, wordWrap: { width: room } });
+    c.words = text(x0 + 25, 0, "", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#1a2028", lineSpacing: -6, wordWrap: { width: room } });
     for (let px = 23; c.words.getWrappedText(line).length > 2 && px > 12; px--) c.words.setFontSize(px).setLineSpacing(-px / 4);
     let lines = c.words.getWrappedText(line);
     for (let w = room - 15; lines.length === 2; w -= 15) { // both about as long: no lone word on the second
@@ -1192,7 +1209,7 @@ const PlatformMixin = {
       Sfx[this.BC.call](); this.cameras.main.shake(400, 0.006);
       return true;
     }
-    if (now < this.bossReadyAt) return false;
+    if (now < this.bossReadyAt || now < this.invulnUntil) return false; // Mochi blinks from a hit: it holds off
     if (near && !this.bossBit) { this.bossBit = true; return false; } // it bites
     if (!near && now < this.bossReadyAt + BOSS.WALK) return false; // it walks up first
     this.bossBit = false;
@@ -1210,6 +1227,7 @@ const PlatformMixin = {
       return void (b.body.blocked.down && this.endAct());
     }
     A.t += dt;
+    if (this.time.now < this.invulnUntil) A.left = 1; // it has just hit Mochi: no second round
     if (A.step === "rest") {
       b.body.setVelocityX(0); b.setScale(this.BC.scale).setAngle(0);
       if (A.t > 0.25) this.playBoss(this.bk("idle"));
@@ -1322,14 +1340,17 @@ const PlatformMixin = {
     this.bossWaves = this.bossWaves.filter(w => w.left > 0 && w.x > this.LV.arena && w.x < WORLD - 40);
   },
 
-  // the boss is down: the gate lights up and lets Mochi through
+  // the boss is down: the gate's door opens and lets Mochi through
   openGate() {
     if (this.gateOpen) return;
-    this.gateOpen = true; this.gate.clearTint();
-    this.tweens.add({ targets: this.gate, scaleY: this.gate.scaleY * 1.08, duration: 160, yoyo: true });
+    const key = this.art + "Gate";
+    if (!this.anims.exists(key)) this.anims.create({ key, frames: this.anims.generateFrameNumbers(key), frameRate: 10 });
+    this.gateOpen = true; this.gate.play(key);
     for (let i = 0; i < 3; i++) this.time.delayedCall(i * 200, () => this.sparkle(this.gate.x + Phaser.Math.Between(-50, 50), this.gate.y - Phaser.Math.Between(60, 180), 0xffe066, 12));
     Sfx.checkpoint();
-    this.popPlate([this.add.image(0, 0, "goalGate" + this.art)], 230, 1800); // THE GATE IS OPEN!, drawn in each art's own look (goal-gate-kp.png ...)
+    // THE GATE IS OPEN!, drawn in each art's own look (goal-gate-kp.png ...): under the clock, the tall ones a little smaller
+    const plate = this.add.image(0, 0, "goalGate" + this.art), tall = plate.height / plate.width, w = tall > 0.8 ? 200 : 230;
+    this.popPlate([plate], w, 1800, 62 + w * tall / 2);
   },
 
   winPlat() {
@@ -1369,7 +1390,7 @@ const PlatformMixin = {
   // top centre: countdown; top right: coins and hibiscus beside the ⚙. Animated hudTimer / hudPill pieces (plain
   // capsules, a light sweep over the gold: build_hud3.py), the counters written over them
   createPlatHud() {
-    const font = { font: "bold 14px Tahoma", color: "#ffffff", stroke: "#06121a", strokeThickness: 3 };
+    const font = { font: "bold 16px " + FONT, color: "#ffffff", stroke: "#06121a", strokeThickness: 3 };
     this.timerPiece = this.hudPiece("hudTimer", 0, 0, ROW_S);
     this.coinPiece = this.hudPiece("hudPill", 0, 0, ROW_S);
     this.flowerPiece = this.hudPiece("hudPill", 0, 0, ROW_S);
@@ -1379,9 +1400,9 @@ const PlatformMixin = {
     this.coinIcon = this.add.image(0, 0, "kpCoin");
     this.flowerIcon = this.add.image(0, 0, "kpMist");
     // lives on the right of the Mochi panel's name plate; the score under the timer
-    this.livesText = this.add.text(0, 0, "", font).setOrigin(1, 0.5);
+    this.livesText = this.add.text(0, 0, "", { ...font, font: "bold 14px " + FONT }).setOrigin(1, 0.5);
     this.powerIcon = this.add.image(0, 0, "puFire").setVisible(false);
-    this.scoreText = this.add.text(0, 0, "", { ...font, font: "bold 12px Tahoma" }).setOrigin(0.5, 0.5);
+    this.scoreText = this.add.text(0, 0, "", { ...font, font: "bold 14px " + FONT }).setOrigin(0.5, 0.5);
     this.platHud = this.add.container(0, 0, [this.timerPiece, this.coinPiece, this.flowerPiece, this.coinIcon, this.flowerIcon, this.timerText, this.coinText, this.flowerText, this.livesText, this.scoreText, this.powerIcon]).setScrollFactor(0).setDepth(10);
     this.layoutPlatHud();
   },
@@ -1399,19 +1420,19 @@ const PlatformMixin = {
     // kept clear of the coin pill on narrow views
     const tc = Math.min(VW / 2, cx - 85 * S - GAP - 237 * S), tx = tc - 240 * S;
     this.timerPiece.setPosition(tx, y - 109 * S);
-    this.timerText.setPosition(tx + 293 * S, y + 1);
+    this.timerText.setPosition(tx + 293 * S, y);
     this.scoreText.setPosition(tx + 240 * S, y + 25);
     this.livesText.setPosition(LIVES_X * HUD_S + this.barW(), LIVES_Y * HUD_S);
     this.powerIcon.setPosition(POWER_X * HUD_S + this.barW(), POWER_Y * HUD_S);
     const size = (img, px) => img.setDisplaySize(px, px * img.height / img.width);
     const k = S / 0.36; // icon sizes below are for the pills at 0.36
     size(this.coinIcon.setPosition(cx, y), 22 * k); this.flowerIcon.setPosition(fx, y).setDisplaySize(30 * k * this.flowerIcon.width / this.flowerIcon.height, 30 * k); // a tall bottle: sized by height
-    this.coinText.setPosition(cx + 50 * S, y + 1); this.flowerText.setPosition(fx + 50 * S, y + 1);
+    this.coinText.setPosition(cx + 50 * S, y); this.flowerText.setPosition(fx + 50 * S, y);
     this.paintCounters(); this.drawTimer(true); this.paintLives(); this.addScore(0);
   },
 
   paintLives(pop) {
-    this.livesText?.setText(`×${this.lives}`);
+    this.livesText?.setText(`x${this.lives}`);
     if (pop) { this.hudLive = this.time.now + 600; this.tweens.killTweensOf(this.livesText); this.livesText.setScale(1); this.tweens.add({ targets: this.livesText, scale: 1.5, duration: 120, yoyo: true, repeat: 1 }); }
   },
 
@@ -1434,7 +1455,7 @@ const PlatformMixin = {
     const S = PLAT.BLOCK;
     this.blockGroup = this.physics.add.staticGroup(); this.items = []; this.bumped = []; this.blockCoins = 0;
     this.power = null; this.emberAt = 0;
-    for (const d of [...(this.LV.blocks || []), ...this.secretBlocks]) {
+    for (const d of this.LV.blocks || []) {
       const b = this.blockGroup.create(d.x + S / 2, d.top + S / 2, d.crate ? "puCrate" : "puBlock").setDisplaySize(S, S).setDepth(2).refreshBody();
       b.D = d; b.bumpAt = 0; b.home = b.y;
       b.left = d.crate ? 1 : d.item === "coins" ? PLAT.BLOCK_COINS : 1; // gifts left
@@ -1464,8 +1485,9 @@ const PlatformMixin = {
     this.leaves = (this.LV.leaves || []).map(x => {
       const ground = this.surfaceTopAt(x, 160, true) ?? GROUND; // on the floor or a hill, like the secret props
       const img = this.add.image(x, ground + 4, "krLeaf").setOrigin(0.5, 1).setScale(1 / ART).setDepth(1.6);
-      return { x, top: ground + 4 - img.displayHeight + 10, img }; // the leaf's face is 10 px under the picture's top
+      return { x, top: ground + 4 - img.displayHeight + 10, img, s: 1 / ART }; // the leaf's face is 10 px under the picture's top
     });
+    if (this.room?.play === "glow") this.leaves.push(...this.room.shrooms); // level 4's secret room: they fling the same way
   },
 
   updateHazards(now, dt) {
@@ -1475,8 +1497,9 @@ const PlatformMixin = {
       b.y = l.top - b.height; b.setVelocityY(held ? -PLAT.LEAF_V : -PLAT.LEAF_TAP_V);
       this.jumping = held; this.jumpCut = false; this.lastGround = 0; this.stompChain = 0; this.jumpBuffer = 0; this.airJump = true; this.jumpFrom = l.top;
       Sfx.boing(); this.dust(h.x, l.top, 4);
-      this.tweens.killTweensOf(l.img); l.img.setScale(1 / ART);
-      this.tweens.add({ targets: l.img, scaleY: 0.7 / ART, scaleX: 1.08 / ART, duration: 80, yoyo: true, ease: "Quad.easeOut" });
+      this.tweens.killTweensOf(l.img); l.img.setScale(l.s);
+      this.tweens.add({ targets: l.img, scaleY: 0.7 * l.s, scaleX: 1.08 * l.s, duration: 80, yoyo: true, ease: "Quad.easeOut" });
+      if (l.glow) this.lightShroom(l);
     }
     const top = this.cameras.main.worldView.y;
     for (const f of this.fruits) {
@@ -1511,58 +1534,147 @@ const PlatformMixin = {
     f.img?.destroy(); f.shadow?.destroy(); f.img = null; f.shadow = null;
   },
 
-  // the secret (LV.secret: { x, exit, prop, room, ladder }): the prop stands on the ground at x and again at exit. Down on it
-  // (on a touch screen: standing still on it) takes Mochi into a bonus room built past the level's end; the room's
-  // ladder brings Mochi up out of the prop at exit, further on. solid: createPlat's, for the room's floor and steps
+  // the secret (LV.secret: { x, exit, prop, room, ladder, play }): the prop stands on the ground at x and again at exit. Down on it
+  // (on a touch screen: standing still on it) takes Mochi into a room built past the level's end, each level's with a play
+  // of its own (ROOMS); the way out at its far end (ladder: its share of the picture) brings Mochi up out of the prop at exit,
+  // further on. solid: createPlat's, for the room's floor
   createSecret(solid) {
-    this.secretCoins = []; this.secretBlocks = []; this.inRoom = false; this.inSpecial = false; this.warping = false; this.stillSince = 0; this.hintAt = 0;
+    this.secretCoins = []; this.inRoom = false; this.room = null; this.puzzle = null; this.portal = null; this.portalUsed = false;
+    this.warping = false; this.stillSince = 0; this.hintAt = 0;
     const S = this.LV.secret;
     if (!S) return;
-    const rx = this.roomX = WORLD + 2000, f = x => rx + x;
+    const rx = this.roomX = WORLD + 2000, f = x => rx + x, D = ROOMS[S.play];
     // a prop stands on the floor or a hill (the highest surface top under 160), never on a block row or a platform
     const prop = x => this.add.image(x, (this.surfaceTopAt(x, 160, true) ?? GROUND) + 6, S.prop).setOrigin(0.5, 1).setScale(1 / ART).setDepth(1);
-    this.secretIn = prop(S.x); prop(S.exit);
-    // the room is ROOM_MID copies of its picture's left part (no ladder), every other one mirrored so the seams match,
-    // then the whole picture with the ladder at the far end
-    const tex = this.textures.get(S.room), src = tex.source[0], scale = H / src.height, cut = Math.round(src.width * PLAT.ROOM_CUT);
+    prop(S.x); prop(S.exit);
+    // copies of the picture's left part, every other one mirrored so the seams match, then the whole picture with the way
+    // out at the far end. Its floor lies under Mochi's feet
+    const tex = this.textures.get(S.room), src = tex.getSourceImage(), scale = PLAT.VIEW * D.zoom / src.height, cut = Math.round(src.width * PLAT.ROOM_CUT);
     if (!tex.has("mid")) tex.add("mid", 0, 0, 0, cut, src.height);
-    const midW = cut * scale, fullW = src.width * scale, L = this.roomL = PLAT.ROOM_MID * midW + fullW;
-    this.roomBg = [];
-    for (let i = 0; i < PLAT.ROOM_MID; i++)
-      this.roomBg.push(this.add.image(rx + i * midW, H, S.room, "mid").setOrigin(0, 1).setScale(scale).setFlipX(i % 2 === 1).setDepth(-9));
-    this.roomBg.push(this.add.image(rx + L - fullW, H, S.room, "__BASE").setOrigin(0, 1).setScale(scale).setDepth(-9));
-    this.ladderX = rx + L - fullW + fullW * S.ladder; // the ladder in the picture, as a share of its width
-    this.secretRoom = { x: rx, L };
-    solid(rx - 200, rx + L + 2000, GROUND); // past L too: a window wider than the room (fitRoom)
-    // laid out on Mochi's 48 px block grid: two floor rows, a step, a block row, a staircase, a pyramid by the ladder
-    solid(f(470), f(650), 264);
-    solid(f(1040), f(1140), 264); solid(f(1140), f(1240), 234); solid(f(1240), f(1340), 204); // low: a jump off the top stays near the frame
-    this.secretCoins = [{ line: [f(160), f(400), 290, 6] }, { line: [f(160), f(400), 246, 6] },
-      { line: [f(488), f(632), 226, 4] },
-      { line: [f(744), f(936), 290, 5] },
-      { line: [f(1066), f(1114), 226, 2] }, { line: [f(1166), f(1214), 196, 2] }, { line: [f(1266), f(1314), 166, 2] },
-      { line: [f(1420), f(1660), 290, 6] }, { line: [f(1468), f(1612), 250, 4] }, { line: [f(1516), f(1564), 210, 2] }];
-    this.secretBlocks = [0, 1, 2, 3, 4].map(i => ({ x: f(720 + i * 48), top: 162, ...(i === 2 ? { item: "coins" } : { crate: true, ...(i % 2 ? { item: "coin" } : {}) }) }));
+    const midW = cut * scale, fullW = src.width * scale, L = this.roomL = D.mids * midW + fullW, y = GROUND - PLAT.ROOM_FLOOR * src.height * scale;
+    for (let i = 0; i < D.mids; i++) this.add.image(rx + i * midW, y, S.room, "mid").setOrigin(0).setScale(scale).setFlipX(i % 2 === 1).setDepth(-9);
+    this.add.image(rx + L - fullW, y, S.room, "__BASE").setOrigin(0).setScale(scale).setDepth(-9);
+    this.ladderX = rx + L - fullW + fullW * S.ladder;
+    solid(rx - 200, rx + L + 2000, GROUND, true); // past L too: a window wider than the room (fitRoom)
+    const R = this.room = { play: S.play, D }, veil = (color, alpha, depth) => this.add.rectangle(rx - 50, PLAT.VIEW_TOP, L + 1500, PLAT.VIEW, color, alpha).setOrigin(0).setDepth(depth);
+    if (S.play === "swim") {
+      veil(0x2fd6e0, 0.12, 3.6); R.strokeAt = 0; R.bubbleAt = 0; // Mochi is in the water too
+      this.secretCoins = [{ arc: [f(220), f(640), 270, 60, 9] }, { arc: [f(740), f(1160), 40, 250, 9] }, { arc: [f(1260), f(1680), 270, 60, 9] }, { line: [f(1780), f(1960), 60, 5] }];
+    } else if (S.play === "rain") Object.assign(R, { drops: [], n: 0, until: 0, next: 0 });
+    else if (S.play === "cannon") {
+      R.shot = null;
+      R.guns = D.at.map(x => { const img = this.add.image(f(x), GROUND + 6, "puCannon").setOrigin(0.5, 1).setDepth(3.2); return { x: f(x), img: img.setScale(112 / img.height) }; });
+      // the coins hang on the shot's path: a parabola round its highest point, at Mochi's middle
+      const T = D.VY / D.G, top = GROUND - 70 - D.VY * T / 2 - 40;
+      this.secretCoins = R.guns.map(g => ({ arc: [g.x + 30 + D.VX * T - 200, g.x + 30 + D.VX * T + 200, top + D.G / 2 * (200 / D.VX) ** 2, top, 9] }));
+    } else {
+      if (!this.textures.exists("softGlow")) {
+        const t = this.textures.createCanvas("softGlow", 128, 128), g = t.getContext(), a = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+        a.addColorStop(0, "rgba(95,255,224,1)"); a.addColorStop(0.4, "rgba(95,255,224,0.4)"); a.addColorStop(1, "rgba(95,255,224,0)");
+        g.fillStyle = a; g.fillRect(0, 0, 128, 128); t.refresh();
+      }
+      R.dark = veil(0x05030f, D.DARK, -8); R.lit = 0;
+      R.shrooms = D.at.map(x => {
+        const img = this.add.image(f(x), GROUND + 6, "puShroom").setOrigin(0.5, 1).setDepth(1.6), s = 96 / img.height;
+        return { x: f(x), top: GROUND + 6 - 96 + 12, img: img.setScale(s).setTint(0x5a6088), s, glow: true, on: false };
+      });
+      this.secretCoins = D.at.map(x => ({ line: [f(x - 40), f(x + 40), 70, 3] }));
+    }
+  },
+
+  // water: every press of jump (or holding it) is a stroke up; Mochi sinks slowly
+  swim(now, held) {
+    const D = ROOMS.swim, R = this.room, h = this.hero, b = h.body;
+    if ((this.jumpBuffer && now - R.strokeAt > 150) || (held && now - R.strokeAt > 430)) {
+      this.jumpBuffer = 0; R.strokeAt = now; b.setVelocityY(-D.V); Sfx.tone(260, 520, 0.14, "sine", 0.1);
+      for (let i = 0; i < 3; i++) this.bubble(h.x + Phaser.Math.Between(-16, 16), h.y - Phaser.Math.Between(10, 40));
+    }
+    b.setGravityY(D.G - GRAVITY).setVelocity(Phaser.Math.Clamp(b.velocity.x, -D.X, D.X), Math.min(b.velocity.y, D.FALL));
+    if (h.y < this.viewTop() + PLAT.CAM_FEET) b.setVelocityY(Math.max(0, b.velocity.y));
+    if (now > R.bubbleAt) { R.bubbleAt = now + 650; this.bubble(h.x + (h.flipX ? -22 : 22), h.y - 58); }
+  },
+
+  bubble(x, y) {
+    const c = this.add.circle(x, y, Phaser.Math.Between(2, 6), 0xffffff, 0.2).setStrokeStyle(1.5, 0xffffff, 0.8).setDepth(3.5);
+    this.tweens.add({ targets: c, y: y - Phaser.Math.Between(90, 170), x: x + Phaser.Math.Between(-14, 14), alpha: 0, duration: 1500, onComplete: () => c.destroy() });
+  },
+
+  // the play of the room Mochi is in; true while it moves Mochi itself
+  updateRoom(onGround, now, dt) {
+    const R = this.room, D = R.D, h = this.hero, b = h.body;
+    if (R.play === "rain" && !R.done) {
+      if (now < R.until && now > R.next) {
+        R.next = now + D.GAP;
+        const c = this.add.sprite(this.roomX + Phaser.Math.Between(60, this.roomL - 60), PLAT.VIEW_TOP - 20, "kpCoinSpin").setScale(28 / 64 / ART).setDepth(2).play("coinSpin");
+        c.vy = Phaser.Math.Between(190, 330); R.drops.push(c);
+      }
+      for (const c of R.drops) {
+        c.y += c.vy * dt;
+        if (this.overlaps({ x: c.x - 16, y: c.y - 16, width: 32, height: 32 }, b)) { this.coinsTotal++; R.n++; this.gainCoin(c.x, c.y); this.sparkle(c.x, c.y, 0xffe066, 4); c.destroy(); }
+        else if (c.y > GROUND + 4) { this.dust(c.x, GROUND, 1); c.destroy(); }
+      }
+      R.drops = R.drops.filter(c => c.active);
+      if (now > R.until && !R.drops.length) { R.done = true; this.countPlate("roomCoins", R.n, 280, 1600, 130); this.time.delayedCall(1300, () => { if (this.inRoom && !this.down) this.exitRoom(); }); } // up and out of the jar
+    }
+    const s = R.shot;
+    if (R.play !== "cannon" || this.busy === "hurt") return false;
+    if (!s) {
+      const g = onGround && !this.busy && R.guns.find(g => Math.abs(h.x - g.x) < 24);
+      if (!g) return false;
+      R.shot = { g, at: now + 520 }; b.setVelocity(0, 0); b.moves = false; h.setVisible(false);
+      Sfx.tone(180, 420, 0.5, "triangle", 0.12);
+      this.tweens.add({ targets: g.img, scaleX: g.img.scaleX * 1.06, scaleY: g.img.scaleY * 0.92, duration: 130, yoyo: true, repeat: 1 });
+      return true;
+    }
+    if (!s.fired) {
+      if (now < s.at) return true;
+      s.fired = now; h.setVisible(true).setFlipX(false); b.moves = true; b.reset(s.g.x + 30, GROUND - 70);
+      b.setGravityY(D.G - GRAVITY).setVelocity(D.VX, -D.VY);
+      Sfx.noise(0.35, 0.5, 260, "lowpass", 0, 60); this.dust(s.g.x + 44, GROUND - 66, 6); this.sparkle(s.g.x + 44, GROUND - 80, 0xffc04a, 10);
+      this.tweens.add({ targets: s.g.img, x: s.g.x - 12, duration: 70, yoyo: true, ease: "Quad.easeOut" });
+      return true;
+    }
+    if (onGround && now - s.fired > 250) { R.shot = null; return false; }
+    this.jumpPose(true, now);
+    return true;
+  },
+
+  // a room's drawn plate (room-<name>.png, build_rooms.py), under the clock and the score
+  roomSign(name, ms, text) { this.bossSign("room" + name, 260, ms, text, 64); },
+
+  // a dark mushroom landed on lights up for good: coins jump out, and the tree gets lighter. All of them: an extra life
+  lightShroom(l) {
+    if (l.on) return;
+    const R = this.room, n = R.shrooms.length;
+    l.on = true; R.lit++; l.img.clearTint();
+    this.add.image(l.x, l.top + 26, "softGlow").setDisplaySize(330, 330).setAlpha(0.6).setBlendMode("ADD").setDepth(1.5);
+    this.tweens.add({ targets: R.dark, fillAlpha: R.D.DARK * (1 - R.lit / n), duration: 500 });
+    this.sparkle(l.x, l.top, 0x9ffff0, 14); Sfx.tone(440 * 1.19 ** R.lit, 880 * 1.19 ** R.lit, 0.25, "sine", 0.14);
+    for (let i = 0; i < 3; i++) this.time.delayedCall(i * 110, () => { this.coinsTotal++; this.popCoin(l.x + (i - 1) * 34, l.top); });
+    if (R.lit < n) return;
+    this.roomSign("Tree", 1800, "THE TREE GLOWS!");
+    this.spawnItem("1up", { x: this.ladderX - 150, home: GROUND - 90, D: { top: GROUND - 24 } });
   },
 
   // the room is as long as its pictures, or the window if wider; called on entering and on a resize while inside
   // (game.html fitCams)
   fitRoom() {
-    const W = this.roomW = Math.max(this.roomL, Math.ceil(this.viewW()));
     if (!this.inRoom) return;
-    this.cameras.main.setBounds(this.roomX, 0, W, H); // no headroom: above the picture is only the dark backdrop
+    const W = Math.max(this.roomL, Math.ceil(this.worldW()));
+    this.cameras.main.setBounds(this.roomX, PLAT.VIEW_TOP, W, PLAT.VIEW);
     this.physics.world.setBounds(this.roomX, 0, W, H);
   },
 
   // true while it has taken over the frame (going in or out)
-  updateSecret(onGround, now) {
+  updateSecret(onGround, now, dt) {
     const S = this.LV.secret, h = this.hero, k = this.keys, JD = Phaser.Input.Keyboard.JustDown;
     if (!S) return false;
     if (this.inRoom) {
-      if (this.inSpecial) return false; // updatePortal's
-      if (onGround && h.x > this.ladderX - 30) { this.exitRoom(); return true; } // at the ladder, or jumped past it to the wall
+      if (this.updateRoom(onGround, now, dt)) return true;
+      if (this.room.play !== "rain" && h.x > this.ladderX - 30 && (onGround || this.room.play === "swim")) { this.exitRoom(); return true; } // at the way out, or past it to the wall (the jar: when its rain is over)
       return false;
     }
+    if (this.room.done) return false; // the jar has rained: empty
     if (Math.abs(h.body.velocity.x) > 5 || !onGround) this.stillSince = now;
     const near = Math.abs(h.x - S.x);
     if (near < 400 && now > this.hintAt) { // a glint now and then over the prop
@@ -1588,12 +1700,13 @@ const PlatformMixin = {
     const h = this.hero;
     Sfx.warpDown();
     this.warp({ y: h.y + 50, alpha: 0 }, () => {
-      this.roomX = this.secretRoom.x; this.roomL = this.secretRoom.L;
       this.setRoom(true);
       h.setAlpha(1); h.body.moves = true; h.body.reset(this.roomX + 70, GROUND - 170);
       this.cameras.main.centerOn(h.x, this.viewMid());
       this.warping = false;
-      this.say("SECRET ROOM!", 1400);
+      const R = this.room;
+      if (R.play === "rain" && !R.until) { R.next = this.time.now + 700; R.until = R.next + R.D.MS; }
+      this.roomSign(R.play[0].toUpperCase() + R.play.slice(1), 2600, R.D.say);
     });
   },
 
@@ -1610,34 +1723,12 @@ const PlatformMixin = {
     });
   },
 
-  // the special stage (a level's run with all 5 Nvetz Mist): built past the secret room, far right of the level. Phase 1:
-  // a stand-in, the secret room's picture tiled with a few steps and coin rows; its own art and layout come later.
-  // The portal in stands PORTAL_BACK px before the arena; the one out at the stage's end
-  createSpecial(solid) {
-    this.specialRoom = null; this.specialCoinN = 0; this.portal = null; this.portalUsed = false;
-    const S = this.LV.secret;
-    if (!S) return; // shortcut: borrows the secret room's picture until the stage has its own (phase 2)
-    const sx = WORLD + 6000, L = 2400, f = x => sx + x;
-    const tex = this.textures.get(S.room), src = tex.source[0], scale = H / src.height, midW = Math.round(src.width * PLAT.ROOM_CUT) * scale;
-    for (let i = 0; i * midW < L + 1200; i++)
-      this.add.image(sx + i * midW, H, S.room, "mid").setOrigin(0, 1).setScale(scale).setFlipX(i % 2 === 1).setDepth(-9).setTint(0xc8f0dc);
-    solid(sx - 200, sx + L + 2000, GROUND);
-    solid(f(520), f(700), 264); solid(f(900), f(1000), 234); solid(f(1000), f(1100), 204); solid(f(1500), f(1700), 250);
-    const coins = [{ line: [f(200), f(440), 290, 6] }, { line: [f(538), f(682), 226, 4] }, { line: [f(926), f(974), 196, 2] },
-      { line: [f(1026), f(1074), 166, 2] }, { arc: [f(1200), f(1440), 290, 170, 7] }, { line: [f(1530), f(1670), 212, 4] },
-      { line: [f(1800), f(2100), 290, 7] }];
-    this.secretCoins.push(...coins);
-    this.specialCoinN = coins.reduce((t, c) => t + (c.line ? c.line[3] : c.arc[4]), 0);
-    this.specialRoom = { x: sx, L, exit: f(L - 160) };
-    this.makePortal(f(L - 160), GROUND, true);
-  },
-
-  // the portal: a kampung gateway whose arch is full of turning tea-hill mist (portal-sheet.png, build_portal.py from a
-  // Nexabot clip), standing on the surface at x (top). Closed (scale 0) until openPortal grows it; ready once grown
+  // the portal: a ring of carved stone on two steps, full of a turning teal swirl (portal-sheet.png, build_portal.py from a
+  // KZMartMY clip), standing on the surface at x (top). Closed (scale 0) until openPortal grows it; ready once grown
   makePortal(x, top, open) {
     if (!this.anims.exists("portalMist")) this.anims.create({ key: "portalMist", frames: this.anims.generateFrameNumbers("portalSheet"), frameRate: 12, repeat: -1 });
     const p = this.add.sprite(x, top + 4, "portalSheet").setOrigin(0.5, 0.97).setDepth(1).play("portalMist");
-    p.full = PLAT.PORTAL_H / 300; p.sparkAt = 0; p.ready = open;
+    p.full = PLAT.PORTAL_H / p.height; p.sparkAt = 0; p.ready = open;
     p.setScale(open ? p.full : 0);
     return p;
   },
@@ -1666,14 +1757,10 @@ const PlatformMixin = {
     });
   },
 
-  // true while it has taken over the frame. In the level: Down on the open portal (Up is jump) (a touch screen: standing still
-  // on it) goes in, once a run. In the stage: reaching the portal out at its end comes back out of the portal in
+  // true while it has taken over the frame: Down on the open portal (Up is jump) (a touch screen: standing still on it) goes
+  // in, once a run
   updatePortal(onGround, now) {
     const h = this.hero, k = this.keys, JD = Phaser.Input.Keyboard.JustDown;
-    if (this.inSpecial) {
-      if (onGround && h.x > this.specialRoom.exit - 20) { this.exitSpecial(); return true; }
-      return false;
-    }
     const p = this.portal;
     if (!p || this.portalUsed || this.inRoom || this.warping || !p.ready) return false;
     if (now > p.sparkAt) { p.sparkAt = now + 500; this.sparkle(p.x + Phaser.Math.Between(-30, 30), p.y - Phaser.Math.Between(30, 110), 0xd8fff0, 3); }
@@ -1682,13 +1769,14 @@ const PlatformMixin = {
     return false;
   },
 
-  // in and out by walking: into a portal Mochi walks to its middle and fades into the mist, a little smaller as if
-  // going deeper; out of one Mochi steps from the mist the other way. No spin
+  // in and out by walking: into a portal Mochi walks to its middle, up its steps, and fades into the swirl, a little
+  // smaller as if going deeper; out of one Mochi steps from it the other way. No spin
   stepInto(x, then) {
     const h = this.hero, sx = h.scaleX, sy = h.scaleY;
     this.warping = true; this.busy = null; h.body.moves = false; h.body.setVelocity(0, 0);
     h.setFlipX(x < h.x).play("walk", true);
     this.tweens.add({ targets: h, x, duration: Math.max(120, Math.abs(x - h.x) * 6) });
+    this.tweens.add({ targets: h, y: h.y - PLAT.PORTAL_STEP, delay: 150, duration: 260 });
     this.tweens.add({ targets: h, alpha: 0, scaleX: sx * 0.82, scaleY: sy * 0.82, delay: 150, duration: 520, ease: "Quad.easeIn", onComplete: () => {
       for (let i = 0; i < 2; i++) this.sparkle(x + Phaser.Math.Between(-24, 24), h.y - Phaser.Math.Between(30, 90), 0xd8fff0, 8);
       this.cameras.main.fadeOut(200, 255, 255, 255); // into white mist, not to black
@@ -1701,7 +1789,8 @@ const PlatformMixin = {
     h.body.reset(x, top - 4); h.body.moves = false;
     h.setFlipX(false).setAlpha(0).setScale(sx * 0.82, sy * 0.82).play("walk", true);
     this.cameras.main.centerOn(x + 60, this.viewMid());
-    this.tweens.add({ targets: h, x: x + 60, alpha: 1, scaleX: sx, scaleY: sy, duration: 560, ease: "Quad.easeOut", onComplete: () => {
+    h.y -= PLAT.PORTAL_STEP;
+    this.tweens.add({ targets: h, x: x + 60, y: top - 4, alpha: 1, scaleX: sx, scaleY: sy, duration: 560, ease: "Quad.easeOut", onComplete: () => {
       h.body.reset(h.x, top - 4); h.body.moves = true; h.play("idle");
       this.warping = false; this.lastGround = 0;
       then?.();
@@ -1710,33 +1799,141 @@ const PlatformMixin = {
 
   enterSpecial() {
     this.portalUsed = true; Sfx.warpDown();
-    this.stepInto(this.portal.x, () => {
-      this.roomX = this.specialRoom.x; this.roomL = this.specialRoom.L + 200;
-      this.inSpecial = true; this.setRoom(true);
-      this.hero.setAlpha(1).setFlipX(false);
-      this.hero.body.moves = true; this.hero.body.reset(this.specialRoom.x + 90, GROUND - 170);
-      this.cameras.main.centerOn(this.hero.x, this.viewMid());
-      this.warping = false;
-      progress.found(this.levelN);
-      this.say("SPECIAL WORLD!", 1400);
+    this.stepInto(this.portal.x, () => { progress.found(this.levelN); this.openPuzzle(); });
+  },
+
+  // won: Mochi comes back with a life and coins; not won: with nothing lost
+  exitSpecial(won) {
+    const p = this.portal;
+    this.cameras.main.fadeOut(1, 255, 255, 255); this.cameras.main.fadeIn(300, 255, 255, 255);
+    Sfx.warpUp();
+    this.stepOutOf(p.x, this.portalTop, () => {
+      if (won) {
+        this.oneUp(this.hero.x, this.hero.y - 60);
+        for (let i = 0; i < PUZZLE_COINS; i++) this.time.delayedCall(i * 70, () => { this.coinsTotal++; this.popCoin(p.x + Phaser.Math.Between(-70, 70), this.portalTop - 40); });
+      }
+      this.tweens.add({ targets: p, scale: 0, duration: 400, delay: won ? 1500 : 300, ease: "Back.easeIn" }); // used: it closes
     });
   },
 
-  exitSpecial() {
-    const p = this.portal;
-    Sfx.warpUp();
-    this.stepInto(this.specialRoom.exit, () => {
-      this.setRoom(false); this.inSpecial = false;
-      this.stepOutOf(p.x, this.portalTop, () =>
-        this.tweens.add({ targets: p, scale: 0, duration: 400, delay: 300, ease: "Back.easeIn" })); // used: it closes
+  // the Special World's hidden game: a picture out of Mochi's father's story, cut up and mixed (PUZZLE). Two pieces tapped
+  // (or picked with the arrows and Space) change places; put right in time, it is Mochi's to keep. The level waits meanwhile
+  openPuzzle() {
+    const Q = PUZZLE[this.levelN], [C, Rw] = Q.grid, n = C * Rw, order = [...Array(n).keys()];
+    do Phaser.Utils.Array.Shuffle(order); while (order.some((k, i) => k === i)); // no piece starts at home
+    this.physics.world.pause(); this.setHudVisible(false);
+    this.puzzle = { Q, C, Rw, order, left: Q.time, cur: 0, pick: -1, busy: false, over: null };
+    this.drawPuzzle();
+    Sfx.flower();
+  },
+
+  // laid out for the window: also called again when its size changes (game.html fitCams)
+  drawPuzzle() {
+    const Z = this.puzzle, { C, Rw } = Z, VW = this.viewW(), res = this.textRes || 1;
+    Z.box?.destroy();
+    const c = Z.box = this.add.container(0, 0).setScrollFactor(0).setDepth(28);
+    const bg = this.add.image(VW / 2, H / 2, "specialWorld"), ky = H / bg.height, k = Math.max(VW / bg.width, ky), [px, py, pw, ph] = PUZZLE_FRAME; // a very wide window: only wider
+    c.add(bg.setScale(k, ky));
+    const X = VW / 2 + (px - bg.width / 2) * k, Y = py * ky, W = pw * k, T = ph * ky; // the frame's inside
+    const key = "clue" + this.levelN, im = this.textures.get(key).getSourceImage(), sc = Math.max(W / im.width, T / im.height), cw = W / C, ch = T / Rw;
+    const ox = (im.width - W / sc) / 2, oy = (im.height - T / sc) / 2, sw = W / sc / C, sh = T / sc / Rw; // the picture fills it: what is over at the sides is cut
+    Z.at = i => [X + (i % C + 0.5) * cw, Y + (Math.floor(i / C) + 0.5) * ch];
+    Z.hit = (x, y) => x < X || y < Y || x >= X + W || y >= Y + T ? -1 : Math.floor((y - Y) / ch) * C + Math.floor((x - X) / cw);
+    Z.tiles = Z.order.map((p, i) => {
+      const name = `${C}x${Rw}-${p}-${Math.round(sw)}`, tex = this.textures.get(key);
+      if (!tex.has(name)) tex.add(name, 0, Math.round(ox + p % C * sw), Math.round(oy + Math.floor(p / C) * sh), Math.floor(sw), Math.floor(sh));
+      const t = this.add.image(...Z.at(i), key, name); t.p = p;
+      c.add(t); return t;
     });
+    const text = (x, y, str, size, color) => this.add.text(x, y, str, { fontFamily: FONT, fontSize: size + "px", fontStyle: "bold", color, stroke: "#06242a", strokeThickness: 5, align: "center", wordWrap: { width: VW - 60 } }).setOrigin(0.5).setResolution(res);
+    // a piece at home is bright and joins its neighbours, the others are dimmer and apart: two dark bits of sky look alike
+    (Z.seat = () => Z.tiles.forEach((t, i) => { const at = t.p === i; t.setDisplaySize(cw + (at ? 0.8 : -3), ch + (at ? 0.8 : -3)); at ? t.clearTint() : t.setTint(0xb8c2d0); }))();
+    Z.ring = this.add.rectangle(0, 0, cw - 1, ch - 1).setStrokeStyle(4, 0xffe066);
+    Z.mark = this.add.rectangle(0, 0, cw - 1, ch - 1).setStrokeStyle(3, 0xffffff, 0.75).setVisible(!this.touch);
+    Z.bar = this.add.graphics(); Z.barAt = [VW / 2 - 90, H - 13];
+    Z.words = text(VW / 2, H - 34, "Susun gambar! Tekan dua keping untuk tukar tempat.", 17, "#fff3c4");
+    Z.close = { x: VW - this.sideW() - 34, y: 32 };
+    c.add([Z.ring, Z.mark, Z.bar, Z.words, this.add.image(Z.close.x, Z.close.y, "mapClose").setDisplaySize(40, 40)]);
+    if (Z.over) this.endPuzzle(Z.over === "won");
+    this.paintPuzzle();
+  },
+
+  paintPuzzle() {
+    const Z = this.puzzle, [x, y] = Z.barAt, on = !Z.over;
+    Z.ring.setVisible(on && Z.pick >= 0); if (Z.pick >= 0) Z.ring.setPosition(...Z.at(Z.pick));
+    Z.mark.setPosition(...Z.at(Z.cur)).setVisible(on && !this.touch);
+    Z.bar.clear();
+    if (on) Z.bar.fillStyle(0x06242a, 0.8).fillRoundedRect(x - 3, y - 3, 186, 14, 7).fillStyle(Z.left < 10 ? 0xff6a4a : 0x3fe0cf, 1).fillRoundedRect(x, y, Math.max(8, 180 * Z.left / Z.Q.time), 8, 4);
+  },
+
+  updatePuzzle(dt) {
+    const Z = this.puzzle, k = this.keys, JD = Phaser.Input.Keyboard.JustDown, go = [k.SPACE, k.ENTER, k.X].filter(q => JD(q)).length > 0;
+    if (Z.over) { Z.since += dt; if (go || Z.since > 9) this.leavePuzzle(); return; }
+    Z.left -= dt;
+    if (Z.left <= 0) return this.endPuzzle(false);
+    const dx = (JD(k.RIGHT) || JD(k.D) ? 1 : 0) - (JD(k.LEFT) || JD(k.A) ? 1 : 0), dy = (JD(k.DOWN) || JD(k.S) ? 1 : 0) - (JD(k.UP) || JD(k.W) ? 1 : 0), { C, Rw } = Z;
+    if (dx || dy) { Z.cur = (Z.cur % C + dx + C) % C + ((Math.floor(Z.cur / C) + dy + Rw) % Rw) * C; Sfx.tone(520, 520, 0.03, "square", 0.04); }
+    if (go) this.pickPiece(Z.cur);
+    this.paintPuzzle();
+  },
+
+  // game.html onTap
+  tapPuzzle(x, y) {
+    const Z = this.puzzle, i = Z.hit(x, y);
+    if (Z.over) return this.leavePuzzle();
+    if (Math.hypot(x - Z.close.x, y - Z.close.y) < 28) return this.quitPuzzle();
+    if (i >= 0) { Z.cur = i; this.pickPiece(i); }
+  },
+
+  pickPiece(i) {
+    const Z = this.puzzle;
+    if (Z.busy) return;
+    if (Z.pick < 0 || Z.pick === i) { Z.pick = Z.pick === i ? -1 : i; Sfx.tone(660, 660, 0.05, "square", 0.05); return this.paintPuzzle(); }
+    const a = Z.pick, A = Z.tiles[a], B = Z.tiles[i];
+    Z.pick = -1; Z.busy = true; Z.tiles[a] = B; Z.tiles[i] = A; Z.order[a] = B.p; Z.order[i] = A.p;
+    const go = (t, q) => { const [x, y] = Z.at(q); Z.box.bringToTop(t); this.tweens.add({ targets: t, x, y, duration: 190, ease: "Quad.easeInOut" }); };
+    go(B, a); go(A, i); Sfx.tone(420, 700, 0.1, "triangle", 0.1);
+    this.time.delayedCall(210, () => {
+      if (this.puzzle !== Z) return;
+      Z.busy = false; Z.seat();
+      const home = [a, i].filter(q => Z.order[q] === q);
+      for (const q of home) { const f = this.add.rectangle(...Z.at(q), Z.ring.width, Z.ring.height, 0xffffff, 0.7); Z.box.add(f); this.tweens.add({ targets: f, fillAlpha: 0, duration: 320, onComplete: () => f.destroy() }); }
+      if (home.length) Sfx.tone(784, 1175, 0.12, "sine", 0.12);
+      if (Z.order.every((p, q) => p === q)) this.endPuzzle(true); else this.paintPuzzle();
+    });
+  },
+
+  // the picture whole, with what Mochi remembers of it; or the time over
+  endPuzzle(won) {
+    const Z = this.puzzle, first = !Z.over;
+    Z.over = won ? "won" : "lost"; Z.since ??= 0; Z.pick = -1;
+    if (!won) for (const t of Z.tiles) t.setTint(0x55607a);
+    Z.words.setText(won ? `"${Z.Q.tell}"\n+1 nyawa   +${PUZZLE_COINS} syiling` : "Masa tamat! Cuba lagi lain kali.").setFontSize(won ? 16 : 20).setY(H - 25);
+    this.paintPuzzle();
+    if (!first) return;
+    won ? Sfx.win() : Sfx.tone(330, 160, 0.4, "triangle", 0.14);
+  },
+
+  // its close button, and Esc (game.html update)
+  quitPuzzle() {
+    const Z = this.puzzle;
+    if (!Z.over) { Z.over = "left"; Z.since = 9; }
+    this.leavePuzzle();
+  },
+
+  leavePuzzle() {
+    const Z = this.puzzle;
+    if (Z.since < 0.8) return; // a tap meant for a piece
+    Z.box.destroy(); this.puzzle = null;
+    this.physics.world.resume(); this.setHudVisible(true);
+    this.exitSpecial(Z.over === "won");
   },
 
   // the room: the camera and the world's side walls close round it, the level's scenery layers hide
   setRoom(on) {
     this.inRoom = on;
     const c = this.cameras.main;
-    c.setBackgroundColor(on ? 0x140d08 : 0x3494e1).setZoom(c.height / this.viewH());
+    c.setBackgroundColor(on ? 0x140d08 : 0x3494e1);
     if (on) this.fitRoom();
     else { c.setBounds(0, -PLAT.CAM_UP, WORLD, PLAT.CAM_UP + PLAT.VIEW_TOP + PLAT.VIEW); this.physics.world.setBounds(40, 0, WORLD - 80, H); }
     if (this.boss) { // it would be pushed inside the room's walls: it waits, still
@@ -1828,7 +2025,7 @@ const PlatformMixin = {
     const L = LESSONS[name], P = this.textures.get("level1Teach").getSourceImage(), W = 380, s = W / P.width, res = this.textRes || 1;
     const px = ([x, y]) => [x * s - W / 2, y * s], [wx, wy, ww, wh] = TEACH.window;
     const c = this.lesson = this.add.container(0, 0).setScrollFactor(0).setDepth(11).setVisible(false);
-    const text = (at, str, size, color, line) => this.add.text(...px(at), str, { fontFamily: "Baloo, Tahoma, sans-serif", fontSize: size + "px", fontStyle: "bold", color, stroke: line, strokeThickness: line ? 4 : 0, lineSpacing: -5, align: "center" }).setOrigin(0.5).setResolution(res);
+    const text = (at, str, size, color, line) => this.add.text(...px(at), str, { fontFamily: FONT, fontSize: size + "px", fontStyle: "bold", color, stroke: line, strokeThickness: line ? 4 : 0, lineSpacing: -5, align: "center" }).setOrigin(0.5).setResolution(res);
     // the little picture, behind the board's window: 116 x 90, from its top's middle; Mochi's ground at GND
     const GND = 80, img = (key, w, x, y) => { const o = this.add.image(x, y, key); return o.setScale(w / o.width); };
     const part = (key, x, y, w, h) => this.add.image(-62 - x * 0.125, -3 - y * 0.125, key).setOrigin(0).setScale(0.125).setCrop(x, y, w, h); // the level's own scenery
@@ -1925,11 +2122,10 @@ const PlatformMixin = {
   // hit with a power on: the power goes instead of a paw (game.html hitHero)
   losePower(dir, x) {
     const h = this.hero;
-    this.invulnUntil = this.time.now + (this.inArena ? BOSS.MERCY : HERO_INVULN);
+    this.safeFor(HERO_INVULN);
     h.body.setVelocity(dir * 260, -220); this.busy = "hurt"; h.play("hurt");
     this.impact(h, (h.x + x) / 2, h.y - 70, 0.012);
     Sfx.yelp(); Sfx.powerDown();
-    this.tweens.add({ targets: h, alpha: 0.35, duration: 90, yoyo: true, repeat: 7, onComplete: () => h.setAlpha(1) });
     this.setPower(null);
   },
 
@@ -1991,7 +2187,7 @@ const PlatformMixin = {
   },
 
   newFloat(str, color) {
-    return this.add.text(0, 0, str, { font: "bold 16px Tahoma", color, stroke: "#06121a", strokeThickness: 4 }).setOrigin(0.5).setDepth(21).setVisible(false);
+    return this.add.text(0, 0, str, { font: "bold 19px " + FONT, color, stroke: "#06121a", strokeThickness: 4 }).setOrigin(0.5).setDepth(21).setVisible(false);
   },
 
   paintCounters(coinPop, flowerPop) {
@@ -2040,7 +2236,7 @@ const PlatformMixin = {
     const pick = (x, y, what) => {
       if (!S.some((s, i) => reached.has(i) && x >= s.x0 - 100 && x <= s.x1 + 100 && s.top >= y - 10 && s.top - y <= (s.v ? s.v * s.v / (2 * g) : apexFrom(s.top)) + 85)) problems.push(`out of reach: ${what} at ${Math.round(x)},${Math.round(y)}`);
     };
-    this.coins.forEach(c => c.x < WORLD && pick(c.x, c.y, "coin")); // past WORLD: the bonus room's, laid out by hand
+    this.coins.forEach(c => c.x < WORLD && pick(c.x, c.y, "coin")); // past WORLD: the secret room's, laid out by hand
     LV.flowers.forEach(([x, y]) => pick(x, y, "hibiscus"));
     console.log(problems.length ? problems.join("\n") : `level check: all ${S.length} surfaces, ${this.coins.length} coins and ${LV.flowers.length} hibiscus reachable (apex ${APEX.toFixed(0)} px, flat jump ${reach(0).toFixed(0)} px)`);
     window.levelProblems = problems;

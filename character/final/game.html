@@ -103,7 +103,7 @@
   }
   /* shown until the scene is built: the page is otherwise blank while Phaser and the pictures download */
   #loading { position: fixed; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center;
-             background: #0d1a22; color: #ffe066; font: bold 20px Georgia, serif; }
+             background: #0d1a22; color: #ffe066; font: bold 22px Baloo, Georgia, serif; }
   /* opening the game: the film "Nvetz Universe" (its script is below), which plays while the game loads. It fills the
      window: a phone's screen is wider than the film and takes a little off its top and bottom. A window nearly square
      would cut the name at its end, so there the whole width shows. Later loads (a level) show the note alone */
@@ -111,7 +111,7 @@
   #intro { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.5s; }
   @container (max-aspect-ratio: 5/4) { #intro { object-fit: contain; } }
   #loading button { position: absolute; right: 36px; bottom: 24px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px;
-                    background: rgba(11, 42, 48, 0.82); color: #e8f6f4; font: bold 16px Georgia, serif; cursor: pointer; }
+                    background: rgba(11, 42, 48, 0.82); color: #e8f6f4; font: bold 18px Baloo, Georgia, serif; cursor: pointer; }
   #loading button:hover { background: #0f5a60; }
   #loading button:focus-visible { outline: 2px solid #3fd1c4; outline-offset: 2px; }
   #loading:not(.on) button, .splash.on span { display: none; } /* .on: the film is running */
@@ -204,12 +204,12 @@ window.introOver = new Promise(over => {
             "overSignSharp": "over-sign-sharp.png", "overPlankSharp": "over-plank-sharp.png", "overGoSharp": "over-go-sharp.png", "overRestartSharp": "over-restart-sharp.png",
             "kpSky": "kp-sky.jpg", "kpMountains": "kp-mountains.png", "kpFields": "kp-fields.png", "kpFront": "kp-front.png",
             "kpGround": "kp-ground.png", "kpLedgeL": "kp-ledge-l.png", "kpLedgeR": "kp-ledge-r.png", "kpPlatform": "kp-platform.png",
-            "kpCoin": "kp-coin.png", "kpMist": "kp-mist.png", "kpFlag": "kp-flag.png", "kpGate": "kp-gate.png", "kpSign": "kp-sign.png", "level1CardSharp": "level1-card-sharp.png", "level2CardSharp": "level2-card-sharp.png", "level3CardSharp": "level3-card-sharp.png", "level4CardSharp": "level4-card-sharp.png",
-            "koMountains": "ko-mountains.png", "koFields": "ko-fields.png", "koFront": "ko-front.png", "koGround": "ko-ground.png", "koLedgeL": "ko-ledge-l.png", "koLedgeR": "ko-ledge-r.png", "koPlatform": "ko-platform.png", "koGate": "ko-gate.png",
-            "kbMountains": "kb-mountains.png", "kbFields": "kb-fields.png", "kbFront": "kb-front.png", "kbGround": "kb-ground.png", "kbLedgeL": "kb-ledge-l.png", "kbLedgeR": "kb-ledge-r.png", "kbPlatform": "kb-platform.png", "kbGate": "kb-gate.png",
-            "krMountains": "kr-mountains.png", "krFields": "kr-fields.png", "krFront": "kr-front.png", "krGround": "kr-ground.png", "krLedgeL": "kr-ledge-l.png", "krLedgeR": "kr-ledge-r.png", "krPlatform": "kr-platform.png", "krGate": "kr-gate.png", "krLeaf": "kr-leaf.png", "down1": "down-1.png", "down2": "down-2.png", "down3": "down-3.png", "down4": "down-4.png", "talkMochi": "talk-mochi.png", "talkbuffalo": "talk-buffalo.png", "talkgoose": "talk-goose.png", "talkoctopus": "talk-octopus.png", "talkorangutan": "talk-orangutan.png", 
+            "kpCoin": "kp-coin.png", "kpMist": "kp-mist.png", "kpFlag": "kp-flag.png", "kpSign": "kp-sign.png", "level1CardSharp": "level1-card-sharp.png", "level2CardSharp": "level2-card-sharp.png", "level3CardSharp": "level3-card-sharp.png", "level4CardSharp": "level4-card-sharp.png",
+            "koMountains": "ko-mountains.png", "koFields": "ko-fields.png", "koFront": "ko-front.png", "koGround": "ko-ground.png", "koLedgeL": "ko-ledge-l.png", "koLedgeR": "ko-ledge-r.png", "koPlatform": "ko-platform.png", 
+            "kbMountains": "kb-mountains.png", "kbFields": "kb-fields.png", "kbFront": "kb-front.png", "kbGround": "kb-ground.png", "kbLedgeL": "kb-ledge-l.png", "kbLedgeR": "kb-ledge-r.png", "kbPlatform": "kb-platform.png", 
+            "krMountains": "kr-mountains.png", "krFields": "kr-fields.png", "krFront": "kr-front.png", "krGround": "kr-ground.png", "krLedgeL": "kr-ledge-l.png", "krLedgeR": "kr-ledge-r.png", "krPlatform": "kr-platform.png", "krLeaf": "kr-leaf.png", "down1": "down-1.png", "down2": "down-2.png", "down3": "down-3.png", "down4": "down-4.png", "talkMochi": "talk-mochi.png", "talkbuffalo": "talk-buffalo.png", "talkgoose": "talk-goose.png", "talkoctopus": "talk-octopus.png", "talkorangutan": "talk-orangutan.png", 
             "puBlock": "pu-block.png", "puBlockUsed": "pu-block-used.png", "puCrate": "pu-crate.png", "puKetupat": "pu-ketupat.png", "puFire": "pu-fire.png", "puWau": "pu-wau.png", "puFireball": "pu-fireball.png", "puShell": "pu-shell.png", "puShellPeek": "pu-shell-peek.png", "krBall": "kr-ball.png", "krBallPeek": "kr-ball-peek.png",
-            "puWell": "pu-well.png", "puJar": "pu-jar.png", "level2Egg": "shot-egg.png", "level3Ink": "shot-ink.png", "puRock": "pu-rock.png", "puStump": "pu-stump.png", "puOneUp": "pu-oneup.png", "puRoom1": "pu-room1.jpg", "puRoom2": "pu-room2.jpg", "puRoom3": "pu-room3.jpg", "puRoom4": "pu-room4.jpg", "puDurian": "pu-durian.png", "goal1": "goal-1.png", "goal2": "goal-2.png", "goal3": "goal-3.png", "goal4": "goal-4.png", "goalMist": "goal-mist.png", "goalSpecial": "goal-special.png", "goalCheckpoint": "goal-checkpoint.png", "level1Teach": "teach.png", "itemKetupat": "item-ketupat.png", "itemFire": "item-fire.png", "itemWau": "item-wau.png", "itemOneUp": "item-oneup.png", "goalGatekp": "goal-gate-kp.png", "goalGatekb": "goal-gate-kb.png", "goalGateko": "goal-gate-ko.png", "goalGatekr": "goal-gate-kr.png", "mapSpecial": "map-special.png"},
+            "puWell": "pu-well.png", "puJar": "pu-jar.png", "level2Egg": "shot-egg.png", "level3Ink": "shot-ink.png", "puRock": "pu-rock.png", "puStump": "pu-stump.png", "puOneUp": "pu-oneup.png", "roomSwim": "room-swim.png", "roomGlow": "room-glow.png", "roomTree": "room-tree.png", "roomCoins": "room-coins.png", "roomRain": "room-rain.png", "roomCannon": "room-cannon.png", "puCannon": "pu-cannon.png", "puShroom": "pu-shroom.png", "clue1": "clue-1.jpg", "clue2": "clue-2.jpg", "clue3": "clue-3.jpg", "clue4": "clue-4.jpg", "specialWorld": "special-world.jpg", "puRoom1": "pu-room1.jpg", "puRoom2": "pu-room2.jpg", "puRoom3": "pu-room3.jpg", "puRoom4": "pu-room4.jpg", "puDurian": "pu-durian.png", "goal1": "goal-1.png", "goal2": "goal-2.png", "goal3": "goal-3.png", "goal4": "goal-4.png", "goalMist": "goal-mist.png", "goalSpecial": "goal-special.png", "goalCheckpoint": "goal-checkpoint.png", "level1Teach": "teach.png", "itemKetupat": "item-ketupat.png", "itemFire": "item-fire.png", "itemWau": "item-wau.png", "itemOneUp": "item-oneup.png", "goalGatekp": "goal-gate-kp.png", "goalGatekb": "goal-gate-kb.png", "goalGateko": "goal-gate-ko.png", "goalGatekr": "goal-gate-kr.png", "mapSpecial": "map-special.png"},
   "atlas": {"hero": ["hero-teal.png", "hero-teal-phaser.json"], "heroIdle": ["hero-idle.png", "hero-idle-phaser.json"], "boss": ["boss.png", "boss-phaser.json"],
             "goose": ["goose.png", "goose-phaser.json"], "gooseIdle": ["goose-idle.png", "goose-idle-phaser.json"], "duckling": ["duckling.png", "duckling-phaser.json"],
             "rooster": ["rooster.png", "rooster-phaser.json"], "seagull": ["seagull.png", "seagull-phaser.json"], "turtle": ["turtle.png", "turtle-phaser.json"], "octopusIdle": ["octopus-idle.png", "octopus-idle-phaser.json"], "turkey": ["turkey.png", "turkey-phaser.json"],
@@ -225,8 +225,8 @@ window.introOver = new Promise(over => {
             "acorn": ["acorn.png", "acorn-phaser.json"], "bee": ["bee.png", "bee-phaser.json"],
             "buffalo": ["buffalo.png", "buffalo-phaser.json"], "buffaloIdle": ["buffalo-idle.png", "buffalo-idle-phaser.json"], "snake": ["snake.png", "snake-phaser.json"]},
   "spritesheet": {"selMochi": ["sel-mochi.png", 317, 438], "selCheer": ["sel-cheer.png", 395, 541], "selCapybara": ["sel-capybara.png", 339, 364], "selBird": ["sel-bird.png", 295, 359],
-                  "pad": ["pad.png", 192], "padStick": ["pad-stick.png", 288], "fxDust": ["fx-dust.png", 300, 89], "fxHit": ["fx-hit.png", 300, 245], "kpLife": ["kp-life.png", 72, 77], "koLife": ["ko-life.png", 104, 96], "kbLife": ["kb-life.png", 200, 97], "kpCoinSpin": ["kp-coin-spin.png", 192], "portalSheet": ["portal-sheet.png", 372, 300], "level1Card": ["level1-card-anim.png", 760, 272], "level2Card": ["level2-card-anim.png", 600, 392], "level3Card": ["level3-card-anim.png", 600, 389], "level4Card": ["level4-card-anim.png", 600, 396],
-                  "down1Anim": ["down-1-anim.png", 506, 299], "down2Anim": ["down-2-anim.png", 480, 259], "down3Anim": ["down-3-anim.png", 496, 278], "down4Anim": ["down-4-anim.png", 516, 321], "goal1Anim": ["goal-1-anim.png", 528, 256], "goal2Anim": ["goal-2-anim.png", 538, 330], "goal3Anim": ["goal-3-anim.png", 510, 270], "goal4Anim": ["goal-4-anim.png", 480, 281], "goalCheckpointAnim": ["goal-checkpoint-anim.png", 576, 341], "goalGatekbAnim": ["goal-gate-kb-anim.png", 548, 294], "goalGatekoAnim": ["goal-gate-ko-anim.png", 576, 462], "goalGatekpAnim": ["goal-gate-kp-anim.png", 532, 446], "goalGatekrAnim": ["goal-gate-kr-anim.png", 480, 348], "goalMistAnim": ["goal-mist-anim.png", 524, 270], "goalSpecialAnim": ["goal-special-anim.png", 570, 266], "itemFireAnim": ["item-fire-anim.png", 576, 339], "itemKetupatAnim": ["item-ketupat-anim.png", 576, 231], "itemOneUpAnim": ["item-oneup-anim.png", 514, 225], "itemWauAnim": ["item-wau-anim.png", 516, 188], "hudPanel": ["hud-panel-anim.png", 668, 304], "hudTimer": ["hud-timer-anim.png", 487, 194], "hudPill": ["hud-pill-anim.png", 394, 180], "hudGear": ["hud-gear-anim.png", 194, 188], "hudBoss": ["hud-boss-anim.png", 502, 162], "hudBossGoose": ["hud-boss-goose-anim.png", 502, 162], "hudBossOctopus": ["hud-boss-octopus-anim.png", 502, 162], "hudBossOrangutan": ["hud-boss-orangutan-anim.png", 502, 162], "hudPortrait": ["hud-portrait-anim.png", 256, 306], "titleBird": ["title-bird.png", 318, 265], "titleCapybara": ["title-capybara.png", 295, 367], "titleMochi": ["title-mochi.png", 378, 434], "titleMochi2": ["title-mochi-2.png", 378, 434], "titleBulldog": ["title-bulldog.png", 339, 338],
+                  "pad": ["pad.png", 192], "padStick": ["pad-stick.png", 288], "fxDust": ["fx-dust.png", 300, 89], "fxHit": ["fx-hit.png", 300, 245], "kpLife": ["kp-life.png", 72, 77], "koLife": ["ko-life.png", 104, 96], "kbLife": ["kb-life.png", 200, 97], "kpCoinSpin": ["kp-coin-spin.png", 192], "portalSheet": ["portal-sheet.png", 444, 340], "kpGate": ["kp-gate.png", 445, 540], "koGate": ["ko-gate.png", 937, 540], "kbGate": ["kb-gate.png", 890, 540], "krGate": ["kr-gate.png", 507, 540], "level1Card": ["level1-card-anim.png", 760, 272], "level2Card": ["level2-card-anim.png", 600, 392], "level3Card": ["level3-card-anim.png", 600, 389], "level4Card": ["level4-card-anim.png", 600, 396],
+                  "down1Anim": ["down-1-anim.png", 506, 299], "down2Anim": ["down-2-anim.png", 480, 259], "down3Anim": ["down-3-anim.png", 496, 278], "down4Anim": ["down-4-anim.png", 516, 321], "goal1Anim": ["goal-1-anim.png", 528, 256], "goal2Anim": ["goal-2-anim.png", 538, 330], "goal3Anim": ["goal-3-anim.png", 510, 270], "goal4Anim": ["goal-4-anim.png", 480, 281], "goalCheckpointAnim": ["goal-checkpoint-anim.png", 576, 341], "goalGatekbAnim": ["goal-gate-kb-anim.png", 480, 295], "goalGatekoAnim": ["goal-gate-ko-anim.png", 576, 384], "goalGatekpAnim": ["goal-gate-kp-anim.png", 510, 466], "goalGatekrAnim": ["goal-gate-kr-anim.png", 576, 526], "roomSwimAnim": ["room-swim-anim.png", 552, 251], "roomGlowAnim": ["room-glow-anim.png", 512, 254], "roomTreeAnim": ["room-tree-anim.png", 516, 154], "roomCoinsAnim": ["room-coins-anim.png", 480, 181], "roomRainAnim": ["room-rain-anim.png", 526, 245], "roomCannonAnim": ["room-cannon-anim.png", 514, 329], "goalMistAnim": ["goal-mist-anim.png", 524, 270], "goalSpecialAnim": ["goal-special-anim.png", 570, 266], "itemFireAnim": ["item-fire-anim.png", 576, 339], "itemKetupatAnim": ["item-ketupat-anim.png", 576, 231], "itemOneUpAnim": ["item-oneup-anim.png", 514, 225], "itemWauAnim": ["item-wau-anim.png", 516, 188], "hudPanel": ["hud-panel-anim.png", 668, 304], "hudTimer": ["hud-timer-anim.png", 487, 194], "hudPill": ["hud-pill-anim.png", 394, 180], "hudGear": ["hud-gear-anim.png", 194, 188], "hudBoss": ["hud-boss-anim.png", 502, 162], "hudBossGoose": ["hud-boss-goose-anim.png", 502, 162], "hudBossOctopus": ["hud-boss-octopus-anim.png", 502, 162], "hudBossOrangutan": ["hud-boss-orangutan-anim.png", 502, 162], "hudPortrait": ["hud-portrait-anim.png", 256, 306], "titleBird": ["title-bird.png", 318, 265], "titleCapybara": ["title-capybara.png", 295, 367], "titleMochi": ["title-mochi.png", 378, 434], "titleMochi2": ["title-mochi-2.png", 378, 434], "titleBulldog": ["title-bulldog.png", 339, 338],
                   "clearSign": ["clear-sign-anim.png", 580, 167], "clearBar": ["clear-bar-anim.png", 579, 58], "clearBest": ["clear-best-anim.png", 142, 48], "clearNext": ["clear-next-anim.png", 260, 66], "clearAgain": ["clear-again-anim.png", 245, 66],
                   "overSign": ["over-sign-anim.png", 580, 170], "overPlank": ["over-plank-anim.png", 568, 56], "overGo": ["over-go-anim.png", 264, 67], "overRestart": ["over-restart-anim.png", 264, 67]}
 }
@@ -277,7 +277,7 @@ const ATTACK_BUFFER = 350; // ms a tap of X waits for Mochi to be free   // ms a
 // ATTACK_RECOVER times faster, and from ATTACK_CANCEL ms after the strike moving, a jump or the next press cuts it short
 const ATTACK_WINDUP = 2.2, ATTACK_RECOVER = 1.25, ATTACK_CANCEL = 90;
 const LIVES = 3, LIFE_COINS = 100; // platform levels: lives a run starts with; every LIFE_COINS coins gives one more
-const HERO_INVULN = 900;  // ms after a hit before the cat can be hit again
+const HERO_INVULN = 2000; // ms after a hit before the cat can be hit again: it blinks for as long (safeFor)
 const MONSTER_WAKE = 420; // a small monster this close to the cat (px between centres) starts hopping at it
 
 // ten levels, each a place with small monsters on the way and a boss at its end, stronger level by level. Only the
@@ -363,6 +363,7 @@ const MAP_MARK_H = 0.15;
 // of the beach) is a trophy: lit once a stage is found, it counts them. Not in LEVELS: it never opens a level
 const SPECIAL = 11, SPECIAL_FROM = [1, 2, 3], SPECIAL_STOP = [0.935, 0.29];
 const MAP_TOP = 40;
+const FONT = "Baloo,Tahoma,sans-serif"; // no spaces: Phaser cuts "bold 16px <font>" at them. All the game's own words; Tahoma for the few signs Baloo has none of (arrows, x of lives)
 document.fonts?.load("bold 20px Baloo"); // drawn on canvases only, which do not wait for a font
 const MAP_MARK_MIN = 0.6; // the smallest the markers get (against their 16:9 size) on far-off window shapes
 const MAP_HALO = 60; // px of soft gold round the chosen marker (in its picture)
@@ -381,7 +382,7 @@ const progress = {
     try { localStorage.setItem("nvetz.l" + n, JSON.stringify(kept)); } catch {}
     return better && !!old;
   },
-  // the levels whose special stage Mochi has been into
+  // the levels whose Special World Mochi has been into
   get specials() { try { return JSON.parse(localStorage.getItem("nvetz.special")) || []; } catch { return []; } },
   found(n) { const f = this.specials; if (!f.includes(n)) try { localStorage.setItem("nvetz.special", JSON.stringify([...f, n].sort())); } catch {} },
 };
@@ -392,7 +393,7 @@ const HUD_S = 0.8 * HUD_K; // the Mochi panel is laid out at full size below, th
 const HUD_DX = 8.4, HUD_DY = 7.7; // screen px the panel is nudged in by, so the stars on its top-left stay on screen
 const PORTRAIT_X = 59.2 + HUD_DX / HUD_S, PORTRAIT_Y = 55.5 + HUD_DY / HUD_S, PAW_X = 134.6 + HUD_DX / HUD_S, PAW_Y = 65.8 + HUD_DY / HUD_S, PAW_GAP = 27.9;
 const POWER_X = 250, POWER_Y = 122; // the power-up's icon (platform levels), under the mana bar's end, in the panel's px
-const LIVES_X = 262, LIVES_Y = 43; // the lives count (platform levels): right edge on the name plate, in the panel's px
+const LIVES_X = 262, LIVES_Y = 47; // the lives count (platform levels): right edge on the name plate, in the panel's px
 const PANEL_X = -8.25 * HUD_K + HUD_DX, PANEL_Y = -14.5 * HUD_K + HUD_DY, PANEL_S = 0.373 * HUD_K;
 const GEAR_X = 28 * HUD_K, GEAR_Y = 36 * HUD_K + 8, GEAR_R = 19 * HUD_K; // the ⚙ settings button: centre (in from the right edge) and radius
 const HUD_BOTTOM = 170; // the HUD's pieces end above this line
@@ -400,8 +401,8 @@ const GEAR_S = 0.28 * HUD_K, ROW_S = 0.36 * HUD_K; // hudGear piece scale (its c
 const PAD_FRAME = { left: 0, right: 1, run: 2, jump: 3, claw: 4, gear: 5 }; // pad.png: one button per 192 px cell
 // the boss plate (build_hud3.py; the older build_boss_hud.py kit is not used), Mochi's panel mirrored: in its sharp image's pixels, the three
 // HP sockets, the portrait ring's centre and inside radius, and the middle of the name half of the plate
-// the Nvetz Mist plate's (goal-mist.png) round badge, where the count goes: its middle as shares of the plate
-const MIST_BADGE = [0.846, 0.49];
+// the round badge on a plate with a count (countPlate): its middle and its radius as shares of the plate
+const BADGE = { goalMist: [0.846, 0.49, 0.1], roomCoins: [0.128, 0.532, 0.107] };
 const BOSS_PLATE = { bar: [212, 157, 770, 201], name: [482, 112] }; // build_hud3.py (the plates agree within 3 px): the health bar's box, the name's middle
 const BOSS_S = 31.5 * HUD_K / 88.8; // drawn so its ring is as big as Mochi's
 const BOSS_NAME_W = 500 * BOSS_S; // the name bar's clear width
@@ -672,12 +673,15 @@ class Game extends Phaser.Scene {
     const atlases = new Set(["hero", "heroIdle", ...cast, ...cast.map(a => a + "Idle")]);
     return key => {
       if (key in ASSETS.atlas) return atlases.has(key);
+      if (key === "mapClose") return true; // borrowed: the way out of the puzzle
       if (menu.test(key)) return false;
       let m;
       if (/^bg\d+$/.test(key)) return key === L.bg;
-      if ((m = /^(?:goal|down|level|puRoom)(\d+)/.exec(key))) return m[1] === n;
+      if ((m = /^(?:goal|down|level|puRoom|clue)(\d+)/.exec(key))) return m[1] === n;
       if ((m = /^goalGate(k[pobr])/.exec(key))) return m[1] === art;
-        if ((m = /^(k[pobr])(?:Mountains|Fields|Front|Ground|Ledge|Platform|Gate|Leaf|Ball|Life)/.exec(key))) return m[1] === art;
+      if ((m = /^(?:pu(?=Cannon$|Shroom$)|room)(Swim|Rain|Coins|Cannon|Glow|Tree|Shroom)/.exec(key)))
+        return L.data?.secret?.play === ({ Coins: "rain", Tree: "glow", Shroom: "glow" }[m[1]] ?? m[1].toLowerCase());
+      if ((m = /^(k[pobr])(?:Mountains|Fields|Front|Ground|Ledge|Platform|Gate|Leaf|Ball|Life)/.exec(key))) return m[1] === art;
       if ((m = /^(hudBoss.*?)(?:Sharp|Face)?$/.exec(key))) return m[1] === plate;
       if ((m = /^talk([a-z]+)$/.exec(key))) return m[1] === this.BC.atlas; // the bosses' portraits; Mochi: always
       return true;
@@ -848,7 +852,7 @@ class Game extends Phaser.Scene {
     if (this.touch) this.buildPad();
     this.hero.play("idle");
     if (this.L.card) this.levelCard(this.L.card);
-    else this.say(`LEVEL ${this.levelN}  ·  ${this.L.place.toUpperCase()}`, 2200);
+    else this.say(`LEVEL ${this.levelN}: ${this.L.place.toUpperCase()}`, 2200);
   }
 
   // taps press the same Phaser keys the keyboard does, so every key check in the game works for touch unchanged
@@ -879,6 +883,7 @@ class Game extends Phaser.Scene {
         if (i >= 0) { this.pauseIndex = i; this.paintPause(); this.pauseChoose(i); }
         return;
       }
+      if (this.puzzle) return this.tapPuzzle(x, y);
       if (near({ x: this.gearX(), y: GEAR_Y }, GEAR_R + 6)) this.setPaused(true);
       else if (this.story) this.storySkip();
       return;
@@ -953,7 +958,7 @@ class Game extends Phaser.Scene {
   }
 
   padPress(p) {
-    if (!this.pad || !this.started || this.won || this.paused || this.story) return;
+    if (!this.pad || !this.started || this.won || this.paused || this.story || this.puzzle) return;
     const z = this.scale.gameSize.height / H, x = p.x / z, y = p.y / z;
     const prev = this.padTouch.get(p.id) || null, stick = this.pad[0];
     if (prev?.stick) return this.stickMove(prev, x, y); // the stick keeps its thumb wherever it slides
@@ -1059,11 +1064,11 @@ class Game extends Phaser.Scene {
     const g = this.add.graphics().fillStyle(0x061018, 0.6).fillRect(0, 0, VW, H)
       .fillStyle(0x0b2a30, 0.95).fillRoundedRect(cx - pw / 2, py, pw, ph, 14).lineStyle(3, 0xf2c14e, 1).strokeRoundedRect(cx - pw / 2, py, pw, ph, 14)
       .lineStyle(1, 0x3fd1c4, 0.6).strokeRoundedRect(cx - pw / 2 + 5, py + 5, pw - 10, ph - 10, 10);
-    c.add([g, this.add.text(cx, py + 28, "PAUSED", { font: "bold 20px Georgia", color: "#ffe066", stroke: "#06242a", strokeThickness: 3 }).setOrigin(0.5)]);
+    c.add([g, this.add.text(cx, py + 28, "PAUSED", { font: "bold 23px " + FONT, color: "#ffe066", stroke: "#06242a", strokeThickness: 3 }).setOrigin(0.5)]);
     // the main menu's button art
     this.pauseBtns = [0, 1, 2, 3, 4].map(i => {
       const y = py + 74 + i * 52, b = this.add.image(cx, y, "btnOff");
-      const t = this.add.text(cx, y, "", { font: "bold 17px Georgia", color: "#ffffff", stroke: "#06242a", strokeThickness: 2 }).setOrigin(0.5);
+      const t = this.add.text(cx, y, "", { font: "bold 19px " + FONT, color: "#ffffff", stroke: "#06242a", strokeThickness: 2 }).setOrigin(0.5);
       c.add([b, t]);
       return { b, t };
     });
@@ -1137,9 +1142,10 @@ class Game extends Phaser.Scene {
     if (this.gear) { this.drawGear(); this.layoutPanel(); }
     if (this.pauseCard) { this.pauseCard.destroy(); this.buildPause(); } // re-centre the open settings panel
     if (this.banner) this.banner.setPosition(this.viewW() / 2, this.viewW() < 700 ? 154 : 110); // a narrow view: under the boss's plate, not across it
-    if (this.inRoom) this.fitRoom(); // the bonus room stays as wide as the window
+    if (this.inRoom) this.fitRoom(); // a secret room stays as wide as the window
     else if (this.inArena) this.setArena(true); // and the arena one view
     if (this.talk) this.drawTalk();
+    if (this.puzzle) this.drawPuzzle();
     if (this.boss) this.drawHud();
     if (this.platHud) this.layoutPlatHud();
     if (this.pad) this.layoutPad();
@@ -1160,7 +1166,7 @@ class Game extends Phaser.Scene {
     this.titleShown = this.titleView;
     if (this.titleView === "select") return this.buildSelect(fresh);
     if (this.titleView === "levels") return this.buildLevels();
-    const VW = this.viewW(), cx = VW / 2, foot = { font: "bold 11px Georgia", color: "#ffffff" };
+    const VW = this.viewW(), cx = VW / 2, foot = { font: "bold 13px " + FONT, color: "#ffffff" };
     const c = this.titleCard = this.add.container(0, 0).setScrollFactor(0).setDepth(30);
     this.titleTweens = [];
     const bg = this.add.image(cx, H / 2, "menuBg"); // title art (title2/bg.png)
@@ -1261,9 +1267,9 @@ class Game extends Phaser.Scene {
     // the level map's corner pieces; at the bottom a wooden name board like the stages, its button on the right
     const ui = Math.min(1, VW / 640), pw = Math.min(VW - 24, 440), pk = pw / 440, board = this.textures.get("selPanel").getSourceImage();
     const py = H - 5 - pw * board.height / board.width / 2, left = cx - pw / 2 + 63 * pk;
-    const body = (px, color) => ({ fontFamily: "Trebuchet MS, Tahoma, sans-serif", fontSize: Math.round(px * pk) + "px", color });
+    const body = (px, color) => ({ fontFamily: FONT, fontSize: Math.round(px * pk) + "px", color });
     const tt = this.add.image(cx, 22, "mapTitle").setScale(0.33 * ui, 0.25 * ui);
-    const tx = this.add.text(cx, 21, "SELECT CHARACTER", { font: `bold ${Math.round(14 * ui)}px Georgia`, color: "#24343a" }).setOrigin(0.5);
+    const tx = this.add.text(cx, 21, "SELECT CHARACTER", { font: `bold ${Math.round(16 * ui)}px ${FONT}`, color: "#24343a" }).setOrigin(0.5);
     this.mapBack = { x: 26 + this.barW(), y: 24 }; this.mapClose = { x: VW - 26, y: 24 };
     this.selectArrows = [{ x: 30 + this.barW(), y: 236 }, { x: VW - 30, y: 236 }];
     const round = (p, key) => this.add.image(p.x, p.y, key).setScale(40 / 120);
@@ -1273,7 +1279,7 @@ class Game extends Phaser.Scene {
     const panel = this.add.image(cx, py, "selPanel").setScale(pw / board.width);
     const flower = this.add.image(cx - pw / 2 + 24 * pk, py - 14 * pk, "selFlower").setScale(0.26 * pk);
     tween({ targets: flower, angle: { from: -5, to: 5 }, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    this.selectName = this.add.text(left, py - 8.5 * pk, "", { font: `bold ${Math.round(15 * pk)}px Georgia`, color: "#3a1f0b" }).setOrigin(0, 0.5);
+    this.selectName = this.add.text(left, py - 8.5 * pk, "", { font: `bold ${Math.round(17 * pk)}px ${FONT}`, color: "#3a1f0b" }).setOrigin(0, 0.5);
     this.selectInfo = this.add.text(left, py + 8 * pk, "", body(12, "#54321a")).setOrigin(0, 0.5);
     this.mapPlay = { x: cx + pw / 2 - 74 * pk, y: py, rx: 54 * pk, ry: 19 * pk };
     this.mapPlayImg = this.add.image(this.mapPlay.x, this.mapPlay.y, "selBtn");
@@ -1360,7 +1366,7 @@ class Game extends Phaser.Scene {
       const ly = y + 9 * k, lw = (icon ? 64 : 50) * k + (sp ? 22 * k : 0);
       const label = this.add.image(x, ly, "mapLabel").setScale(lw / 240 * 1.06, 25 * k / 84);
       const text = this.add.text(x + (icon ? 8 * k : 0), ly - 1 * k, sp ? "Special" : "Lv." + n,
-        { fontFamily: "Trebuchet MS, Tahoma, sans-serif", fontStyle: "bold", fontSize: Math.round(13 * k) + "px", color: open ? "#24343a" : "#7b8588" }).setOrigin(0.5);
+        { fontFamily: FONT, fontStyle: "bold", fontSize: Math.round(13 * k) + "px", color: open ? "#24343a" : "#7b8588" }).setOrigin(0.5);
       const parts = [shadow, halo, img, label, text];
       if (icon) parts.push(this.add.image(x - lw / 2 + 11 * k, ly - 1 * k, icon).setScale(19 * k / 72));
       c.add(parts);
@@ -1373,18 +1379,18 @@ class Game extends Phaser.Scene {
     // the UI over the map, kept to the corners and the bottom edge: title, back, close, the chosen level and PLAY
     // (ui: narrow windows shrink the corner pieces a little, set above)
     const tt = this.add.image(VW / 2, 22, "mapTitle").setScale(0.25 * ui);
-    const tx = this.add.text(VW / 2, 21, "SELECT LEVEL", { font: `bold ${Math.round(14 * ui)}px Georgia`, color: "#24343a" }).setOrigin(0.5);
+    const tx = this.add.text(VW / 2, 21, "SELECT LEVEL", { font: `bold ${Math.round(16 * ui)}px ${FONT}`, color: "#24343a" }).setOrigin(0.5);
     this.mapBack = { x: 26 + this.barW(), y: 24, r: 18 }; this.mapClose = { x: VW - 26, y: 24, r: 18 };
     const back = this.add.image(this.mapBack.x, this.mapBack.y, "mapBack").setScale(40 / 120);
     const close = this.add.image(this.mapClose.x, this.mapClose.y, "mapClose").setScale(40 / 120);
     const panel = this.add.image(VW / 2, py, "mapPanel").setScale(pw / 1500);
     const pk = pw / 420, left = panelL + 16 * pk;
-    this.mapTitleText = this.add.text(left, py - 9 * pk, "", { font: `bold ${Math.round(15 * pk)}px Georgia`, color: "#24343a" }).setOrigin(0, 0.5);
-    this.levelInfo = this.add.text(left, py + 10 * pk, "", { fontFamily: "Trebuchet MS, Tahoma, sans-serif", fontSize: Math.round(12 * pk) + "px", color: "#4b5a5e" }).setOrigin(0, 0.5);
+    this.mapTitleText = this.add.text(left, py - 9 * pk, "", { font: `bold ${Math.round(17 * pk)}px ${FONT}`, color: "#24343a" }).setOrigin(0, 0.5);
+    this.levelInfo = this.add.text(left, py + 10 * pk, "", { fontFamily: FONT, fontSize: Math.round(12 * pk) + "px", color: "#4b5a5e" }).setOrigin(0, 0.5);
     this.mapPlay = { x: panelR - 58 * pk, y: py - 1, rx: 48 * pk, ry: 17 * pk };
     this.mapPlayImg = this.add.image(this.mapPlay.x, this.mapPlay.y, "mapPlay").setScale(108 * pk / 330);
     this.mapPlayText = this.add.text(this.mapPlay.x, this.mapPlay.y - 2 * pk, "Play",
-      { fontFamily: "Trebuchet MS, Tahoma, sans-serif", fontStyle: "bold", fontSize: Math.round(16 * pk) + "px", color: "#fff8e8" }).setOrigin(0.5);
+      { fontFamily: FONT, fontStyle: "bold", fontSize: Math.round(16 * pk) + "px", color: "#fff8e8" }).setOrigin(0.5);
     c.add([tt, tx, back, close, panel, this.mapTitleText, this.levelInfo, this.mapPlayImg, this.mapPlayText]);
     this.mapHover = null;
     this.paintLevels();
@@ -1426,17 +1432,17 @@ class Game extends Phaser.Scene {
     this.titleTweens.push(this.mapBob);
     if (n === SPECIAL) { // a trophy: played only through a level's portal
       const found = progress.specials.length;
-      this.mapTitleText.setText("Special World · Misty Tea Hills");
-      this.levelInfo.setText(`${found}/${SPECIAL_FROM.length} found · all 5 Nvetz Mist in a level opens its portal`);
+      this.mapTitleText.setText("Special World: Misty Tea Hills");
+      this.levelInfo.setText(`${found}/${SPECIAL_FROM.length} found, all 5 Nvetz Mist in a level opens its portal`);
       this.mapPlayImg.setTexture(this.mapTexture("mapPlay", "grey"));
       this.mapPlayText.setText(found ? "Found" : "Locked");
       return;
     }
     const L = LEVELS[n], open = progress.open(n);
     const goal = !L ? "Coming soon" : L.type !== "platform" ? `Boss: ${L.boss.name}`
-      : st ? `${st.stars ? "★".repeat(st.stars) + "☆".repeat(3 - st.stars) + " · " : ""}Best: ${st.coins} coins · ${st.flowers}/5 Nvetz Mist${st.score ? ` · ${st.score}` : ""}`
+      : st ? `${st.stars ? "★".repeat(st.stars) + "☆".repeat(3 - st.stars) + " | " : ""}Best: ${st.coins} coins | ${st.flowers}/5 Nvetz Mist${st.score ? ` | ${st.score}` : ""}`
       : `Find 5 Nvetz Mist, beat the ${L.boss.name}`;
-    this.mapTitleText.setText(`Level ${n} · ${place}`);
+    this.mapTitleText.setText(`Level ${n}: ${place}`);
     this.levelInfo.setText(!L ? "Coming soon" : open ? goal : "Clear the level before it first");
     this.mapPlayImg.setTexture(open ? "mapPlay" : this.mapTexture("mapPlay", "grey"));
     this.mapPlayText.setText(open ? "Play" : "Locked");
@@ -1564,7 +1570,7 @@ class Game extends Phaser.Scene {
     this.menuCursor = this.add.graphics(); // the sound icon, over the button art
     c.add(this.menuCursor);
     this.menuTexts = labels.map((label, i) => {
-      const t = this.add.text(cx, 244 + i * 48, label, { font: "bold 17px Georgia", color: "#ffffff", stroke: "#06242a", strokeThickness: 2 }).setOrigin(0.5);
+      const t = this.add.text(cx, 244 + i * 48, label, { font: "bold 19px " + FONT, color: "#ffffff", stroke: "#06242a", strokeThickness: 2 }).setOrigin(0.5);
       c.add(t);
       return t;
     });
@@ -1590,16 +1596,16 @@ class Game extends Phaser.Scene {
     const g = this.add.graphics().fillStyle(0x0b2a30, 0.92).fillRoundedRect(px, py, pw, ph, 14).lineStyle(3, 0xf2c14e, 1).strokeRoundedRect(px, py, pw, ph, 14)
       .lineStyle(1, 0x3fd1c4, 0.6).strokeRoundedRect(px + 5, py + 5, pw - 10, ph - 10, 10);
     c.add(g);
-    c.add(this.add.text(cx, py + 16, "CONTROLS", { font: "bold 15px Georgia", color: "#ffe066" }).setOrigin(0.5));
+    c.add(this.add.text(cx, py + 16, "CONTROLS", { font: "bold 17px " + FONT, color: "#ffe066" }).setOrigin(0.5));
     rows.forEach(([key, act], i) => {
       const y = py + 48 + i * 28, right = px + 130;
-      const kt = this.add.text(0, y, key, { font: "bold 13px Tahoma", color: "#0b1e26" }).setOrigin(0.5);
+      const kt = this.add.text(0, y, key, { font: "bold 15px " + FONT, color: "#0b1e26" }).setOrigin(0.5);
       const kw = Math.max(30, kt.width + 18);
       kt.setX(right - kw / 2);
       g.fillStyle(0x9fb8bf, 1).fillRoundedRect(right - kw, y - 10, kw, 23, 5); // keycap edge
       g.fillStyle(0xe8f6f4, 1).fillRoundedRect(right - kw, y - 12, kw, 22, 5);
       c.add(kt);
-      c.add(this.add.text(right + 16, y, act, { font: "15px Tahoma", color: "#e8f6f4" }).setOrigin(0, 0.5));
+      c.add(this.add.text(right + 16, y, act, { font: "bold 15px " + FONT, color: "#e8f6f4" }).setOrigin(0, 0.5));
     });
   }
 
@@ -1699,7 +1705,7 @@ class Game extends Phaser.Scene {
     const y0 = keys.length ? -40 : 0; // with control lines, everything moves up to make room
     const VW = this.viewW();
     c.add(this.add.rectangle(VW / 2, H / 2, VW, H, 0x10202a, keys.length ? 0.65 : 0.55));
-    if (title) c.add(this.add.text(VW / 2, H / 2 - 60 + y0, title, { font: "bold 64px Tahoma", color: "#fff", stroke: "#0d4a4a", strokeThickness: 8 }).setOrigin(0.5));
+    if (title) c.add(this.add.text(VW / 2, H / 2 - 60 + y0, title, { font: "bold 75px " + FONT, color: "#fff", stroke: "#0d4a4a", strokeThickness: 8 }).setOrigin(0.5));
     else {
       const logo = this.add.image(VW / 2, H / 2 - 74 + y0, "logo").setScale(0.25); // 1120px source drawn 280 wide: sharp at the 2x camera zoom
       // soft white glow keeps the dark letters readable on the dim backdrop; the logo itself stays unaltered (WebGL only)
@@ -1709,9 +1715,9 @@ class Game extends Phaser.Scene {
       }
       c.add(logo);
     }
-    c.add(this.add.text(VW / 2, H / 2 + 6 + y0, sub, { font: "20px Tahoma", color: "#e8f6f4", stroke: "#000", strokeThickness: 2 }).setOrigin(0.5));
-    keys.forEach((line, i) => c.add(this.add.text(VW / 2, H / 2 + 6 + i * 26, line, { font: "16px Tahoma", color: "#cfe3e8", stroke: "#000", strokeThickness: 2 }).setOrigin(0.5)));
-    const t = this.add.text(VW / 2, H / 2 + 60 + (keys.length ? 26 : 0), hint, { font: "bold 18px Tahoma", color: "#ffe066", stroke: "#000", strokeThickness: 3 }).setOrigin(0.5);
+    c.add(this.add.text(VW / 2, H / 2 + 6 + y0, sub, { font: "bold 23px " + FONT, color: "#e8f6f4", stroke: "#000", strokeThickness: 2 }).setOrigin(0.5));
+    keys.forEach((line, i) => c.add(this.add.text(VW / 2, H / 2 + 6 + i * 26, line, { font: "bold 19px " + FONT, color: "#cfe3e8", stroke: "#000", strokeThickness: 2 }).setOrigin(0.5)));
+    const t = this.add.text(VW / 2, H / 2 + 60 + (keys.length ? 26 : 0), hint, { font: "bold 21px " + FONT, color: "#ffe066", stroke: "#000", strokeThickness: 3 }).setOrigin(0.5);
     c.add(t);
     this.tweens.add({ targets: t, alpha: 0.3, duration: 600, yoyo: true, repeat: -1 });
     return c;
@@ -1738,7 +1744,7 @@ class Game extends Phaser.Scene {
     // the bar's numbers sit in its slots: x in the 1158-wide still, from its centre
     const bar = piece("clearBar", cx, 214);
     const t = (x, str, maxW, centre) => {
-      const o = this.add.text(x - 579, -1, str, { font: "bold 30px Tahoma", color: "#fff", stroke: "#3a1d08", strokeThickness: 6 }).setOrigin(centre ? 0.5 : 0, 0.5);
+      const o = this.add.text(x - 579, -1, str, { font: "bold 35px " + FONT, color: "#fff", stroke: "#3a1d08", strokeThickness: 6 }).setOrigin(centre ? 0.5 : 0, 0.5);
       if (o.width > maxW) o.setScale(maxW / o.width);
       bar.add(o);
     };
@@ -1781,9 +1787,9 @@ class Game extends Phaser.Scene {
       this.tweens.add({ targets: st, scale: 1, angle: on ? 360 : 0, delay: 1300 + i * 260, duration: 420, ease: "Back.easeOut",
         onStart: () => on && Sfx.star(i) });
     }
-    const font = { font: "bold 18px Tahoma", color: "#fff", stroke: "#06121a", strokeThickness: 5 };
+    const font = { font: "bold 21px " + FONT, color: "#fff", stroke: "#06121a", strokeThickness: 5 };
     const score = this.add.text(cx, 372, `Score ${r.score}`, font).setOrigin(0.5).setAlpha(0);
-    const bonus = this.add.text(cx, 396, `Time bonus +${r.bonus}`, { ...font, font: "bold 14px Tahoma", color: "#ffe066" }).setOrigin(0.5).setAlpha(0);
+    const bonus = this.add.text(cx, 396, `Time bonus +${r.bonus}`, { ...font, font: "bold 16px " + FONT, color: "#ffe066" }).setOrigin(0.5).setAlpha(0);
     c.add([score, bonus]);
     this.tweens.add({ targets: [score, bonus], alpha: 1, delay: 2200, duration: 300 });
     this.tweens.addCounter({ from: 0, to: r.bonus, delay: 2600, duration: Math.min(1500, 200 + r.bonus), onUpdate: tw => {
@@ -1811,8 +1817,8 @@ class Game extends Phaser.Scene {
     const sign = piece("overSign", cx, 104);
     this.tweens.add({ targets: sign, y: { from: -120, to: 104 }, duration: 700, ease: "Bounce.easeOut" }); // drops and settles, heavier than the clear sign's spring
     const plank = piece("overPlank", cx, 216);
-    const lives = this.plat ? (this.lives > 0 ? `  ·  Lives left: ${this.lives}` : "  ·  No lives left") : "";
-    const t = this.add.text(0, -1, why + lives, { font: "bold 46px Tahoma", color: "#fff", stroke: "#3a1d08", strokeThickness: 6 }).setOrigin(0.5);
+    const lives = this.plat ? (this.lives > 0 ? `  |  Lives left: ${this.lives}` : "  |  No lives left") : "";
+    const t = this.add.text(0, -1, why + lives, { font: "bold 54px " + FONT, color: "#fff", stroke: "#3a1d08", strokeThickness: 6 }).setOrigin(0.5);
     if (t.width > 980) t.setScale(980 / t.width);
     plank.add(t);
     this.tweens.add({ targets: plank, alpha: { from: 0, to: 1 }, y: { from: 246, to: 216 }, delay: 400, duration: 450, ease: "Cubic.easeOut" });
@@ -1846,7 +1852,7 @@ class Game extends Phaser.Scene {
     const dir = (right ? 1 : 0) - (left ? 1 : 0);
     const JD = Phaser.Input.Keyboard.JustDown;
     if (this.paused) return this.updatePause();
-    if (JD(k.ESC) && !this.won) return this.setPaused(true);
+    if (JD(k.ESC) && !this.won) return this.puzzle ? this.quitPuzzle() : this.setPaused(true);
     if (JD(k.M)) Sfx.toggleMute();
     if (this.won && JD(k.R)) { Sfx.music.start(); return this.playLevel(this.levelN); }
     if (this.won && (JD(k.ENTER) || JD(k.SPACE)) && nextLevel(this.levelN)) { Sfx.music.start(); return this.playLevel(nextLevel(this.levelN), this.lives); }
@@ -1932,7 +1938,7 @@ class Game extends Phaser.Scene {
   // HUD, fixed to the camera: Mochi's panel, the ⚙, the boss name and the message banner
   createHud() {
     this.shadow.setDepth(1); this.hero.setDepth(3);
-    const font = c => ({ font: "bold 14px Tahoma", color: c, stroke: "#000", strokeThickness: 3 });
+    const font = c => ({ font: "bold 16px " + FONT, color: c, stroke: "#000", strokeThickness: 3 });
     this.hudPanel = this.hudPiece("hudPanel", PANEL_X, PANEL_Y, PANEL_S).setDepth(10);
     // the ring, its star and the paw badge go over the portrait (hud-panel-front.png), and the panel's light loop
     // over them, so the ring still twinkles
@@ -1952,7 +1958,7 @@ class Game extends Phaser.Scene {
     const over = g => { g.fillRect(px - 2 * pr, py - 4 * pr, 4 * pr, 3.9 * pr); g.fillRect(px - 0.5 * pr, py - pr, 2.5 * pr, 1.2 * pr); };
     this.portrait = [[11, g => g.fillCircle(px, py, pr)], [12, over]].map(([d, m]) =>
       this.add.sprite(px, py, "hudPortrait").setOrigin(0.5, 178 / 306).setScale(ps).setScrollFactor(0).setDepth(d).setMask(mask(m)).play("hudPortrait"));
-    this.nameLabel = this.add.text(115 * HUD_S + HUD_DX, 37 * HUD_S + HUD_DY, "MOCHI", { font: "bold 13px Tahoma", color: "#ffffff", stroke: "#0b3d40", strokeThickness: 1.5 }).setOrigin(0, 0.5).setLetterSpacing(2).setScale(HUD_S).setScrollFactor(0).setDepth(11);
+    this.nameLabel = this.add.text(115 * HUD_S + HUD_DX, 37 * HUD_S + HUD_DY, "MOCHI", { font: "bold 15px " + FONT, color: "#ffffff", stroke: "#0b3d40", strokeThickness: 1.5 }).setOrigin(0, 0.5).setLetterSpacing(2).setScale(HUD_S).setScrollFactor(0).setDepth(11);
     this.gear = this.hudPiece("hudGear", 0, 0, GEAR_S).setDepth(11);
     this.drawGear();
     if (this.BC) {
@@ -1960,13 +1966,13 @@ class Game extends Phaser.Scene {
       this.bossPlate = this.hudPiece(this.BC.plate ?? "hudBoss", 0, 0, BOSS_S).setDepth(9.9); // under this.hud, which draws the HP gems
       // its body in the ring, its head out over the rim, like Mochi's (baked: build_hud3.py FACES)
       this.bossFace = this.add.image(0, 0, (this.BC.plate ?? "hudBoss") + "Face").setOrigin(0).setScale(BOSS_S).setScrollFactor(0).setDepth(10.5);
-      this.bossLabel = this.add.text(0, 0, this.BC.name.toUpperCase(), { font: "bold 13px Tahoma", color: "#ffffff", stroke: "#0b3d40", strokeThickness: 1.5 })
+      this.bossLabel = this.add.text(0, 0, this.BC.name.toUpperCase(), { font: "bold 15px " + FONT, color: "#ffffff", stroke: "#0b3d40", strokeThickness: 1.5 })
         .setOrigin(0.5).setLetterSpacing(2).setScale(HUD_S).setScrollFactor(0).setDepth(11);
       this.bossLabel.setScale(Math.min(HUD_S, BOSS_NAME_W / this.bossLabel.width)); // a long name shrinks to fit
       this.bossHud = [this.bossPlate, this.bossFace, this.bossLabel];
       this.layoutBossHud();
     }
-    this.banner = this.add.text(this.viewW() / 2, this.viewW() < 700 ? 154 : 110, "", { font: "bold 32px Tahoma", color: "#fff", stroke: "#3a2a10", strokeThickness: 6 })
+    this.banner = this.add.text(this.viewW() / 2, this.viewW() < 700 ? 154 : 110, "", { font: "bold 37px " + FONT, color: "#fff", stroke: "#3a2a10", strokeThickness: 6 })
       .setOrigin(0.5).setScrollFactor(0).setDepth(11);
   }
 
@@ -1988,12 +1994,14 @@ class Game extends Phaser.Scene {
     this.drawHud();
   }
 
-  // a Nvetz Mist picked up: its drawn plate (goal-mist.png, build_goal_plates.py) with the count in the plate's round badge
-  showMist(n, total) {
-    const img = this.add.image(0, 0, "goalMist"), [bx, by] = MIST_BADGE;
-    const count = this.add.text((bx - 0.5) * img.width, (by - 0.5) * img.height, `${n}/${total}`, {
-      font: "bold 112px Tahoma", color: "#fff3c4", stroke: "#3b2410", strokeThickness: 16 }).setOrigin(0.5).setResolution(this.textRes || 1);
-    this.popPlate([img, count], 280, 1300); // small and high: Mochi is often up on a hill under it
+  // a drawn plate with a count in its empty round badge: a Nvetz Mist picked up (goal-mist.png, build_goal_plates.py), the coins
+  // caught in the jar (room-coins.png, build_rooms.py)
+  countPlate(key, str, w, ms, y) {
+    const img = this.add.image(0, 0, key), [bx, by, r] = BADGE[key];
+    const count = this.add.text((bx - 0.5) * img.width, (by - 0.5) * img.height, str, {
+      font: "bold 130px " + FONT, color: "#fff3c4", stroke: "#3b2410", strokeThickness: 16 }).setOrigin(0.5).setResolution(this.textRes || 1);
+    count.setScale(Math.min(1.7 * r * img.width / count.width, 1.9 * r * img.width / count.height));
+    this.popPlate([img, count], w, ms, y);
   }
 
   // the 5th Nvetz Mist: SPECIAL WORLD OPEN! (goal-special.png), held while the camera shows the portal (openPortal)
@@ -2022,11 +2030,11 @@ class Game extends Phaser.Scene {
 
   // a boss's two drawn plates, DEFEAT THE BUFFALO! (goal-N.png) and BUFFALO DEFEATED! (down-N.png, both build_goal_plates.py),
   // in one place: under the clock (on all but the widest views under the boss's HP too), w px wide at most. A level without them says it in text
-  bossSign(key, w, ms, text) {
+  bossSign(key, w, ms, text, top = this.viewW() < 960 ? 104 : 72) {
     if (!this.textures.exists(key)) return this.say(text, ms);
     const { width, height } = this.textures.get(key).getSourceImage();
     w = Math.min(w, 176 * width / height);
-    this.popPlate([this.add.image(0, 0, key)], w, ms, (this.viewW() < 960 ? 104 : 72) + w * height / width / 2);
+    this.popPlate([this.add.image(0, 0, key)], w, ms, top + w * height / width / 2);
   }
 
   // the level's title sign (level-card/: ms-flare still, filmed on Nexabot so its leaves sway and a glint crosses it):
@@ -2084,7 +2092,7 @@ class Game extends Phaser.Scene {
       this.playBoss(this.bk("walk"));
     } else {
       b.body.setVelocityX(0);
-      if (this.time.now >= this.bossReadyAt) {
+      if (this.time.now >= this.bossReadyAt && !(this.plat && this.time.now < this.invulnUntil)) {
         this.bossMode = "attack";
         if (this.plat) { b.anims.stop(); b.setFrame(BOSS_POSE[this.BC.atlas].wind); } // it draws back first: time to get away
         b.play({ key: this.bk("attack"), delay: this.plat ? BOSS.DRAW : 0 });
@@ -2115,17 +2123,28 @@ class Game extends Phaser.Scene {
     this.hitHero(Math.sign(h.x - b.x) || 1, this.BC.dmg, b.x);
   }
 
+  // the cat cannot be hit for ms and blinks for exactly as long (not once knocked out, nor while a portal or a pipe fades it).
+  // A platform level's boss starts nothing new meanwhile (updateBoss, bossTurn)
+  safeFor(ms) {
+    this.invulnUntil = this.time.now + ms;
+    this.blink?.remove();
+    this.blink = this.time.addEvent({ delay: 16, loop: true, callback: () => {
+      const left = this.invulnUntil - this.time.now, done = left <= 0 || this.heroKO;
+      if (!this.warping) this.hero.setAlpha(done || left % 160 > 80 ? 1 : 0.6);
+      if (done) this.blink.remove();
+    } });
+  }
+
   // the cat is hit from x (the boss's bite, a monster's bump) for dmg paws, knocked away in dir
   hitHero(dir, dmg, x) {
     const h = this.hero;
     if (this.heroKO || this.down || this.time.now < this.invulnUntil) return;
     if (this.plat && this.power) return this.losePower(dir, x);
-    this.heroHP = Math.max(0, this.heroHP - dmg); this.invulnUntil = this.time.now + (this.inArena ? BOSS.MERCY : HERO_INVULN);
+    this.heroHP = Math.max(0, this.heroHP - dmg); this.safeFor(HERO_INVULN);
     this.sleeping = false;
     h.body.setVelocity(dir * 260, -220);
     this.impact(h, (h.x + x) / 2, h.y - 70, 0.012);
     Sfx.bite(); Sfx.yelp();
-    this.tweens.add({ targets: h, alpha: 0.35, duration: 90, yoyo: true, repeat: this.inArena ? 8 : 4, onComplete: () => h.setAlpha(1) });
     if (this.heroHP <= 0) {
       this.heroKO = true; this.busy = null; this.down = true; this.restSince = this.time.now;
       h.play("faint"); Sfx.lose();
@@ -2445,7 +2464,7 @@ const canvasSize = () => (UPRIGHT.matches ? [innerHeight, innerWidth] : [innerWi
 // nothing else has to know; Phaser still reads the full size from the source.
 const ART_PX = [ // a picture's own pixels per world pixel where it is drawn largest (measured in play)
   [/^kpCoinSpin$/, 6.8], [/^k[pobr]Front$/, 6], [/^hud(Gear|Portrait)$/, 4.4], [/^hud(Panel|Timer|Pill)$/, 3.3], [/^menuBg$/, 2.8],
-  [/^(k[pobr](Sky|Mountains|Fields)|puRoom\d+)$/, 3], [/^hero(Idle)?$/, 2.5], [/^bee$/, 2.3],
+  [/^(k[pobr](Sky|Mountains|Fields))$/, 3], [/^hero(Idle)?$/, 2.5], [/^bee$/, 2.3],
 ];
 const SCREEN_PX = Math.min(screen.width, screen.height) * DPR / H * 1.15; // canvas pixels per world pixel at full screen, and a little over
 const texInit = Phaser.Textures.TextureSource.prototype.init;

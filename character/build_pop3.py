@@ -16,11 +16,14 @@ from scipy import ndimage
 D, OUT_W, FPS, SECS = "pop3", 480, 12, 3.0
 FRAMES = round(FPS * SECS)
 # frames kept: as long as the plate shows (popPlate / showGoal: hold + fade, game.html and platformer.js), the rest were never seen
-SHOWN = {"goal-checkpoint": 18, "goal-mist": 21, "item-oneup": 19, "item-ketupat": 23, "item-fire": 31, "item-wau": 31, "goal-special": 34}
+SHOWN = {"goal-checkpoint": 18, "goal-mist": 21, "item-oneup": 19, "item-ketupat": 23, "item-fire": 31, "item-wau": 31, "goal-special": 34, "room-tree": 25, "room-coins": 23}
 SHOWN_GATE, SHOWN_GOAL = 27, 34
 ROOM = (48, 72)  # most px added on each side, across and down
 FEATHER = 10  # px over which a cell fades at its edge
 MARK = np.s_[572:628, 1132:1188]  # the clip maker's faint corner mark
+OFF = {"goal-gate-kb": np.s_[115:, 472:]}  # bits of the old plate's net left beside the board: taken off every cell
+HOLD = {"goal-gate-kr": np.s_[160:338, 205:392]}  # the plate's own there: a wooden door swings into the clip's doorway
+FROM = {"room-glow": 2}  # s into the clip where the plate is whole: this one's began as its mushroom alone
 CLIP_K = 1280 / 1920  # the clip comes back 1280x720 for the 1920x1080 start frame
 
 
@@ -36,9 +39,29 @@ def key(img):
     return np.dstack([np.clip(f, 0, 255), a * 255])
 
 
+def unpink(a):
+    """no magenta left in a cut picture's edge (RGBA, floats): an edge px with some takes the nearest colour from further in. Only
+    for a picture without pink or purple of its own there"""
+    rim = ndimage.distance_transform_edt(a[..., 3] > 24) < 5
+    tint = rim & (np.minimum(a[..., 0], a[..., 2]) - a[..., 1] > 6)
+    at = ndimage.distance_transform_edt(rim, return_distances=False, return_indices=True)
+    a[tint, :3] = a[at[0][tint], at[1][tint], :3]
+    return a
+
+
+def room_key(img, name):
+    """a secret room's plate, which has no pink of its own: unpink, and with ferns or water the magenta shows through all over, so
+    whatever of it is left goes everywhere. The cannon's came on a pink with shades and rays: there the pinkness itself is the key"""
+    a = key(img)
+    if name == "room-cannon": a = np.dstack([img, 255 * np.clip((40 - np.minimum(img[..., 0], img[..., 2]) + img[..., 1]) / 28, 0, 1)])
+    a = unpink(a); over = np.clip(np.minimum(a[..., 0], a[..., 2]) - a[..., 1], 0, None)
+    a[..., 0] -= over; a[..., 2] -= over
+    return a
+
+
 def frames(name):
     with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{D}/clip-{name}.mp4", "-t", str(SECS),
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(FROM.get(name, 0)), "-i", f"{D}/clip-{name}.mp4", "-t", str(SECS),
                         "-vf", f"fps={FPS}", f"{tmp}/%03d.png"], check=True)
         return [np.asarray(Image.open(f).convert("RGB")).astype(np.float32) for f in sorted(glob.glob(f"{tmp}/*.png"))[:FRAMES]]
 
@@ -72,7 +95,7 @@ def build(name):
     x0, y0 = m["x"] * CLIP_K, m["y"] * CLIP_K
     x1, y1 = x0 + m["w"] * k, y0 + m["h"] * k
     shot, c = frames(name), pw / (x1 - x0)  # c: clip px -> cell px
-    keyed = [alone(key(f), f) if name.startswith("down-") else key(f) for f in shot]
+    keyed = [alone(key(f), f) if name.startswith("down-") else room_key(f, name) if name.startswith("room-") else unpink(key(f)) if name.startswith("goal-gate") else key(f) for f in shot]
     rx, ry = room(keyed, x0, y0, x1, y1, c)
     w, h = pw + 2 * rx, ph + 2 * ry
     still = np.zeros((h, w, 4), np.float32)
@@ -94,8 +117,11 @@ def build(name):
         diff = np.maximum(np.abs(a[..., :3] - still[..., :3]).max(2) * (still[..., 3] / 255), np.abs(a[..., 3] - still[..., 3]))
         mv = np.clip((ndimage.gaussian_filter(diff, 1.5) - 28) / 30, 0, 1)
         mv = ndimage.gaussian_filter(ndimage.maximum_filter(mv, 3), 1)[..., None]
+        if name in HOLD: mv[HOLD[name]] = 0
         out = still * (1 - mv) + a * mv
         out[..., 3] *= fade
+        if name in OFF: out[OFF[name]] = 0
+        if name.startswith(("goal-gate", "room-")): out[..., 3][np.minimum(out[..., 0], out[..., 2]) - out[..., 1] > 50] = 0  # magenta between two boards
         cells.append(np.clip(out, 0, 255).astype(np.uint8))
     cols = next(n for n in range(max(1, 2048 // w), 4096 // w + 1) if h * -(-len(cells) // n) <= 4096)
     sheet = Image.new("RGBA", (w * cols, h * -(-len(cells) // cols)))

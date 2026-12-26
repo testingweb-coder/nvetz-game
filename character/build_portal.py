@@ -1,5 +1,5 @@
-"""The Special World portal's loop (platformer.js makePortal): portal/clip.mp4 (Nexabot, portal/gen.sh; only the mist in
-the gateway moves) cut into LOOP seconds at FPS, its end faded into its start so it runs round with no jump, keyed off
+"""The Special World portal's loop (platformer.js makePortal): gate-gen/portal.mp4 (KZMartMY, gate-gen/gen.sh; only the
+whirlpool in the ring and the studs' light move) cut into LOOP seconds at FPS, its end faded into its start so it runs round with no jump, keyed off
 the magenta and laid out as one sheet, final/portal-sheet.png (COLS frames a row). Prints the cell size for the game.
 
     python build_portal.py
@@ -15,11 +15,11 @@ from scipy import ndimage
 from build_select import key_magenta
 
 ROOT = Path(__file__).resolve().parent
-CLIP, OUT = ROOT / "portal" / "clip.mp4", ROOT / "final" / "portal-sheet.png"
-START, LOOP, FPS = 0.5, 2.0, 12   # s into the clip (past its first settle), s of loop, frames a second
+CLIP, OUT = ROOT / "gate-gen" / "portal.mp4", ROOT / "final" / "portal-sheet.png"
+START, LOOP, FPS = 5.375, 5 / 3, 12   # s into the clip, s of loop (a quarter turn of the four arms, so it runs round), frames a second
 FADE = 6                          # frames of the end crossfaded into the start
-CELL_H = 300                      # px: the game draws it ~150 high in its 440 px view, up to 2x
-COLS = 6
+CELL_H = 340                      # px: the game draws it 190 high in its 440 px view
+COLS = 5
 
 
 def frames():
@@ -32,7 +32,7 @@ def frames():
 
 
 def key(rgb):
-    """keyed RGBA: the magenta out, its cast on the see-through mist pulled back (red and blue down to green), and only
+    """keyed RGBA: the magenta out, its cast on the soft light pulled back (red and blue down to green), and only
     the gateway's blob kept (loose sparkles over the background go)"""
     with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as t:
         Image.fromarray(rgb.astype(np.uint8)).save(t.name)

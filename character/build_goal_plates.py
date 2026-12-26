@@ -16,7 +16,7 @@ def run():
         plate = bk.Image.fromarray(bk.trim(key_magenta_trim(GEN / f"{name}.png")), "RGBA")
         bk.save(bk.fit(plate, 470 * R, 200 * R), f"goal-{n}.png")  # shown up to 470 screen px wide
     # the Nvetz Mist pickup plate: the count goes in its empty round badge; print where that badge is, as shares of the
-    # plate (platformer.js MIST_BADGE): the dark teal pixels in its right third
+    # plate (game.html BADGE): the dark teal pixels in its right third
     plate = bk.Image.fromarray(bk.trim(key_magenta_trim(GEN / "mist.png")), "RGBA")
     a = bk.np.asarray(plate).astype(int); h, w = a.shape[:2]
     dark = (a[..., 3] > 200) & (a[..., 0] < 40) & (a[..., 1] > 40) & (a[..., 1] < 90) & (a[..., 2] > 50) & (a[..., 2] < 100)

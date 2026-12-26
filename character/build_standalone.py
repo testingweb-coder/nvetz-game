@@ -24,7 +24,9 @@ FIN = Path(__file__).resolve().parent / "final"
 CACHE = FIN.parent / ".webp-cache"  # encoded WebP per picture, reused while the source is unchanged (not in git)
 LOCK = "return !!LEVELS[n] && (builtLevels.filter(m => m < n).pop() || 0) <= this.best;"  # game.html progress.open
 PHASER_TAG = '<script src="lib/phaser.min.js"></script>'
-STUDIO = ("studio-logo.webp", "studio-run.webp")  # the studio intro's pictures, named in game.html's CSS (build_studio.py)
+# the film at the start, from the 4K one (Intro/, 236 MB, not in git): ffmpeg -i NvetzUniverse_Intro.mp4 -vf scale=1920:-2:flags=lanczos
+# -c:v libx264 -preset slower -crf 28 -profile:v high -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart intro.mp4
+FILM = "intro.mp4"
 SFX_TAG = "<!-- sfx.js: the recorded sounds (Sfx.load fetches it; build_standalone.py puts it here) -->"  # audio-gen/pack_sfx.py
 # picture -> WebP quality, alpha quality (pictures not named: 82, 85: side by side the same to the eye as 90 and a fifth
 # smaller); None = lossless (the title logo is shown unaltered). The title's big looping sheets: a quarter smaller, and
@@ -121,9 +123,8 @@ def main():
     data = json.dumps(src, separators=(",", ":")).replace("</", "<\\/")
     inline = f"<script>{phaser}</script>\n<script>window.HERO_SRC = {data};</script>"
     out = FIN / "game-standalone.html"
-    for name in STUDIO:
-        assert html.count(f"url({name})") == 1, f"game.html no longer shows {name} the expected way"
-        html = html.replace(f"url({name})", f"url(data:image/webp;base64,{base64.b64encode((FIN / name).read_bytes()).decode('ascii')})")
+    assert html.count(f'"{FILM}"') == 1, f"game.html names {FILM} more or less than once"
+    html = html.replace(f'"{FILM}"', f'"data:video/mp4;base64,{base64.b64encode((FIN / FILM).read_bytes()).decode("ascii")}"')
     html = html.replace(PHASER_TAG, inline).replace(SFX_TAG, f"<script>{sfx}</script>")
     for js in ("level1.js", "level2.js", "level3.js", "level4.js", "platformer.js"):  # the platform level's data and code
         tag, code = f'<script src="{js}"></script>', (FIN / js).read_text(encoding="utf-8")

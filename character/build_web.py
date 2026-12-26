@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
-from build_standalone import STUDIO, build_assets
+from build_standalone import FILM, build_assets
 
 ROOT = Path(__file__).resolve().parent
 FIN = ROOT / "final"
@@ -39,7 +39,7 @@ def main():
         html = html.replace(f'"{name}"', f'"{versioned(out.name)}"')
         kept.add(out.name)
         total += out.stat().st_size
-    for name in (*STUDIO, "sw.js", "lib/phaser.min.js", "sfx.js", "level1.js", "level2.js", "level3.js", "level4.js", "platformer.js"):
+    for name in (FILM, "sw.js", "lib/phaser.min.js", "sfx.js", "level1.js", "level2.js", "level3.js", "level4.js", "platformer.js"):
         shutil.copyfile(FIN / name, DOCS / name)
         kept.add(name)
         total += (DOCS / name).stat().st_size
@@ -66,10 +66,7 @@ def main():
     (DOCS / "manifest.webmanifest").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     # the home-screen icon too: iPhone keeps an icon by its URL, so a new icon needs a new URL
     # and the game's scripts: a phone kept the old platformer.js after a push
-    for name in STUDIO:
-        assert html.count(f"url({name})") == 1, f"game.html no longer shows {name} the expected way"
-        html = html.replace(f"url({name})", f"url({versioned(name)})")
-    for name in ("manifest.webmanifest", "icon-180.png", "lib/phaser.min.js", "sfx.js", "level1.js", "level2.js", "level3.js", "level4.js", "platformer.js"):
+    for name in (FILM, "manifest.webmanifest", "icon-180.png", "lib/phaser.min.js", "sfx.js", "level1.js", "level2.js", "level3.js", "level4.js", "platformer.js"):
         assert html.count(f'"{name}"') == 1, f"game.html names {name} more or less than once"
         html = html.replace(f'"{name}"', f'"{versioned(name)}"')
     (DOCS / "index.html").write_text(html, encoding="utf-8")

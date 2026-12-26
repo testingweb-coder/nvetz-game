@@ -23,7 +23,7 @@
   @media (display-mode: standalone), (display-mode: fullscreen) {
     html, body { height: 100vh; overflow: visible; overscroll-behavior: none; }
   }
-  html:has(.splash:not(.out)) { background: #fff; } /* until then the strip is the intro's white */
+  html:has(.splash) { background: #03050d; } /* until then the strip is as dark as the intro */
   /* phones: no pinch-zoom, scrolling or long-press menu while thumbs are on the on-screen buttons */
   body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   /* a phone held upright: the whole page is turned a quarter, so the game is sideways from the start (the world is 440
@@ -34,26 +34,21 @@
   /* shown until the scene is built: the page is otherwise blank while Phaser and the pictures download */
   #loading { position: fixed; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center;
              background: #0d1a22; color: #ffe066; font: bold 20px Georgia, serif; }
-  /* opening the game: the studio's intro, like a 16-bit console game's. On white Mochi dashes across and back,
-     and the logo comes out of the white; light runs through its letters until the game is loaded. It plays while the game
-     loads, so the logo moves by transforms and opacity only, and waits for its two pictures (.go). Sizes are shares of
-     #intro (cqw, cqh), which turns with the page. Later loads (a level) show the note alone */
-  #intro { display: none; }
-  #loading.splash { background: #03050d; overflow: hidden; }
-  .splash #intro { display: block; position: absolute; inset: 0; container-type: size; background: #fff; transition: opacity 0.5s; }
-  .splash span { display: none; } /* no "Loading…" over the intro */
-  #loading.splash.out { opacity: 0; transition: opacity 0.5s 0.6s; } /* to black, then the title comes out of it */
-  .splash.out #intro { opacity: 0; }
-  #intro:not(.go) *, #intro:not(.go) *::after { animation-play-state: paused !important; }
-  #dash { position: absolute; inset: 0; width: 100%; height: 100%; --strip: url(studio-run.webp); } /* Mochi and the speed lines: dash() below */
-  #studio { position: absolute; left: 50%; top: 50%; width: min(63.7cqw, 956px); aspect-ratio: 1920 / 522; translate: -50% -54%;
-            background: url(studio-logo.webp) center / 100% 100%; animation: fade 1.2s 1.65s ease-in-out both; }
-  #studio u { position: absolute; inset: 0; overflow: hidden; -webkit-mask: var(--logo) center / 100% 100%; mask: var(--logo) center / 100% 100%; }
-  #studio u::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 34%; transform: translateX(-120%); animation: shine 2.4s 2.9s ease-in-out infinite both;
-                     background: linear-gradient(105deg, rgba(120, 205, 255, 0) 8%, rgba(120, 205, 255, 0.95) 38%, #fff 50%, rgba(120, 205, 255, 0.95) 62%, rgba(120, 205, 255, 0) 92%); }
-  @keyframes shine { 36%, to { transform: translateX(320%); } }
+  /* opening the game: the film "Nvetz Universe" (its script is below), which plays while the game loads. It fills the
+     window: a phone's screen is wider than the film and takes a little off its top and bottom. A window nearly square
+     would cut the name at its end, so there the whole width shows. Later loads (a level) show the note alone */
+  #loading.splash { background: #03050d; overflow: hidden; container-type: size; }
+  #intro { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.5s; }
+  @container (max-aspect-ratio: 5/4) { #intro { object-fit: contain; } }
+  #loading button { position: absolute; right: 36px; bottom: 24px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px;
+                    background: rgba(11, 42, 48, 0.82); color: #e8f6f4; font: bold 16px Georgia, serif; cursor: pointer; }
+  #loading button:hover { background: #0f5a60; }
+  #loading button:focus-visible { outline: 2px solid #3fd1c4; outline-offset: 2px; }
+  #loading:not(.on) button, .splash.on span { display: none; } /* .on: the film is running */
+  .splash span { animation: fade 0.3s 1s both; } /* "Loading…" only when there is something to wait for */
   @keyframes fade { from { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { #intro *, #intro *::after { animation: none !important; } #dash { display: none; } }
+  .splash.done #intro { opacity: 0; }
+  #loading.splash.out { opacity: 0; transition: opacity 0.5s 0.6s; } /* to black, then the title comes out of it */
   /* dark while a phone held upright is turned to landscape by its first tap (see the end of this file) */
   #turn { position: fixed; inset: 0; z-index: 5; background: #03050d; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
   #turn.on { opacity: 1; pointer-events: auto; transition-duration: 0.1s; }
@@ -67,75 +62,9 @@
 <body>
 <div id="game"></div>
 <div id="turn"></div>
-<div id="loading" class="splash"><div id="intro" role="img" aria-label="Venus Biotech Studio"><div id="studio"><u></u></div><canvas id="dash"></canvas></div><span>Loading…</span></div>
+<div id="loading" class="splash"><video id="intro" playsinline aria-label="Nvetz Universe"></video><button id="skip">Skip</button><span>Loading…</span></div>
 <script>
-// Mochi dashes across and back. Where she is and how her legs are go into one drawing: as a moving picture that CSS slid
-// along, a phone busy loading the game held the legs still while the slide went on. This is also the code of a worker, a
-// thread the loading does not hold up, so it uses nothing from outside
-function dash(canvas, strip, gone) { // gone: called as she leaves the screen for good
-  const g = canvas.getContext("2d"), W = canvas.width, H = canvas.height, CELLS = 11, w = strip.width / CELLS, h = strip.height;
-  const tall = H * 0.64, wide = tall * w / h, back = wide * 0.05;
-  const lines = [[0.82, 0.09, 0, "#0b7f86"], [1, 0.17, 0.21, "#17b8b4"], [0.66, 0.07, 0.47, "#7ff0e4"], [0.92, 0.21, 0.74, "#0fa3a3"], [0.74, 0.09, 1, "#3fdccf"]]
-    .map(([long, thick, at, color]) => { // speed lines in Mochi's teal: shares of 75% of the width and 66% of her height
-      const x = back - long * W * 0.75, fill = g.createLinearGradient(x, 0, back, 0);
-      fill.addColorStop(0, color + "00"); fill.addColorStop(1, color);
-      return [fill, x, tall * (0.16 + 0.66 * at * (1 - thick)), back - x, tall * 0.66 * thick];
-    });
-  let t = 0, last;
-  requestAnimationFrame(function draw(now) {
-    t += Math.min(50, now - (last ?? now)); last = now; // a late frame holds her up; she does not jump ahead
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
-    for (const [start, ms, from, to] of [[200, 1000, -0.4, 1.9], [1000, 1100, 1.4, -1.4]]) {
-      const k = (t - start) / ms, way = Math.abs(to - from) * k * W;
-      if (k < 0 || k > 1) continue;
-      g.setTransform(Math.sign(to - from), 0, 0, 1, (from + (to - from) * k) * W, H * 0.17);
-      for (const [fill, ...box] of lines) { g.fillStyle = fill; g.fillRect(...box); }
-      // one round of the legs covers twice her height, as in the game: any less often and the feet slip
-      g.drawImage(strip, Math.floor(way / (2 * tall) * CELLS) % CELLS * w, 0, w, h, -wide / 2, 0, wide, tall);
-    }
-    if (t > 1650) { gone?.(); gone = null; }
-    if (t < 2200) requestAnimationFrame(draw);
-  });
-}
-{ // the intro starts once both its pictures are here; the logo's also masks the light on it
-  const intro = document.getElementById("intro"), studio = document.getElementById("studio"), canvas = document.getElementById("dash");
-  const logo = getComputedStyle(studio).backgroundImage, strip = getComputedStyle(canvas).getPropertyValue("--strip");
-  studio.style.setProperty("--logo", logo);
-  const here = u => { const img = Object.assign(new Image(), { src: u.trim().replace(/^url\(["']?|["']?\)$/g, "") }); return img.decode().then(() => img); };
-  const size = Math.min(devicePixelRatio, 900 / intro.clientHeight);
-  canvas.width = intro.clientWidth * size; canvas.height = intro.clientHeight * size;
-  // the worker gets the canvas once it runs, and two frames later the page shows what it draws. No worker (an older
-  // iPhone): the page draws it itself
-  const thread = new Promise(ready => {
-    setTimeout(ready, 1000);
-    if (!canvas.transferControlToOffscreen) return ready();
-    const code = `${dash}; let canvas; onmessage = ({ data }) => { if (canvas) dash(canvas, data); else (canvas = data).getContext("2d").clearRect(0, 0, 1, 1); }; if (self.requestAnimationFrame) postMessage(1);`;
-    try {
-      const w = new Worker(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
-      w.onmessage = () => ready(w); w.onerror = () => ready();
-    } catch { ready(); }
-  }).then(async w => {
-    if (!w) return;
-    const far = canvas.transferControlToOffscreen();
-    w.postMessage(far, [far]);
-    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-    return w;
-  });
-  Promise.allSettled([here(strip).then(img => createImageBitmap(img)), thread, here(logo)]).then(([cat, { value: w }]) => {
-    const go = () => intro.classList.add("go");
-    if (cat.value && !w) return dash(canvas, cat.value, () => { // held up by the loading, so the logo (fade, 1.65 s in) waits for her
-      go();
-      for (const a of intro.getAnimations({ subtree: true })) a.currentTime = 1650;
-    });
-    go();
-    if (!w) return;
-    if (cat.value) w.postMessage(cat.value, [cat.value]);
-    setTimeout(() => w.terminate(), 5000);
-  });
-}
-</script>
-<script>
-// one of the scripts below lost on the way left the page at the studio's logo for good: it opens again, and fetches what
+// one of the scripts below lost on the way left the page at the intro for good: it opens again, and fetches what
 // is still missing. "loading": those scripts only; sfx.js, which comes later, has its own second chance
 {
   let lost = false;
@@ -175,8 +104,8 @@ function dash(canvas, strip, gone) { // gone: called as she leaves the screen fo
     // the page itself was cut short, or waits for a script: it is written anew with all that it needs, unless it gets there first
     const finish = async () => {
       let page = await (await bring(location.href.split("#")[0])).text();
-      const files = [...page.matchAll(/<script src="([\w./?=-]+)"|url\((studio[\w./?=-]+)\)/g)].map(m => m[1] ?? m[2]);
-      const here = await Promise.all([...new Set(files)].filter(f => !ran.has(f)).map(async f => [f, URL.createObjectURL(await bring(f))]));
+      const files = [...page.matchAll(/<script src="([\w./?=-]+)"/g)].map(m => m[1]);
+      const here = await Promise.all(files.filter(f => !ran.has(f)).map(async f => [f, URL.createObjectURL(await bring(f))]));
       if (!opening || lost) return;
       for (const f of ran) page = page.replace(`<script src="${f}">`, "<script>"); // these run once only
       for (const [f, url] of here) page = page.replaceAll(f, url);
@@ -184,7 +113,8 @@ function dash(canvas, strip, gone) { // gone: called as she leaves the screen fo
     };
     document.addEventListener("load", e => { if (e.target.tagName === "SCRIPT") ran.add(e.target.getAttribute("src")); }, true);
     setInterval(() => {
-      const has = opening && performance.getEntriesByType("resource").length + document.getElementsByTagName("*").length;
+      // the film does not count: given up, it would pass for something that came
+      const has = opening && performance.getEntriesByType("resource").filter(e => e.initiatorType !== "video").length + document.getElementsByTagName("*").length;
       if (has !== had || !opening && !asked.size) quiet = 0;
       had = has;
       // how far a script has come cannot be seen: on a line where the page took long, the scripts (four times its size) get longer
@@ -199,6 +129,53 @@ function dash(canvas, strip, gone) { // gone: called as she leaves the screen fo
     window.arrived = () => { opening = false; }; // called as the game's own script begins: from then on nothing can be written anew
   }
 }
+</script>
+<script>
+// the film at the start. Browsers let it begin with its sound only on a page the player has used before; otherwise it
+// begins without, and a tap or click brings the sound. introOver: seen to its end, skipped, or not to be had
+window.introOver = new Promise(over => {
+  const note = document.getElementById("loading"), v = document.getElementById("intro"), film = "intro.mp4", off = new AbortController();
+  let volume = 0.8, last = window.seen ??= 0, still = 0; // seen: how far it is, also when finish() writes the page anew; -1: over
+  try { volume = JSON.parse(localStorage.getItem("nvetz.vol"))?.music ?? volume; } catch {} // the music's, set in the game
+  v.volume = volume; v.muted = !volume;
+  const play = () => v.play().catch(err => {
+    if (err.name === "NotAllowedError" && !v.muted) { v.muted = true; note.classList.add("quiet"); play(); }
+  });
+  const key = e => { e.stopImmediatePropagation(); if (["Enter", " ", "Escape"].includes(e.key)) done(); }; // not for the menu behind it
+  // 4 s of waiting in all, on a slow line or a phone that will not start it: on to the game
+  const watch = setInterval(() => {
+    if (!document.hidden && v.currentTime === last && ++still >= 8) return done();
+    window.seen = last = v.currentTime;
+  }, 500);
+  const done = () => {
+    clearInterval(watch); off.abort(); window.seen = -1;
+    v.onerror = null; v.pause();
+    note.classList.remove("on", "quiet"); note.classList.add("done");
+    setTimeout(() => { // what is still on its way would hold up the game
+      v.removeAttribute("src"); v.load();
+      removeEventListener("keydown", key, true);
+    }, 600);
+    over();
+  };
+  addEventListener("keydown", key, true);
+  v.onplaying = () => note.classList.add("on");
+  v.onended = done;
+  // an iPhone plays a film only from a host that sends it in parts, and Cloudflare Pages does not: the whole of it first
+  v.onerror = () => {
+    if (!window.bring) return done();
+    still = -8; v.onerror = done;
+    bring(film, off.signal).then(b => { v.src = URL.createObjectURL(b); play(); }).catch(done);
+  };
+  document.getElementById("skip").onclick = done;
+  // the game's later pictures are fetched while the film has 6 s in hand, or the rest of itself
+  window.filmFed = async () => {
+    const end = () => v.buffered.length && v.buffered.end(v.buffered.length - 1);
+    while (window.seen >= 0 && end() < Math.min(v.currentTime + 6, (v.duration || Infinity) - 0.3)) await new Promise(r => setTimeout(r, 250));
+  };
+  note.onclick = () => { if (note.classList.contains("quiet")) { v.muted = false; note.classList.remove("quiet"); v.play(); } };
+  if (last < 0) return done();
+  v.src = film; v.currentTime = last; play();
+});
 </script>
 <!-- after the loading note, so the note shows while Phaser downloads -->
 <script src="lib/phaser.min.js"></script>
@@ -650,6 +627,8 @@ class Game extends Phaser.Scene {
     });
     const lane = async () => {
       while (on && queue.length) {
+        await filmFed();
+        if (!on || !queue.length) return;
         const key = queue.sort((a, b) => rank(a) - rank(b)).shift(), f = files[key], img = await fetchPic(fileUrl([f].flat()[0]));
         if (!on) return;
         if (Array.isArray(f)) this.textures.addSpriteSheet(key, img, { frameWidth: f[1], frameHeight: f[2] ?? f[1] }); else this.textures.addImage(key, img);
@@ -748,11 +727,11 @@ class Game extends Phaser.Scene {
     this.checkTextures();
     window.gameScene = this; // for console inspection while testing
     const note = document.getElementById("loading"), hide = () => { note.className = ""; note.style.display = "none"; };
-    if (note.className) { // the studio's intro: seen to its end even when all is cached; a tap skips it
-      const end = () => { note.classList.add("out"); setTimeout(hide, 1100); }, come = document.getElementById("studio").getAnimations()[0];
-      const left = setTimeout(end, Math.max(0, 4600 - (!come ? 2600 : come.startTime === null ? 0 : document.timeline.currentTime - come.startTime)));
-      note.onpointerdown = () => { clearTimeout(left); end(); };
-    }
+    if (note.className) introOver.then(() => { // the film, to its end even when all is here
+      note.classList.add("out");
+      setTimeout(() => { hide(); note.replaceChildren(note.lastElementChild); }, 1100);
+      if (Sfx.ctx || navigator.userActivation?.hasBeenActive) { Sfx.init(); Sfx.music.start(); }
+    });
     else if (this.notice) { note.lastElementChild.textContent = this.notice; setTimeout(hide, 2500); }
     else hide();
   }
@@ -2412,7 +2391,7 @@ class Game extends Phaser.Scene {
 Object.assign(Game.prototype, PlatformMixin); // platformer.js
 
 // browsers block audio until the player presses a key or clicks: start it on the first one, anywhere on the page
-for (const ev of ["keydown", "pointerdown"]) window.addEventListener(ev, () => { Sfx.init(); if (!window.gameScene?.won) Sfx.music.start(); }); // after the win only R restarts it
+for (const ev of ["keydown", "pointerdown"]) window.addEventListener(ev, () => { Sfx.init(); if (!window.gameScene?.won && !document.querySelector(".splash")) Sfx.music.start(); }); // after the win only R restarts it; the film has its own
 
 // phones: a tap goes fullscreen (the first one, and again after leaving it) and holds landscape where the browser allows:
 // both ways round, never upright, like any landscape game. Held upright the page is already turned (UPRIGHT), and the
@@ -2498,6 +2477,7 @@ let keeping = false;
 const keepOffline = async () => {
   if (location.protocol !== "https:" || !navigator.serviceWorker || keeping) return;
   keeping = true;
+  await introOver; // the film needs the line
   try {
     await navigator.serviceWorker.register("sw.js");
     if (!navigator.serviceWorker.controller) await new Promise(r => navigator.serviceWorker.addEventListener("controllerchange", r, { once: true }));

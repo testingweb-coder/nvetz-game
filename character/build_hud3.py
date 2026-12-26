@@ -42,7 +42,8 @@ PIECES = {
     "boss-octopus": ("big-boss-octopus", 2.4, 2.2, (130, 130, 1160, 620), 0.532, (931.8, 357.2), (589.6, 151.2), (705, 323)),
     "boss-orangutan": ("big-boss-orangutan", 2.4, 2.2, (130, 130, 1160, 620), 0.532, (931.8, 357.2), (589.6, 151.2), (705, 323)),  # filmed from the octopus still: the same places
 }
-HALF = {"boss", "boss-goose", "boss-octopus", "boss-orangutan"}  # light loop made at half size (game.html: 352x162 cells), as before
+HALF = {"boss", "boss-goose", "boss-octopus", "boss-orangutan"}  # light loop made at half size (game.html: 502x162 cells)
+LONG = 300  # the boss plates are this much longer than filmed, for a long health bar (game.html BOSS_PLATE.bar)
 WIDEN, CLOCK = 286, ("big-timer", 1.5, (401, 380), 89)  # the clock: frame at 1.5 s, its centre and outer radius
 
 
@@ -67,6 +68,16 @@ def timer(k):
     under[..., :3] = c[..., :3] * al + under[..., :3] * (1 - al)
     under[..., 3:] = np.maximum(under[..., 3:], c[..., 3:])
     return k
+
+
+def lengthen(a):
+    """a boss plate with its three sockets gone and its middle LONG px longer: the plain columns between two sockets,
+    faded at both ends into what stands there"""
+    x0, x1, n, f = 236, 462, 226 + LONG, 70
+    a = a.astype(np.float32); plain, l, r = (a[:, c:c + 4].mean(1)[:, None] for c in (307, x0 - 4, x1))
+    t = np.arange(n)[None, :, None]; lt, rt = np.clip(1 - t / f, 0, 1), np.clip(1 - (n - 1 - t) / f, 0, 1)
+    mid = plain * (1 - lt - rt) + l * lt + r * rt
+    return np.clip(np.concatenate([a[:, :x0], mid, a[:, x1:]], 1), 0, 255).astype(np.uint8)
 
 
 def still(clip, t0, dur):
@@ -95,9 +106,11 @@ def build(name):
     im = im.transform((w, h), Image.AFFINE, (1 / sx, 0, src[0] - dst[0] / sx, 0, 1 / sy, src[1] - dst[1] / sy), Image.BICUBIC)
     a = np.asarray(im).copy()
     assert a[0, :, 3].max() < 40 and a[-1, :, 3].max() < 40 and a[:, 0, 3].max() < 40 and a[:, -1, 3].max() < 40, f"{name} runs off its {w}x{h} piece"
+    if name in HALF:
+        a = lengthen(a)
     Image.fromarray(a).save(f"final/hud-{name}-sharp.png", optimize=True)
     if name in HALF:
-        w, h = round(w / 2), round(h / 2)
+        w, h = round((w + LONG) / 2), round(h / 2)
         a = np.asarray(Image.fromarray(a).resize((w, h), Image.LANCZOS))
     frames, _ = light_loop(a.astype(float))
     cols = max(1, 2048 // w)
@@ -125,7 +138,7 @@ FACES = {
     "boss-octopus": ("octopus", (200, 138), 0.42, 0.5, (195, 125, 70, 55)),
     "boss-orangutan": ("orangutan", (241, 125), 0.47, 0.35, (244, 104, 58, 50)),
 }
-FACE_BOX = (440, 0, 780, 323)  # (the buffalo's horn reaches 773, past the plate's 705) where hud-<plate>-face.png sits on its plate (game.html: BOSS_FACE)
+FACE_BOX = (440, 0, 780, 323)  # before the plate is made LONG px longer (game.html: 740) (the buffalo's horn reaches 773, past the plate's 705) where hud-<plate>-face.png sits on its plate (game.html: BOSS_FACE)
 RING, RING_R, BOSS_S = (589.6, 151.2), 82, 31.5 * 0.8 / 88.8  # game.html BOSS_PLATE, BOSS_S
 
 
@@ -154,7 +167,7 @@ def face(name):
     b = np.asarray(body).copy(); b[..., 3] = (b[..., 3].astype(int) * np.asarray(ring) // 255).astype(np.uint8)
     out = Image.fromarray(b)
     # the ring's lower rim and the badge go over the body, as hud-panel-front.png does Mochi's; the head over them
-    p = np.asarray(Image.open(f"final/hud-{name}-sharp.png").crop((x0, y0, x1, y1))).copy()
+    p = np.asarray(Image.open(f"final/hud-{name}-sharp.png").crop((x0 + LONG, y0, x1 + LONG, y1))).copy()
     yy, xx = np.mgrid[0:p.shape[0], 0:p.shape[1]]
     out_of = (yy < cy) | (np.hypot(xx - cx, yy - cy) < RING_R - 1) | (np.abs(xx - cx) > RING_R + 12)
     if name == "boss-orangutan":  # it fills the ring: the badge's top edge goes over its chest

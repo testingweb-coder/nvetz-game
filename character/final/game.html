@@ -2188,14 +2188,14 @@ class Game extends Phaser.Scene {
     b.setFlipX(dx < 0);
     if (this.plat && this.bossTurn(dist)) return;
     if (dist > this.BC.reach - 25) {
-      b.body.setVelocityX(Math.sign(dx) * this.BC.speed);
+      b.body.setVelocityX(Math.sign(dx) * this.BC.speed / this.bossEase());
       this.playBoss(this.bk("walk"));
     } else {
       b.body.setVelocityX(0);
       if (this.time.now >= this.bossReadyAt && !(this.plat && this.time.now < this.invulnUntil)) {
         this.bossMode = "attack";
         if (this.plat) { b.anims.stop(); b.setFrame(BOSS_POSE[this.BC.atlas].wind); } // it draws back first: time to get away
-        b.play({ key: this.bk("attack"), delay: this.plat ? BOSS.DRAW : 0 });
+        b.play({ key: this.bk("attack"), delay: this.plat ? BOSS.DRAW * this.bossEase() : 0 });
       }
       else this.playBoss(this.bk("idle"));
     }
@@ -2209,7 +2209,7 @@ class Game extends Phaser.Scene {
   bossAnimDone(key) {
     if (this.bossMode === "move") return; // a roar within a move
     if (key === this.bk("roar")) { this.bossMode = "chase"; this.bossReadyAt = this.time.now; }
-    if (key === this.bk("attack")) { this.bossMode = "chase"; this.bossReadyAt = this.time.now + this.BC.cooldown; }
+    if (key === this.bk("attack")) { this.bossMode = "chase"; this.bossReadyAt = this.time.now + this.BC.cooldown * this.bossEase(); }
     if (key === this.bk("hurt")) { this.bossMode = "chase"; this.bossReadyAt = this.time.now + 400; }
   }
 
@@ -2269,14 +2269,14 @@ class Game extends Phaser.Scene {
   }
 
   // one claw hit on the boss; down: a boss level checks for monsters left, a platform level opens its gate
-  strikeBoss() {
+  strikeBoss(stomped) {
     const b = this.boss, h = this.hero, dx = b.x - h.x;
     if (this.plat) {
       if (this.bossMode === "wait" || this.time.now < this.bossSafe) return; // a shot from outside its arena, or in the talk; or it blinks from the last hit
       this.bossSafe = this.time.now + BOSS.SAFE;
     }
     b.hp--;
-    this.impact(b, h.x + Math.sign(dx) * 70, h.y - 60, b.hp <= 0 ? 0.014 : 0.006);
+    this.impact(b, stomped ? h.x : h.x + Math.sign(dx) * 70, stomped ? h.y + 10 : h.y - 60, b.hp <= 0 ? 0.014 : 0.006); // a stomp: under the feet
     Sfx.hit();
     if (b.hp <= 0) {
       if (this.plat) this.calmBoss();

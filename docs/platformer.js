@@ -25,6 +25,9 @@ const PLAT = {
   REACH: 97,       // punch box: from 10 px behind Mochi's centre to just past the fist (77 px); 120 hit from afar
   LOOK: 0.17,      // camera leads by this share of the view: Mochi rides ~33% from the trailing edge, clear of the
                    // joystick going right and of the jump button going left
+  // a touch screen: the view may go PAD_ROOM past the left end of a level or a secret room, and Mochi rides at least
+  // PAD_CLEAR from the trailing edge, or the joystick covers them there
+  PAD_ROOM: 280, PAD_CLEAR: 340,
   // the view of a level, taller than the menus' H: a jump off a hit-block (feet at ~50) still fits under its top, so the
   // camera stays still; at 440 the whole background rose with every such jump. A strip of the plants below is left out
   VIEW: 520, VIEW_TOP: -110,
@@ -69,7 +72,7 @@ const PUZZLE = {
 const PUZZLE_COINS = 20, PUZZLE_FRAME = [480, 157, 584, 403]; // the inside of the frame in special-world.jpg: x, y, w, h
 // the boss's fight (bossTurn): a ketupat falls every so many hits; ms it draws back before a bite, ms it walks up before a move, ms it cannot be hit again after a hit, ms it does not
 // stagger again; its run, its leap's height and longest reach, its landings' waves: speed, how far they run (px, px/s)
-const BOSS = { FEED: 5, DRAW: 400, WALK: 1200, SAFE: 750, FIRM: 2200, DASH: 430, LEAP: 200, FAR: 440, WAVE: 300, WAVE_LEN: 420 };
+const BOSS = { FEED: 5, DRAW: 400, WALK: 1200, SAFE: 750, FIRM: 2200, DASH: 430, LEAP: 200, FAR: 440, WAVE: 300, WAVE_LEN: 420, THROW: 330 };
 // the frames of each boss's own attack and roar that its moves are drawn with
 const BOSS_POSE = {
   buffalo: { wind: "attack_1", leap: "attack_3", land: "attack_10", dash: ["attack_3", "attack_4", "attack_6", "attack_9"] },
@@ -250,6 +253,8 @@ const PlatformMixin = {
   viewH() { return PLAT.VIEW; },
   viewMid() { return this.viewTop() + this.viewH() / 2; },
   worldW() { return this.viewW() * this.viewH() / H; },
+  padRoom() { return this.touch ? PLAT.PAD_ROOM : 0; },
+  lead() { const W = this.worldW(); return this.touch ? Phaser.Math.Clamp(W / 2 - PLAT.PAD_CLEAR, 0, W * PLAT.LOOK) : W * PLAT.LOOK; },
 
   drawPlatWorld() {
     const LV = this.LV = this.L.data, A = this.art = this.L.art || "kp";
@@ -373,7 +378,7 @@ const PlatformMixin = {
       this.solids.push(z); this.surfaces.push({ x0, x1, top });
       if (!bare) this.drawBlock(x0, x1, top);
     };
-    for (const [x0, x1] of LV.ground) solid(x0, x1, GROUND);
+    for (const [x0, x1] of LV.ground) solid(x0 || -this.padRoom() * 1.2, x1, GROUND);
     for (const [x0, x1, top] of LV.hills) solid(x0, x1, top);
     this.createSecret(solid);
     for (const p of LV.platforms) {
@@ -442,11 +447,11 @@ const PlatformMixin = {
     h.setPosition(LV.start, GROUND);
     this.lastGround = 0; this.jumpBuffer = 0; this.jumping = false; this.holdDir = 0; this.holdSince = 0;
     this.wasGround = true; this.airVy = 0; this.landUntil = 0;
-    this.jumpCut = false; this.stompChain = 0; this.stompSafe = 0; this.skidDust = 0; this.skidding = false;
+    this.jumpCut = false; this.thrown = false; this.stompChain = 0; this.stompSafe = 0; this.skidDust = 0; this.skidding = false;
     this.leadDir = 1; this.leadTurn = 0; this.lookV = 0; // the camera's lead: the way Mochi has been moving (right at the start)
-    this.lookX = -this.worldW() * PLAT.LOOK;
+    this.lookX = -this.lead(); this.camSet = false;
     // the camera may rise above the level when Mochi jumps high (followOffset y, set in aimCamera)
-    this.cameras.main.setBounds(0, -PLAT.CAM_UP, WORLD, PLAT.CAM_UP + PLAT.VIEW_TOP + PLAT.VIEW).startFollow(h, true, 0.1, 0.3, this.lookX, 0);
+    this.cameras.main.setBounds(-this.padRoom(), -PLAT.CAM_UP, WORLD + this.padRoom(), PLAT.CAM_UP + PLAT.VIEW_TOP + PLAT.VIEW).startFollow(h, true, 0.1, 0.3, this.lookX, 0);
     this.cameras.main.on("followupdate", this.scrollParallax, this).on("followupdate", this.blurView, this);
     this.events.on("postupdate", this.aimCamera, this).once("shutdown", () => this.events.off("postupdate", this.aimCamera, this));
     // no pixel snapping here: it rounds Mochi and a moving platform separately, so a rider flickered by a pixel
@@ -700,7 +705,7 @@ const PlatformMixin = {
   // a landing after a real drop: a brief crouch, a thud and a puff of dust (both kinds of level); feeds coyote time
   landHero(onGround, now) {
     const h = this.hero;
-    if (onGround) { this.lastGround = now; this.stompChain = 0; this.airJump = true; this.jumpFrom = h.y; }
+    if (onGround) { this.lastGround = now; this.stompChain = 0; this.airJump = true; this.thrown = false; this.jumpFrom = h.y; }
     if (onGround && !this.wasGround && this.airVy > 250) { this.landUntil = now + LAND_MS; Sfx.land(); this.dust(h.x, h.y, 5); }
     if (!onGround) this.airVy = h.body.velocity.y;
     this.wasGround = onGround;
@@ -744,9 +749,9 @@ const PlatformMixin = {
     if (this.timeLeft <= 0) return this.gameOver("Time's up!", true);
     this.updateEnemies(dt);
     if (this.boss && !this.inRoom) {
-      if (!this.inArena && this.bossMode === "wait" && body.blocked.down && !this.heroKO && h.x > this.arenaLeft() + this.worldW() * PLAT.ARENA_IN) return this.enterArena();
+      if (!this.inArena && this.bossMode === "wait" && body.blocked.down && !this.heroKO && h.x > Math.max(this.arenaLeft(0) + this.worldW() * PLAT.ARENA_IN, this.arenaLeft() + 90)) return this.enterArena();
       this.updateBoss();
-      if (!["wait", "dead"].includes(this.bossMode) && !this.down && this.stomping(this.boss)) this.stompBoss();
+      if (!["wait", "dead"].includes(this.bossMode) && !this.down && !this.thrown && this.stomping(this.boss)) this.stompBoss();
       this.bossShadow.setVisible(this.boss.visible);
       // the arena's left edge is a pit: the boss stops there (knock-back too)
       if (this.boss.x < this.LV.arena) this.boss.body.setVelocityX(Math.max(0, this.boss.body.velocity.x));
@@ -777,7 +782,7 @@ const PlatformMixin = {
     // down held on the ground or a hill: crouch in place (a pose only, the body keeps its size)
     const crouch = (k.DOWN.isDown || k.S.isDown) && onGround && onSolid && !this.busy && !this.dropAt;
 
-    const left = k.LEFT.isDown || k.A.isDown, right = k.RIGHT.isDown || k.D.isDown, dir = (right ? 1 : 0) - (left ? 1 : 0);
+    const left = k.LEFT.isDown || k.A.isDown, right = k.RIGHT.isDown || k.D.isDown, dir = this.thrown ? 0 : (right ? 1 : 0) - (left ? 1 : 0);
     const jumpHeld = k.SPACE.isDown || k.UP.isDown || k.W.isDown;
     if (JD(k.SPACE) || JD(k.UP) || JD(k.W)) this.jumpBuffer = now;
     this.attackCancel(dir, now);
@@ -844,7 +849,7 @@ const PlatformMixin = {
       if (!this.leadTurn) this.leadTurn = now;
       else if (now - this.leadTurn > PLAT.CAM_TURN) { this.leadDir = mv; this.leadTurn = 0; }
     } else this.leadTurn = 0;
-    const lead = -this.leadDir * this.worldW() * PLAT.LOOK;
+    const lead = -this.leadDir * this.lead();
     this.lookV += ((lead - this.lookX) * PLAT.CAM_SWING - 2 * this.lookV) * PLAT.CAM_SWING * dt;
     this.lookX += this.lookV * dt;
     this.updatePlatShadow();
@@ -854,7 +859,7 @@ const PlatformMixin = {
   // background jerked at every take-off. Vertical: it stays at the level's own view (viewTop) until the feet pass
   // CAM_FEET, then rises with them. Catching up is by time, not by frame: a phone's uneven frames made it stutter
   aimCamera(time, delta) {
-    const n = Math.min(50, delta) * 0.06; // 60ths of a second
+    const n = this.camSet ? Math.min(50, delta) * 0.06 : Infinity; this.camSet = true; // 60ths of a second; the first frame: straight there
     const y = this.hero.y + Math.min(0, this.hero.body.velocity.y) * PLAT.CAM_LAG;
     const c = this.cameras.main, feet = this.viewTop() + PLAT.CAM_FEET, mid = this.viewMid();
     c.setFollowOffset(this.lookX, Math.max(y, feet) - mid).setLerp(1 - 0.9 ** n, 1 - 0.7 ** n);
@@ -969,12 +974,17 @@ const PlatformMixin = {
   // the boss's arena: the level's end, one still view of it. Mochi walks in and the view closes round the place, the two
   // have a few words (LEVELS[n].boss.story, once a run), then the fight; it opens again when the boss is down (bossDown),
   // or at once when Mochi goes back to the flag (placeAtRespawn)
-  arenaLeft() { return Math.max(this.LV.arena - 40, WORLD - this.worldW()); }, // Mochi's side wall: never past the pit's edge
+  // the side wall, for both: never past the pit's edge, and right of the joystick (clear), as long as 640 px are left to fight in
+  arenaLeft(clear = this.padRoom()) { const W = this.worldW(); return Math.max(this.LV.arena - 40, WORLD - W + Math.min(clear, Math.max(0, W - 640))); },
+
+  // the room to fight in that the joystick takes (1 without one: 1.33 on an iPhone): the boss walks this much slower and draws
+  // back and rests this much longer. At its full pace a test player won 1 fight in 6 there, and 4 in 6 with all the room
+  bossEase() { return this.plat ? (WORLD - this.arenaLeft(0)) / (WORLD - this.arenaLeft()) : 1; },
 
   // on: nobody leaves, the camera keeps still. ms: the camera's left limit slides there, so the view never jumps
   setArena(on, ms = 0) {
     this.inArena = on;
-    const c = this.cameras.main, x = on ? this.arenaLeft() : 0, end = on ? WORLD - this.worldW() : 0;
+    const c = this.cameras.main, x = on ? this.arenaLeft() : 0, end = on ? WORLD - this.worldW() : -this.padRoom();
     const limit = left => c.setBounds(left, -PLAT.CAM_UP, WORLD - left, PLAT.CAM_UP + PLAT.VIEW_TOP + PLAT.VIEW);
     this.physics.world.setBounds(x + 40, 0, WORLD - 80 - x, H);
     this.arenaMove?.remove(); this.arenaMove = null;
@@ -1271,16 +1281,20 @@ const PlatformMixin = {
   // running into Mochi, or coming down on it
   bossTouch() {
     const h = this.hero, b = this.boss;
-    if (this.down || this.time.now < this.stompSafe || this.stomping(b)) return;
+    if (this.down || this.time.now < this.stompSafe || (!this.thrown && this.stomping(b))) return;
     if (this.overlaps(this.inset(h.body, 12), this.inset(b.body, 12))) this.hitHero(Math.sign(h.x - b.x) || 1, this.BC.dmg, b.x);
   },
 
-  // Mochi lands on the boss: a hit, and thrown off to its own side
+  // Mochi lands on the boss: a hit, and thrown well clear: to its own side, away from a wall close by, or behind a boss on
+  // the run. No steering, second jump or stomp until the feet touch the ground (thrown), or Mochi bounced on its back to the end
   stompBoss() {
     const h = this.hero, b = this.boss;
     this.stompChain = 0; b.setScale(this.BC.scale);
-    this.stomp(b, () => this.strikeBoss());
-    h.body.setVelocityX((h.x < b.x ? -1 : 1) * 230);
+    this.stomp(b, () => this.strikeBoss(true));
+    const run = b.body.velocity.x, dir = h.x < b.x ? -1 : 1, W = this.physics.world.bounds;
+    const wall = (dir < 0 ? h.x - W.x : W.right - h.x) < 170;
+    h.body.setVelocityX((Math.abs(run) > 200 ? -Math.sign(run) : wall ? -dir : dir) * BOSS.THROW);
+    this.airJump = false; this.thrown = true;
   },
 
   // where it will come down
@@ -1552,11 +1566,11 @@ const PlatformMixin = {
     const tex = this.textures.get(S.room), src = tex.getSourceImage(), scale = PLAT.VIEW * D.zoom / src.height, cut = Math.round(src.width * PLAT.ROOM_CUT);
     if (!tex.has("mid")) tex.add("mid", 0, 0, 0, cut, src.height);
     const midW = cut * scale, fullW = src.width * scale, L = this.roomL = D.mids * midW + fullW, y = GROUND - PLAT.ROOM_FLOOR * src.height * scale;
-    for (let i = 0; i < D.mids; i++) this.add.image(rx + i * midW, y, S.room, "mid").setOrigin(0).setScale(scale).setFlipX(i % 2 === 1).setDepth(-9);
+    for (let i = this.touch ? -1 : 0; i < D.mids; i++) this.add.image(rx + i * midW, y, S.room, "mid").setOrigin(0).setScale(scale).setFlipX(i % 2 !== 0).setDepth(-9);
     this.add.image(rx + L - fullW, y, S.room, "__BASE").setOrigin(0).setScale(scale).setDepth(-9);
     this.ladderX = rx + L - fullW + fullW * S.ladder;
     solid(rx - 200, rx + L + 2000, GROUND, true); // past L too: a window wider than the room (fitRoom)
-    const R = this.room = { play: S.play, D }, veil = (color, alpha, depth) => this.add.rectangle(rx - 50, PLAT.VIEW_TOP, L + 1500, PLAT.VIEW, color, alpha).setOrigin(0).setDepth(depth);
+    const R = this.room = { play: S.play, D }, veil = (color, alpha, depth) => this.add.rectangle(rx - 300, PLAT.VIEW_TOP, L + 1750, PLAT.VIEW, color, alpha).setOrigin(0).setDepth(depth);
     if (S.play === "swim") {
       veil(0x2fd6e0, 0.12, 3.6); R.strokeAt = 0; R.bubbleAt = 0; // Mochi is in the water too
       this.secretCoins = [{ arc: [f(220), f(640), 270, 60, 9] }, { arc: [f(740), f(1160), 40, 250, 9] }, { arc: [f(1260), f(1680), 270, 60, 9] }, { line: [f(1780), f(1960), 60, 5] }];
@@ -1661,7 +1675,7 @@ const PlatformMixin = {
   fitRoom() {
     if (!this.inRoom) return;
     const W = Math.max(this.roomL, Math.ceil(this.worldW()));
-    this.cameras.main.setBounds(this.roomX, PLAT.VIEW_TOP, W, PLAT.VIEW);
+    this.cameras.main.setBounds(this.roomX - this.padRoom(), PLAT.VIEW_TOP, W + this.padRoom(), PLAT.VIEW);
     this.physics.world.setBounds(this.roomX, 0, W, H);
   },
 
@@ -1935,7 +1949,7 @@ const PlatformMixin = {
     const c = this.cameras.main;
     c.setBackgroundColor(on ? 0x140d08 : 0x3494e1);
     if (on) this.fitRoom();
-    else { c.setBounds(0, -PLAT.CAM_UP, WORLD, PLAT.CAM_UP + PLAT.VIEW_TOP + PLAT.VIEW); this.physics.world.setBounds(40, 0, WORLD - 80, H); }
+    else { c.setBounds(-this.padRoom(), -PLAT.CAM_UP, WORLD + this.padRoom(), PLAT.CAM_UP + PLAT.VIEW_TOP + PLAT.VIEW); this.physics.world.setBounds(40, 0, WORLD - 80, H); }
     if (this.boss) { // it would be pushed inside the room's walls: it waits, still
       if (on) { this.bossBody = this.boss.body.enable; this.boss.body.enable = false; } else this.boss.body.enable = this.bossBody ?? true;
     }

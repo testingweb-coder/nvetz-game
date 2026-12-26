@@ -134,6 +134,15 @@ function dash(canvas, strip, gone) { // gone: called as she leaves the screen fo
   });
 }
 </script>
+<script>
+// one of the scripts below lost on the way left the page at the studio's logo for good: it opens again, and fetches what
+// is still missing. "loading": those scripts only; sfx.js, which comes later, has its own second chance
+addEventListener("error", e => {
+  if (e.target.tagName !== "SCRIPT" || document.readyState !== "loading") return;
+  const again = () => location.reload();
+  if (navigator.onLine) setTimeout(again, 2000); else addEventListener("online", again);
+}, true); // a file's error does not bubble
+</script>
 <!-- after the loading note, so the note shows while Phaser downloads -->
 <script src="lib/phaser.min.js?v=62081f6a1b"></script>
 <!-- sfx.js: the recorded sounds (Sfx.load fetches it; build_standalone.py puts it here) -->
@@ -643,9 +652,16 @@ class Game extends Phaser.Scene {
     if (bad.length && tries > 1) this.time.delayedCall(300, () => this.checkTextures(tries - 1));
   }
 
-  create() {
-    // no internet, and this level not kept on the phone yet: back to the title rather than a level with holes in it
-    if (this.started && this.lost) return this.scene.restart({ notice: "This level needs internet the first time" });
+  create(data) {
+    // a file was lost on the way, and Phaser tries each only once: the level starts afresh after 1, 2 and 3 s, which
+    // fetches what is still missing. No internet, or lost again: back to the title rather than a level with holes in it
+    if (this.started && this.lost) {
+      const tries = (data.tries ?? 0) + 1;
+      if (tries > 3 || !navigator.onLine) return this.scene.restart({ notice: "This level needs internet the first time" });
+      document.getElementById("loading").lastElementChild.textContent = "Trying again…";
+      this.scene.pause(); // nothing is built yet: update() must not run
+      return void setTimeout(() => this.scene.restart({ ...data, tries }), tries * 1000);
+    }
     // text is drawn at the camera zoom so it stays sharp when the game is scaled up
     this.textRes = Math.min(3, Math.ceil(this.scale.gameSize.height / H));
     this.events.on("addedtoscene", o => { if (o.type === "Text") o.setResolution(this.textRes); });
@@ -2362,9 +2378,8 @@ const start = () => {
 };
 
 // the web version without internet: sw.js keeps each file that passes through it. Sent through it here, once the title has
-// all its pictures: what was loaded before it ran, and for a game on the home screen every level's files too, once: level by
-// level, so a line that drops halfway still leaves the first ones to play
-const ON_HOME = !!navigator.standalone || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches; // now: a tap's fullscreen matches as well
+// all its pictures: what was loaded before it ran, and every level's files too, once: level by level, so a line that drops
+// halfway still leaves the first ones to play. It goes on by itself when the line is back
 let keeping = false;
 const keepOffline = async () => {
   if (location.protocol !== "https:" || !navigator.serviceWorker || keeping) return;
@@ -2375,13 +2390,14 @@ const keepOffline = async () => {
     const used = [...performance.getEntriesByType("resource").map(e => e.name), ...[...document.scripts].map(s => s.src)];
     const wants = builtLevels.map(n => Game.prototype.wants.call({ started: true, levelN: n, L: LEVELS[n], BC: LEVELS[n].boss, plat: LEVELS[n].type === "platform" }));
     const files = Object.values(ASSETS).flatMap(o => Object.entries(o));
-    const rest = ON_HOME ? wants.flatMap(w => files.filter(([key]) => w(key)).flatMap(([, f]) => f)).filter(f => typeof f === "string") : [];
+    const rest = wants.flatMap(w => files.filter(([key]) => w(key)).flatMap(([, f]) => f)).filter(f => typeof f === "string");
     const cache = await caches.open("nvetz"); // KEEP in sw.js
     for (const url of new Set([".", ...used, ...rest].filter(Boolean).map(f => new URL(f, document.baseURI).href))) {
       if (url !== new URL(".", document.baseURI).href && !url.includes("?v=") || await cache.match(url)) continue;
-      await (await fetch(url)).blob(); // one at a time: the game may be playing
+      // one at a time: the game may be playing
+      while (!await fetch(url).then(res => res.blob()).catch(() => null)) await new Promise(r => setTimeout(r, 5000)); // a dropped line: again
     }
-  } catch {} // the line dropped: on from here the next time the title opens
+  } catch {} // no room or no right to keep anything: the game still plays from the network
   keeping = false;
 };
 

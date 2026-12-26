@@ -2,6 +2,75 @@
 <html>
 <head>
 <meta charset="utf-8">
+<script>
+// first of all in the page: a line that dies halfway through it has brought this by then.
+// one of the scripts below lost on the way left the page at the intro for good: it opens again, and fetches what
+// is still missing. "loading": those scripts only; sfx.js, which comes later, has its own second chance
+{
+  let lost = false;
+  addEventListener("error", e => {
+    if (e.target.tagName !== "SCRIPT" || document.readyState !== "loading") return;
+    lost = true;
+    const open = () => location.reload();
+    if (navigator.onLine) setTimeout(open, 2000); else addEventListener("online", open);
+  }, true); // a file's error does not bubble
+
+  // a line can also go dead without an error: nothing fails and nothing more comes (over IPv6, one opening in ten from one
+  // house). A browser asks a site for everything over one connection, so the page opened again waits on the same dead one,
+  // half a minute at times; what it asks for without cookies goes over another. So whatever is awaited when nothing has come
+  // for 5 s is asked for again over the other one (then 8 s, 11...: a slow line gets there too). Counted in looks, not by
+  // the clock: a busy or sleeping phone does not look. Not for the standalone file, one long piece. Set up once: the page
+  // written anew by finish() passes here again
+  if (location.protocol.startsWith("http") && !window.bring) {
+    let over = "same-origin", cache = "default", quiet = 0, patience = 10, had = 0, opening = true, helping = false;
+    const asked = new Set(), ran = new Set();
+    // a file, as a Blob
+    window.bring = async (url, signal) => {
+      for (;;) {
+        const stop = new AbortController(), end = () => stop.abort(), parts = [];
+        signal?.addEventListener("abort", end);
+        asked.add(stop);
+        try {
+          signal?.throwIfAborted();
+          const res = await fetch(url, { credentials: over, cache, signal: stop.signal }), body = res.body.getReader();
+          if (!res.ok) throw new Error(`${res.status} ${url}`);
+          for (let part; quiet = 0, !(part = await body.read()).done;) parts.push(part.value);
+          patience = 10;
+          return new Blob(parts, { type: res.headers.get("content-type") });
+        } catch (err) { if (!stop.signal.aborted || signal?.aborted) throw err; }
+        finally { asked.delete(stop); signal?.removeEventListener("abort", end); }
+      }
+    };
+    // the page itself was cut short, or waits for a script: it is written anew with all that it needs, unless it gets there first
+    const finish = async () => {
+      let page = await (await bring(location.href.split("#")[0])).text();
+      const files = [...page.matchAll(/<script src="([\w./?=-]+)"/g)].map(m => m[1]);
+      const here = await Promise.all(files.filter(f => !ran.has(f)).map(async f => [f, URL.createObjectURL(await bring(f))]));
+      if (!opening || lost) return;
+      for (const f of ran) page = page.replace(`<script src="${f}">`, "<script>"); // these run once only
+      for (const [f, url] of here) page = page.replaceAll(f, url);
+      window.seen ||= -1; // a film that has not begun by now would wait on the same dead line
+      document.open(); document.write(page); document.close();
+    };
+    document.addEventListener("load", e => { if (e.target.tagName === "SCRIPT") ran.add(e.target.getAttribute("src")); }, true);
+    setInterval(() => {
+      // the film does not count: given up, it would pass for something that came
+      const has = opening && performance.getEntriesByType("resource").filter(e => e.initiatorType !== "video").length + document.getElementsByTagName("*").length;
+      if (has !== had || !opening && !asked.size) quiet = 0;
+      had = has;
+      // how far a script has come cannot be seen: on a line where the page took long, the scripts (four times its size) get longer
+      const [came] = opening ? performance.getEntriesByType("navigation") : [], took = came?.responseEnd ? came.responseEnd - came.responseStart : 0;
+      if (++quiet <= patience + Math.min(24, took / 125)) return;
+      quiet = 0; patience *= 1.5;
+      over = over === "omit" ? "same-origin" : "omit";
+      cache = "no-store"; // through the browser's cache it would queue behind the request for the same file that is stuck
+      for (const stop of asked) stop.abort();
+      if (opening && !helping) { helping = true; finish().catch(() => { helping = false; }); }
+    }, 500);
+    window.arrived = () => { opening = false; }; // called as the game's own script begins: from then on nothing can be written anew
+  }
+}
+</script>
 <!-- viewport-fit=cover: the game runs edge to edge, under the iPhone notch too -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- opened from the home screen: fullscreen, no browser bars (iPhone has no fullscreen for pages). The manifest and
@@ -63,73 +132,6 @@
 <div id="game"></div>
 <div id="turn"></div>
 <div id="loading" class="splash"><video id="intro" playsinline aria-label="Nvetz Universe"></video><button id="skip">Skip</button><span>Loading…</span></div>
-<script>
-// one of the scripts below lost on the way left the page at the intro for good: it opens again, and fetches what
-// is still missing. "loading": those scripts only; sfx.js, which comes later, has its own second chance
-{
-  let lost = false;
-  addEventListener("error", e => {
-    if (e.target.tagName !== "SCRIPT" || document.readyState !== "loading") return;
-    lost = true;
-    const open = () => location.reload();
-    if (navigator.onLine) setTimeout(open, 2000); else addEventListener("online", open);
-  }, true); // a file's error does not bubble
-
-  // a line can also go dead without an error: nothing fails and nothing more comes (over IPv6, one opening in ten from one
-  // house). A browser asks a site for everything over one connection, so the page opened again waits on the same dead one,
-  // half a minute at times; what it asks for without cookies goes over another. So whatever is awaited when nothing has come
-  // for 5 s is asked for again over the other one (then 8 s, 11...: a slow line gets there too). Counted in looks, not by
-  // the clock: a busy or sleeping phone does not look. Not for the standalone file, one long piece. Set up once: the page
-  // written anew by finish() passes here again
-  if (location.protocol.startsWith("http") && !window.bring) {
-    let over = "same-origin", cache = "default", quiet = 0, patience = 10, had = 0, opening = true, helping = false;
-    const asked = new Set(), ran = new Set();
-    // a file, as a Blob
-    window.bring = async (url, signal) => {
-      for (;;) {
-        const stop = new AbortController(), end = () => stop.abort(), parts = [];
-        signal?.addEventListener("abort", end);
-        asked.add(stop);
-        try {
-          signal?.throwIfAborted();
-          const res = await fetch(url, { credentials: over, cache, signal: stop.signal }), body = res.body.getReader();
-          if (!res.ok) throw new Error(`${res.status} ${url}`);
-          for (let part; quiet = 0, !(part = await body.read()).done;) parts.push(part.value);
-          patience = 10;
-          return new Blob(parts, { type: res.headers.get("content-type") });
-        } catch (err) { if (!stop.signal.aborted || signal?.aborted) throw err; }
-        finally { asked.delete(stop); signal?.removeEventListener("abort", end); }
-      }
-    };
-    // the page itself was cut short, or waits for a script: it is written anew with all that it needs, unless it gets there first
-    const finish = async () => {
-      let page = await (await bring(location.href.split("#")[0])).text();
-      const files = [...page.matchAll(/<script src="([\w./?=-]+)"/g)].map(m => m[1]);
-      const here = await Promise.all(files.filter(f => !ran.has(f)).map(async f => [f, URL.createObjectURL(await bring(f))]));
-      if (!opening || lost) return;
-      for (const f of ran) page = page.replace(`<script src="${f}">`, "<script>"); // these run once only
-      for (const [f, url] of here) page = page.replaceAll(f, url);
-      document.open(); document.write(page); document.close();
-    };
-    document.addEventListener("load", e => { if (e.target.tagName === "SCRIPT") ran.add(e.target.getAttribute("src")); }, true);
-    setInterval(() => {
-      // the film does not count: given up, it would pass for something that came
-      const has = opening && performance.getEntriesByType("resource").filter(e => e.initiatorType !== "video").length + document.getElementsByTagName("*").length;
-      if (has !== had || !opening && !asked.size) quiet = 0;
-      had = has;
-      // how far a script has come cannot be seen: on a line where the page took long, the scripts (four times its size) get longer
-      const [came] = opening ? performance.getEntriesByType("navigation") : [], took = came?.responseEnd ? came.responseEnd - came.responseStart : 0;
-      if (++quiet <= patience + Math.min(24, took / 125)) return;
-      quiet = 0; patience *= 1.5;
-      over = over === "omit" ? "same-origin" : "omit";
-      cache = "no-store"; // through the browser's cache it would queue behind the request for the same file that is stuck
-      for (const stop of asked) stop.abort();
-      if (opening && !helping) { helping = true; finish().catch(() => { helping = false; }); }
-    }, 500);
-    window.arrived = () => { opening = false; }; // called as the game's own script begins: from then on nothing can be written anew
-  }
-}
-</script>
 <script>
 // the film at the start. Browsers let it begin with its sound only on a page the player has used before; otherwise it
 // begins without, and a tap or click brings the sound. introOver: seen to its end, skipped, or not to be had

@@ -73,6 +73,8 @@ def main():
         assert html.count(f'"{name}"') == 1, f"game.html names {name} more or less than once"
         html = html.replace(f'"{name}"', f'"{versioned(name)}"')
     (DOCS / "index.html").write_text(html, encoding="utf-8")
+    # without it Cloudflare Pages answers a file that is not there with the game's page and "200", and sw.js would keep that
+    (DOCS / "404.html").write_text("<!DOCTYPE html>\n<title>nvetz</title>\n<p>Page not found.</p>\n", encoding="utf-8")
     total += (DOCS / "index.html").stat().st_size
     print(f"docs/: {total / 1e6:.1f} MB in all")
 

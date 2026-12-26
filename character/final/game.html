@@ -137,11 +137,30 @@ function dash(canvas, strip, gone) { // gone: called as she leaves the screen fo
 <script>
 // one of the scripts below lost on the way left the page at the studio's logo for good: it opens again, and fetches what
 // is still missing. "loading": those scripts only; sfx.js, which comes later, has its own second chance
-addEventListener("error", e => {
-  if (e.target.tagName !== "SCRIPT" || document.readyState !== "loading") return;
-  const again = () => location.reload();
-  if (navigator.onLine) setTimeout(again, 2000); else addEventListener("online", again);
-}, true); // a file's error does not bubble
+{
+  const again = wait => {
+    const open = () => location.reload();
+    if (navigator.onLine) setTimeout(open, wait); else addEventListener("online", open);
+  };
+  addEventListener("error", e => {
+    if (e.target.tagName === "SCRIPT" && document.readyState === "loading") again(2000);
+  }, true); // a file's error does not bubble
+  // a line can also go dead without an error: nothing fails and nothing more comes (over IPv6, one opening in ten from one
+  // house). Nothing new for 5 s: the page opens again. Twice as long each time, so a slow line gets there too. Counted in
+  // looks, not by the clock: a busy or sleeping phone does not look. Not for the standalone file, one long piece
+  if (location.protocol.startsWith("http")) {
+    const KEY = "nvetz.tries", tries = +sessionStorage.getItem(KEY) || 0;
+    let had = 0, quiet = 0;
+    const watch = setInterval(() => {
+      const has = performance.getEntriesByType("resource").length + document.getElementsByTagName("*").length;
+      quiet = has === had ? quiet + 1 : 0; had = has;
+      if (quiet < 10 * 2 ** tries) return;
+      clearInterval(watch); sessionStorage.setItem(KEY, tries + 1);
+      again(0);
+    }, 500);
+    window.arrived = () => { clearInterval(watch); sessionStorage.removeItem(KEY); }; // the last line of this page
+  }
+}
 </script>
 <!-- after the loading note, so the note shows while Phaser downloads -->
 <script src="lib/phaser.min.js"></script>
@@ -342,6 +361,7 @@ const POWER_X = 250, POWER_Y = 122; // the power-up's icon (platform levels), un
 const LIVES_X = 262, LIVES_Y = 43; // the lives count (platform levels): right edge on the name plate, in the panel's px
 const PANEL_X = -8.25 * HUD_K + HUD_DX, PANEL_Y = -14.5 * HUD_K + HUD_DY, PANEL_S = 0.373 * HUD_K;
 const GEAR_X = 28 * HUD_K, GEAR_Y = 36 * HUD_K + 8, GEAR_R = 19 * HUD_K; // the ⚙ settings button: centre (in from the right edge) and radius
+const HUD_BOTTOM = 170; // the HUD's pieces end above this line
 const GEAR_S = 0.28 * HUD_K, ROW_S = 0.36 * HUD_K; // hudGear piece scale (its centre is 98,98); timer and counter pills along the top
 const PAD_FRAME = { left: 0, right: 1, run: 2, jump: 3, claw: 4, gear: 5 }; // pad.png: one button per 192 px cell
 // the boss plate (build_hud3.py; the older build_boss_hud.py kit is not used), Mochi's panel mirrored: in its sharp image's pixels, the three
@@ -542,7 +562,7 @@ class Game extends Phaser.Scene {
     this.titleLife = this.titlePose = null; this.opening = false; this.notice = data.notice;
     this.titleCard = null; // reused scene object: back at the title, the first fitCams() must not rebuild the destroyed one
     // the scene object is reused on restart: what the last scene drew is destroyed, fitCams() must not lay it out again
-    this.platHud = this.bossHud = this.gear = this.pauseCard = this.banner = this.boss = this.pad = this.padBox = this.talk = null; this.inRoom = this.inArena = false;
+    this.hudParts = this.platHud = this.bossHud = this.gear = this.pauseCard = this.banner = this.boss = this.pad = this.padBox = this.talk = null; this.inRoom = this.inArena = false;
   }
 
   preload() {
@@ -757,7 +777,14 @@ class Game extends Phaser.Scene {
     this.createHud();
     if (this.plat) this.createPlat();
     else { this.createBoss(floor); this.createMonsters(floor); }
+    this.hudLive = 0; this.hudFlat = this.pawsFlat = null; this.pawsOld = true;
+    this.hudParts = [this.hudPanel, this.hudFront, this.hud, this.portraitBg, ...this.portrait, this.nameLabel, this.gear, this.platHud, ...(this.bossHud || [])]
+      .filter(Boolean).sort((a, b) => a.depth - b.depth);
     this.fitCams();
+    // a phone may take the graphics memory back while another app is open: what was drawn in the HUD's pictures is then gone
+    const redraw = () => { this.pawsOld = true; this.hudDrawn = -Infinity; };
+    this.renderer.on("restorewebgl", redraw); this.events.once("shutdown", () => this.renderer.off("restorewebgl", redraw));
+    if (this.plat && this.BC.story) this.readyTalk();
     this.buildInput();
     this.busy = null;    // "attack" / "wave" / "hurt": one-shot that locks movement until it ends
     this.down = false;   // fainted: stays lying on the last faint frame until a key is pressed
@@ -972,7 +999,9 @@ class Game extends Phaser.Scene {
   hudPiece(key, x, y, s) {
     if (!this.anims.exists(key)) this.anims.create({ key, frames: this.anims.generateFrameNumbers(key, { end: 35 }), frameRate: 12, repeat: -1 }); // 36 frames; a sheet may end in blank cells
     const sharp = this.add.image(0, 0, key + "Sharp").setOrigin(0);
-    const loop = this.add.sprite(0, 0, key).setOrigin(0).play(key).setBlendMode(Phaser.BlendModes.ADD);
+    // its light is added to the colours alone, not to how solid they are: right in a picture with see-through parts too (flatHud)
+    const { renderer: r } = this, { gl } = r, light = gl ? r.lightMode ??= r.addBlendMode([gl.ONE, gl.ONE, gl.ZERO, gl.ONE], gl.FUNC_ADD) : Phaser.BlendModes.ADD;
+    const loop = this.add.sprite(0, 0, key).setOrigin(0).play(key).setBlendMode(light);
     loop.setScale(sharp.width / loop.width); // the LEVEL CLEAR loops are made at half size
     return this.add.container(x, y, [sharp, loop]).setScale(s).setScrollFactor(0);
   }
@@ -1063,6 +1092,7 @@ class Game extends Phaser.Scene {
       const walk = list => list.forEach(o => { if (o.type === "Text") o.setResolution(res); if (o.list) walk(o.list); });
       walk(this.children.list);
     }
+    this.hudDrawn = -Infinity;
     if (this.bossHud) this.layoutBossHud();
     if (this.gear) { this.drawGear(); this.layoutPanel(); }
     if (this.pauseCard) { this.pauseCard.destroy(); this.buildPause(); } // re-centre the open settings panel
@@ -1077,6 +1107,7 @@ class Game extends Phaser.Scene {
   }
 
   setHudVisible(on) {
+    this.hudDrawn = -Infinity;
     for (const o of [this.hudPanel, this.hudFront, this.hud, this.manaBar, this.portraitBg, ...this.portrait, this.nameLabel, this.banner, this.gear]) o.setVisible(on);
     this.padBox?.setVisible(on);
     this.platHud?.setVisible(on);
@@ -1588,10 +1619,37 @@ class Game extends Phaser.Scene {
   // lives: carried on to the next level; a level chosen on the map, or played again, starts with LIVES
   playLevel(n, lives) { this.game.canvas.style.cursor = "default"; this.scene.restart({ skipTitle: true, level: n, lives }); }
 
-  // every frame: scroll-fixed objects (HUD, overlays) go to the UI camera, the rest to the main camera
+  // every frame: scroll-fixed objects (HUD, overlays) go to the UI camera, the rest to the main camera; what is small and more
+  // than a view away (a coin, an enemy) to neither
   splitCameras() {
-    const main = this.cameras.main;
-    for (const o of this.children.list) o.cameraFilter = o.scrollFactorX === 0 ? main.id : this.uiCam.id;
+    const main = this.cameras.main, ui = this.uiCam.id, both = main.id | ui, mid = main.scrollX + main.width / 2, far = main.width / main.zoom;
+    for (const o of this.children.list) o.cameraFilter = o.scrollFactorX === 0 ? main.id
+      : Math.abs(o.x - mid) > far && o.scrollFactorX === 1 && o.displayWidth < 300 && o.type !== "Container" ? both : ui;
+    if (this.hudParts && this.renderer.gl) this.flatHud(both);
+  }
+
+  // the HUD's lights, masks, shapes and texts cost more to draw than the whole level, and change 12 times a second: they are
+  // drawn into one picture at that pace (at every frame while one of them moves: hudLive), and only that is drawn. The mana
+  // bar, in motion all the time, stays over it. Behind a talk's blur it is held still. The paws and the boss's gems are
+  // shapes, whose edges only the screen smooths: drawn when they change, twice as large (no picture wider than 4096: old
+  // phones), and brought down
+  flatHud(hidden) {
+    const now = this.time.now, z = this.uiCam.zoom, w = this.scale.gameSize.width, h = Math.ceil(HUD_BOTTOM * z), k = Math.min(2, 4096 / w);
+    for (const o of this.hudParts) o.cameraFilter = hidden;
+    if (this.hudFlat) this.hudFlat.cameraFilter = this.cameras.main.id;
+    if (this.hudFlat && now >= this.hudLive && now - this.hudDrawn < (this.story ? Infinity : 75)) return;
+    this.hudDrawn = now;
+    const [flat, paws] = [["hudFlat", w, h], ["hudPaws", Math.floor(w * k), Math.floor(h * k)]].map(([key, w, h]) => {
+      const t = this.textures.exists(key) ? this.textures.get(key) : this.textures.addDynamicTexture(key, w, h);
+      if (t.width !== w || t.height !== h) { t.setSize(w, h); this.pawsOld = true; }
+      return t;
+    });
+    this.hudFlat ??= this.add.image(0, 0, "hudFlat").setOrigin(0).setScrollFactor(0).setDepth(9.95);
+    this.pawsFlat ??= this.make.image({ key: "hudPaws" }, false).setOrigin(0);
+    this.hudFlat.setScale(1 / z); this.pawsFlat.setScale(1 / z / k);
+    if (this.pawsOld) { this.pawsOld = false; paws.camera.setOrigin(0).setZoom(z * k); paws.clear().draw(this.hud); }
+    flat.camera.setOrigin(0).setZoom(z);
+    flat.clear().draw(this.hudParts.filter(o => o.visible).map(o => o === this.hud ? this.pawsFlat : o));
   }
 
   // full-screen card fixed to the camera: dimmed backdrop, big title, one line, blinking hint
@@ -2192,6 +2250,7 @@ class Game extends Phaser.Scene {
   // bitten: the portrait shakes and flushes red, the paws just lost blink red before going empty
   hudHit(lost = 1) {
     const p = this.portrait, dx = this.barW();
+    this.hudLive = this.time.now + 400;
     p.forEach(o => o.setTint(0xff6a5a)); this.time.delayedCall(250, () => p.forEach(o => o.clearTint()));
     this.tweens.add({ targets: p, x: (PORTRAIT_X + 4) * HUD_S + dx, duration: 40, yoyo: true, repeat: 3, onComplete: () => p.forEach(o => o.setX(PORTRAIT_X * HUD_S + this.barW())) });
     const g = this.add.graphics({ x: dx }).setScrollFactor(0).setDepth(12).setScale(HUD_S);
@@ -2237,6 +2296,7 @@ class Game extends Phaser.Scene {
   drawHud() {
     this.drawMana(); // so the bar shows on the title card too, before update() starts redrawing it
     const g = this.hud.clear();
+    this.pawsOld = true; this.hudDrawn = -Infinity;
     // plate, portrait ring and paw sockets are the hudPanel piece; lost paws stay as faint outlines
     g.save().scaleCanvas(HUD_S, HUD_S);
     for (let i = 0; i < HERO_HP; i++) {
@@ -2403,5 +2463,6 @@ const keepOffline = async () => {
 
 start();
 </script>
+<script>window.arrived?.();</script>
 </body>
 </html>

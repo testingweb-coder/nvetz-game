@@ -259,6 +259,8 @@ const PlatformMixin = {
     const LV = this.LV, h = this.hero;
     this.physics.world.setBoundsCollision(true, true, false, false); // open top, open bottom: pits fall out of the world
     this.solids = []; this.oneWays = []; this.movers = []; this.surfaces = [];
+    this.floats = { "1UP": [this.newFloat("1UP", "#7dff8a")] };
+    for (const p of [50, 100, 200, 400, 500, 800, 1000, 1600, 2000]) this.floats[p] = [this.newFloat(String(p), "#ffffff")];
     const solid = (x0, x1, top) => {
       const z = this.add.zone((x0 + x1) / 2, (top + H + 200) / 2, x1 - x0, H + 200 - top);
       this.physics.add.existing(z, true);
@@ -879,6 +881,7 @@ const PlatformMixin = {
     this.busy = null; this.hero.setFlipX(this.hero.x > this.boss.x);
     if (this.pad) { for (const id of [...this.padTouch.keys()]) this.padRelease({ id }); this.padBox.setVisible(false); }
     this.story = { lines, done, i: -1, up: 0 };
+    this.hudDrawn = -Infinity; // drawn once more, then held (flatHud)
     this.tweens.add({ targets: this.story, up: 1, duration: 450, ease: "Sine.easeInOut", onUpdate: () => this.liftView() });
     this.storyNext();
   },
@@ -963,7 +966,7 @@ const PlatformMixin = {
     };
     const k = 1 - 1 / c.zoom, x = c.scrollX + c.width * c.originX * k, y = c.scrollY + c.height * c.originY * k - c.y / c.zoom;
     const level = [], hud = [], at = [x, y, w, up].join(), old = !(this.time.now - this.haze.drawn < 80);
-    for (const o of this.children.list) if (o.scrollFactorX !== 0) level.push(o); else if (o.depth < DEPTH) hud.push(o);
+    for (const o of this.children.list) if (o.scrollFactorX !== 0) level.push(o); else if (o.depth < DEPTH && !this.hudParts.includes(o)) hud.push(o);
     this.haze.setAlpha(up);
     if (up === 1) { // wholly covered: not drawn sharp as well (splitCameras shows it all again). The gear must take a tap
       for (const o of level) o.cameraFilter |= c.id;
@@ -971,7 +974,7 @@ const PlatformMixin = {
     }
     if (at === this.haze.at && !old) return;
     this.haze.at = at;
-    if (old) { // the HUD costs more to draw than the whole level, and stands still: from its own picture
+    if (old) {
       this.haze.drawn = this.time.now;
       HUD.clear(); draw(HUD, 1, 0, 0, hud);
     }
@@ -986,8 +989,13 @@ const PlatformMixin = {
   // a comic balloon from x0 to x1 (h tall, its top at Y) with the characters' own dark line: its tail at whoever talks
   // (right: they stand on its right), their name on a tag over the rim. Drawn at the screen's own sharpness
   balloon(x0, x1, Y, h, right, name) {
-    const key = "talkBalloon", res = this.textRes || 1, up = 22, ink = "#1a2028";
-    if (this.textures.exists(key)) this.textures.remove(key);
+    const key = right ? "talkBalloonBoss" : "talkBalloon", res = this.textRes || 1, up = 22, ink = "#1a2028";
+    const shown = () => this.add.image(0, Y - up, key).setOrigin(0).setScale(1 / res);
+    const at = [x0, x1, h, res, name, this.viewW(), document.fonts?.check("bold 17px Baloo")].join();
+    if (this.textures.exists(key)) { // one for each who talks, drawn again only when the window has changed
+      if (this.textures.get(key).at === at) return shown();
+      this.textures.remove(key);
+    }
     const t = this.textures.createCanvas(key, Math.ceil(this.viewW() * res), Math.ceil((h + up + 12) * res)), g = t.getContext();
     const shape = new Path2D(`M${x0 + 27} 0H${x1 - 27}Q${x1} 0 ${x1} 27V32Q${x1 + 18} 35 ${x1 + 40} 27Q${x1 + 24} 53 ${x1} 56V${h - 27}Q${x1} ${h} ${x1 - 27} ${h}H${x0 + 27}Q${x0} ${h} ${x0} ${h - 27}V27Q${x0} 0 ${x0 + 27} 0Z`);
     g.scale(res, res); g.translate(0, up); g.lineJoin = "round"; g.strokeStyle = ink;
@@ -1001,8 +1009,16 @@ const PlatformMixin = {
     g.translate(x0 + 21 + w / 2, -2); g.rotate(-0.035);
     g.beginPath(); g.roundRect(-w / 2, -14, w, 28, 8.5); g.fillStyle = "#12a5a6"; g.fill(); g.lineWidth = 3; g.stroke();
     g.fillStyle = "#ffffff"; g.fillText(name, 0, 5.8);
-    t.refresh();
-    return this.add.image(0, Y - up, key).setOrigin(0).setScale(1 / res);
+    t.refresh(); t.at = at;
+    return shown();
+  },
+
+  // the first talk took the time of five frames to put up (its fonts, shapes, balloons), and the blur as much again: all is
+  // put up once while the level is built
+  readyTalk() {
+    for (const who of new Set(this.BC.story.map(l => l[0]))) { this.story = { lines: [[who, "..."]], i: 0, shown: 0, up: 0 }; this.drawTalk(); }
+    this.closeTalk();
+    this.story.up = 0.5; this.blurView(); this.story = null; this.blurView();
   },
 
   closeTalk() {
@@ -1033,12 +1049,13 @@ const PlatformMixin = {
     for (let px = 23; c.words.getWrappedText(line).length > 2 && px > 12; px--) c.words.setFontSize(px).setLineSpacing(-px / 4);
     let lines = c.words.getWrappedText(line);
     for (let w = room - 15; lines.length === 2; w -= 15) { // both about as long: no lone word on the second
-      const even = c.words.setWordWrapWidth(w).getWrappedText(line);
+      c.words.style.wordWrapWidth = w; // setWordWrapWidth would draw the words anew at each try
+      const even = c.words.getWrappedText(line);
       if (even.length > 2) break;
       lines = even;
     }
     c.line = lines.map(l => l.trim()).join("\n");
-    c.words.setWordWrapWidth(null).setText(c.line);
+    c.words.style.wordWrapWidth = null; c.words.setText(c.line);
     c.words.setY(Y + 4 + (h - c.words.height) / 2).setText(c.line.slice(0, S.shown));
     // how to go on: a button on the lower rim, in once the line is all there
     c.blink = this.add.container(x1 - 27, Y + h - 2, [this.add.graphics().fillStyle(0x1a2028).fillCircle(0, 0, 16).fillStyle(0xffc93c).fillCircle(0, 0, 12.8)
@@ -1155,7 +1172,7 @@ const PlatformMixin = {
 
   paintLives(pop) {
     this.livesText?.setText(`×${this.lives}`);
-    if (pop) { this.tweens.killTweensOf(this.livesText); this.livesText.setScale(1); this.tweens.add({ targets: this.livesText, scale: 1.5, duration: 120, yoyo: true, repeat: 1 }); }
+    if (pop) { this.hudLive = this.time.now + 600; this.tweens.killTweensOf(this.livesText); this.livesText.setScale(1); this.tweens.add({ targets: this.livesText, scale: 1.5, duration: 120, yoyo: true, repeat: 1 }); }
   },
 
   // p points; at x,y (world) they float up from where they were won
@@ -1572,6 +1589,7 @@ const PlatformMixin = {
     if (!p) return;
     this.powerIcon.setTexture(p === "fire" ? "puFire" : "puWau").setScale(1);
     const s = 34 / this.powerIcon.height;
+    this.hudLive = this.time.now + 350;
     this.tweens.killTweensOf(this.powerIcon);
     this.tweens.add({ targets: this.powerIcon, scale: { from: s * 1.8, to: s }, duration: 300, ease: "Back.easeOut" });
   },
@@ -1637,15 +1655,21 @@ const PlatformMixin = {
     this.floatText(x, y, "1UP", "#7dff8a");
   },
 
+  // a text costs a few frames' time to make: each is kept and used again, and the usual ones are made with the level (createPlat)
   floatText(x, y, str, color) {
-    const t = this.add.text(x, y, str, { font: "bold 16px Tahoma", color, stroke: "#06121a", strokeThickness: 4 }).setOrigin(0.5).setDepth(21);
-    this.tweens.add({ targets: t, y: y - 46, alpha: { from: 1, to: 0 }, duration: 900, ease: "Cubic.easeOut", onComplete: () => t.destroy() });
+    const idle = this.floats[str] ??= [], t = idle.pop() ?? this.newFloat(str, color);
+    t.setPosition(x, y).setVisible(true);
+    this.tweens.add({ targets: t, y: y - 46, alpha: { from: 1, to: 0 }, duration: 900, ease: "Cubic.easeOut", onComplete: () => { t.setVisible(false); idle.push(t); } });
+  },
+
+  newFloat(str, color) {
+    return this.add.text(0, 0, str, { font: "bold 16px Tahoma", color, stroke: "#06121a", strokeThickness: 4 }).setOrigin(0.5).setDepth(21).setVisible(false);
   },
 
   paintCounters(coinPop, flowerPop) {
     this.coinText.setText(String(this.coinCount).padStart(3, "0"));
     this.flowerText.setText(`${this.flowerCount}/${this.flowers.length}`);
-    const pop = o => { this.tweens.killTweensOf(o); o.setScale(1); this.tweens.add({ targets: o, scale: 1.25, duration: 80, yoyo: true }); };
+    const pop = o => { this.hudLive = this.time.now + 250; this.tweens.killTweensOf(o); o.setScale(1); this.tweens.add({ targets: o, scale: 1.25, duration: 80, yoyo: true }); };
     if (coinPop) pop(this.coinText);
     if (flowerPop) pop(this.flowerText);
   },
@@ -1655,7 +1679,7 @@ const PlatformMixin = {
     if (!force && s === this.timerShown) return;
     this.timerShown = s;
     this.timerText.setText(this.fmtTime(s)).setColor(s <= 30 ? "#ff6a5a" : "#ffffff");
-    if (s <= 30 && s > 0 && !force) { Sfx.tone(880, 880, 0.04, "square", 0.04); this.tweens.add({ targets: this.timerText, scale: 1.2, duration: 90, yoyo: true }); }
+    if (s <= 30 && s > 0 && !force) { this.hudLive = this.time.now + 250; Sfx.tone(880, 880, 0.04, "square", 0.04); this.tweens.add({ targets: this.timerText, scale: 1.2, duration: 90, yoyo: true }); }
   },
 
   // ?check in the URL: every surface reachable from the start with the jump above, every pickup reachable from a

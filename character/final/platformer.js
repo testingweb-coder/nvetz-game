@@ -80,7 +80,7 @@ const BOSS_POSE = {
   octopus: { wind: "roar_7", leap: "roar_3", land: "roar_0", dash: ["roar_2", "roar_3", "roar_5", "roar_3"], aim: "attack_2", toss: "attack_10" },
   orangutan: { wind: "roar_1", leap: "roar_4", land: "roar_1", aim: "attack_2", toss: "attack_6" },
 };
-// S the scene, A this move's state, b the boss, P its poses, q 1, or less once it is quicker. A.left: rounds still to go
+// S the scene, A this move's state, b the boss, P its poses, q its pace, less once it is quicker. A.left: rounds still to go
 const BOSS_ACT = {
   // paws the ground, then runs through to the wall; hitting it, it is dazed for longest
   charge(S, A, b, P, q) {
@@ -1011,8 +1011,9 @@ const PlatformMixin = {
   arenaLeft(clear = this.padRoom()) { const W = this.worldW(); return Math.max(this.LV.arena - 40, WORLD - W + Math.min(clear, Math.max(0, W - 640))); },
 
   // the room to fight in that the joystick takes (1 without one: 1.33 on an iPhone): the boss walks this much slower and draws
-  // back and rests this much longer. At its full pace a test player won 1 fight in 6 there, and 4 in 6 with all the room
-  bossEase() { return this.plat ? (WORLD - this.arenaLeft(0)) / (WORLD - this.arenaLeft()) : 1; },
+  // back and rests this much longer. At its full pace a test player won 1 fight in 6 there, and 4 in 6 with all the room.
+  // Times the boss's own pace (LEVELS[n].boss.pace): the first bosses are the slowest
+  bossEase() { return this.plat ? this.BC.pace * (WORLD - this.arenaLeft(0)) / (WORLD - this.arenaLeft()) : 1; },
 
   // on: nobody leaves, the camera keeps still. ms: the camera's left limit slides there, so the view never jumps
   setArena(on, ms = 0) {
@@ -1274,9 +1275,9 @@ const PlatformMixin = {
     if (A.step === "rest") {
       b.body.setVelocityX(0); b.setScale(this.BC.scale).setAngle(0);
       if (A.t > 0.25) this.playBoss(this.bk("idle"));
-      return void (A.t > A.rest && this.endAct());
+      return void (A.t > A.rest * this.BC.pace && this.endAct());
     }
-    BOSS_ACT[A.name](this, A, b, BOSS_POSE[this.BC.atlas], this.bossMad ? 0.75 : 1);
+    BOSS_ACT[A.name](this, A, b, BOSS_POSE[this.BC.atlas], this.BC.pace * (this.bossMad ? 0.75 : 1));
   },
 
   actStep(step, rest) { Object.assign(this.bossAct, { step, t: 0, n: 0, puff: 0, rest }); },

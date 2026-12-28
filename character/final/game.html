@@ -613,8 +613,8 @@ class Game extends Phaser.Scene {
   }
 
   // the title opens with a few small pictures (TITLE_FIRST). The rest of what its screens show comes in behind it, four
-  // at a time: first the small pictures of the character screen and the map, then the big looping sheets, those of the
-  // screen in view before the others. Between them, on the web, what the player's level opens with: only fetched, so the
+  // at a time: on the title what moves on its logo, then the small pictures of the character screen and the map, then the big
+  // looping sheets, those of the screen in view before the others. Between them, on the web, what the player's level opens with: only fetched, so the
   // browser has it at hand. In a level: what it opened without (levelLater). Not by Phaser's loader: a level may start at any moment,
   // and this must then stop
   loadRest() {
@@ -625,7 +625,8 @@ class Game extends Phaser.Scene {
     const off = new AbortController(), rest = this.rest = { left, waits: [], small: queue.filter(key => key in ASSETS.image || /^(kpLife|map)/.test(key)) };
     let on = true;
     this.events.once("shutdown", () => { on = false; off.abort(); });
-    const rank = key => this.started ? +PLATE_ANIM.test(key) : !left.has(key) ? 2 : rest.small.includes(key) ? 0 : key.startsWith({ select: "sel", levels: "map" }[this.titleView] ?? "title") ? 1 : 3;
+    const inView = () => ({ select: "sel", levels: "map" })[this.titleView] ?? "title";
+    const rank = key => this.started ? +PLATE_ANIM.test(key) : !left.has(key) ? 2 : key === "titleFx" && inView() === "title" ? -1 : rest.small.includes(key) ? 0 : key.startsWith(inView()) ? 1 : 3;
     const fetchBlob = async f => {
       while (on) try {
         const url = fileUrl(f), res = !window.bring && await fetch(url, { signal: off.signal });

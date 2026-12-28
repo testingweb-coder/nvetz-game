@@ -32,7 +32,7 @@ SFX_TAG = "<!-- sfx.js: the recorded sounds (Sfx.load fetches it; build_standalo
 # smaller); None = lossless (the title logo is shown unaltered). The title's scenery fills the window: 90. The big looping sheets of SELECT CHARACTER: a quarter smaller, and
 # still the same to the eye at 2.6 times their size
 LOOPS = ("sel-mochi", "sel-cheer", "sel-capybara", "sel-bird")
-QUALITY = {"logo.png": (None, 85), "title-fx.png": (None, 85), "menu-plate.jpg": (90, 85)} | {f"{n}.png": (75, 50) for n in LOOPS}
+QUALITY = {"logo.png": (None, 85), "title-fx.png": (95, 100), "menu-plate.jpg": (90, 85)} | {f"{n}.png": (75, 50) for n in LOOPS}
 
 
 def webp_bytes(name, src=None):

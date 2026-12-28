@@ -1,4 +1,5 @@
-"""The title's name "Nvetz Fantasy" and the two tags at the bottom of the title screen, from KZMart's clips (title2/gen.sh).
+"""The two tags at the bottom of the title screen, from KZMart's clips (title2/gen.sh); and the name "Nvetz Fantasy", which the
+game had for two days: it is "Nvetz Universe" again, final/logo.png is title2/logo-universe.png itself, so logo and icon run only when named.
   layout   the rough pictures the clips start from: title2/word.png (the logo's ribbon), title2/icon.png (the app icon's), title2/tags.png
   logo     final/logo.png: the crest as it was (title2/logo-universe.png), only the word in its ribbon is new
   icon     ../logo/Nvetz Fantasy RPG Icon.png: the same for the home-screen icon (build_web.py)
@@ -152,4 +153,4 @@ def layout():
 
 
 if __name__ == "__main__":
-    for step in sys.argv[1:] or ("logo", "icon", "tags"): globals()[step]()
+    for step in sys.argv[1:] or ("tags",): globals()[step]()

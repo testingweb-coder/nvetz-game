@@ -1,5 +1,5 @@
 {
-  "name": "Nvetz Fantasy",
+  "name": "Nvetz Universe",
   "short_name": "Nvetz",
   "start_url": ".",
   "display": "fullscreen",
@@ -8,12 +8,12 @@
   "theme_color": "#0d1a22",
   "icons": [
     {
-      "src": "icon-192.png?v=80b8b2e393",
+      "src": "icon-192.png?v=6a09eb1199",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "icon-512.png?v=3e37014034",
+      "src": "icon-512.png?v=59ff1e6949",
       "sizes": "512x512",
       "type": "image/png"
     }

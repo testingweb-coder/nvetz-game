@@ -2,6 +2,9 @@
 //  - a hit-block too close to a raised surface (hill or platform): Mochi standing there, or jumping up onto it, has
 //    the block at body or head height, so it walls him in or bumps his head short of the top
 //  - a coin inside a hill, a block or a platform, or two coins / a coin and a Nvetz Mist on top of each other
+//  - a level no longer, fuller or harder than the one before it: its course, monsters (in all and per screen), those that
+//    chase, hills and platforms, and the way from one flag to the next
+//  - a monster with too little room between its two ends (hills and pits cut a walk short): it paces on the spot
 // Usage (from character/): node audit_levels.js   -- prints every problem, exits 1 if there is one
 const fs = require("fs");
 const GROUND = 324, BLOCK = 48, BODY_W = 66, BODY_H = 90, COIN = 28, CLEAR = 80; // CLEAR: a body width and some room
@@ -16,7 +19,7 @@ const coinPoints = coins => coins.flatMap(c => {
   return [...Array(n)].map((_, i) => { const t = i / (n - 1); return [x0 + (x1 - x0) * t, base - (base - peak) * 4 * t * (1 - t)]; });
 });
 
-let total = 0;
+let total = 0, before = null;
 for (const n of [1, 2, 3, 4]) {
   const L = load(n), out = [];
   // raised surfaces: where Mochi stands with his body above GROUND - BODY_H
@@ -51,6 +54,19 @@ for (const n of [1, 2, 3, 4]) {
   });
   for (const [fx, fy] of L.flowers) for (const [x0, x1, y0, y1, what] of solids)
     if (fx + 18 > x0 && fx - 18 < x1 && fy + 24 > y0 && fy - 24 < y1) out.push(`Nvetz Mist ${fx},${fy} is inside ${what}`);
+  for (const e of L.enemies) {
+    if (e.from) { const d = Math.abs(e.to[0] - e.from[0]); if (d < 230) out.push(`${e.type} ${e.from[0]} flies only ${d} px`); continue; }
+    if (e.x0 === undefined || e.top) continue;
+    const mid = (e.x0 + e.x1) / 2, HALF = 35, SLOW = ["turtle", "pangolin"].includes(e.type); // HALF: about half its body
+    const g = L.ground.find(([x0, x1]) => mid > x0 && mid < x1) || [mid, mid];
+    const x0 = Math.max(e.x0, g[0], ...L.hills.filter(h => h[1] <= mid).map(h => h[1] + HALF)), x1 = Math.min(e.x1, g[1], ...L.hills.filter(h => h[0] >= mid).map(h => h[0] - HALF));
+    if (x1 - x0 < (SLOW ? 150 : 190)) out.push(`${e.type} ${e.x0} walks only ${Math.round(x1 - x0)} px`);
+  }
+  const now = { "px of course": L.arena, "px per monster": -Math.round(L.arena / L.enemies.length), monsters: L.enemies.length,
+    chasers: L.enemies.filter(e => ["squirrel", "rooster", "monkey"].includes(e.type)).length,
+    "hills and platforms": L.hills.length + L.platforms.length, "px per flag": Math.round(L.arena / L.checkpoints.length) };
+  for (const k in before) if (now[k] <= before[k]) out.push(`${Math.abs(now[k])} ${k}, after ${Math.abs(before[k])} in level ${n - 1}`);
+  before = now;
   console.log(`level${n}: ${out.length ? out.length + " problem(s)" : "ok"}`);
   out.forEach(s => console.log("  " + s));
   total += out.length;

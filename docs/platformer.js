@@ -168,7 +168,7 @@ const PLAT_ENEMY = {
   monkey: { kind: "hop", atlas: ["monkey"], scale: 0.62, body: [90, 110], hp: 2, speed: 200, jump: 450, wake: 400 },
   hornbill: { kind: "fly", atlas: ["hornbill"], scale: 0.72, body: [110, 80], hp: 1, speed: 0 },
   // curls up instead of hiding in a shell; ball: the curled picture's width as a share of its frame, and it turns as it rolls
-  pangolin: { kind: "walk", atlas: ["pangolin"], scale: 0.7, body: [120, 75], hp: 3, speed: 55, shell: "krBall", ball: 0.52 },
+  pangolin: { kind: "walk", atlas: ["pangolin"], scale: 0.7, body: [120, 75], hp: 3, speed: 85, shell: "krBall", ball: 0.52 },
 };
 // terrain art (character/build_kampung.py): the grass surface's row in kp-ground / kp-ledge-*, their size, the ledge's
 // lip past the block edge, the tile's width; kp-platform's grass surface row and grass width. The surface rows sit ~10
@@ -499,14 +499,20 @@ const PlatformMixin = {
 
   updateEnemies(dt) {
     const h = this.hero, now = this.time.now, hb = this.inset(h.body, 12);
+    const v = this.cameras.main.worldView, reach = v.width / 2 + 600; // further than a rolling shell gets (updateShell)
     for (const m of this.enemies) {
       if (m.mode === "dead") continue;
       const E = m.E, C = m.C, dx = h.x - m.x;
       if (m.shellImg) { this.updateShell(m, now, hb); continue; }
+      const rests = Math.abs(m.x - v.centerX) > reach; // far out of view: no moving, no picture (level 4 has 75 of them)
+      if (rests !== !!m.rests) { m.rests = rests; m.body.enable = !rests; m.setVisible(!rests); if (rests) m.anims.pause(); else m.anims.resume(); }
+      if (rests) continue;
       if (now < m.hurtUntil) { m.body.setVelocityX(m.body.velocity.x * 0.9); }
       else if (C.kind === "walk") {
         // turns at either end of its walk, or at a wall (a hill) in the way (the snake walks the same way)
-        if (m.x <= E.x0 || m.body.blocked.left) m.dir = 1; else if (m.x >= E.x1 || m.body.blocked.right) m.dir = -1;
+        const { left, right } = m.body.blocked;
+        if (left && E.x1 - m.x < 120 || right && m.x - E.x0 < 120) m.E = this.walkFrom(m, left ? 1 : -1);
+        if (m.x <= m.E.x0 || left) m.dir = 1; else if (m.x >= m.E.x1 || right) m.dir = -1;
         m.body.setVelocityX(m.dir * C.speed); m.setFlipX(m.dir < 0);
         if (m.anims.currentAnim?.key !== `${m.atlas}_walk` && this.anims.exists(`${m.atlas}_walk`)) m.play(`${m.atlas}_walk`); // back from hurt
       } else if (C.kind === "fly") { // eases between its two points and bobs
@@ -525,6 +531,17 @@ const PlatformMixin = {
         if (C.kind !== "fly") { m.body.setVelocityX(-Math.sign(dx) * 140); m.hurtUntil = now + 300; m.dir = -Math.sign(dx) || m.dir; }
       }
     }
+  },
+
+  // m was knocked or kicked past a hill that now shuts it out of its walk (it turned on the spot every frame): a new walk
+  // as long, from that hill the way dir points, up to the next higher hill or a pit
+  walkFrom(m, dir) {
+    const x = m.x, W = m.E.x1 - m.E.x0, side = dir > 0 ? 0 : 1, ground = this.LV.ground.find(([a, b]) => x >= a && x <= b);
+    const ends = this.LV.hills.filter(h => h[2] < m.body.bottom - 8).map(h => h[side]);
+    if (ground) ends.push(ground[1 - side]);
+    let room = Math.min(W, ...ends.map(e => (e - x) * dir).filter(d => d > 0).map(d => d - 40));
+    if (room < 60) room = W; // a ledge too short to pace on: off it, or to and fro between two walls
+    return { ...m.E, x0: dir > 0 ? x : x - room, x1: dir > 0 ? x + room : x };
   },
 
   // hides in its shell: the enemy's sprite is hidden (its body stays, and moves) and the shell picture sits on the body
@@ -599,9 +616,19 @@ const PlatformMixin = {
     if (m.mode === "wait") { if (Math.abs(dx) < C.wake) { m.mode = "hop"; m.nextHop = now + 300; } return; }
     if (!ground) { m.anims.stop(); m.setFrame("leap_0"); m.wasAir = true; return; }
     if (m.wasAir) { m.wasAir = false; m.body.setVelocityX(0); m.anims.stop(); m.setFrame("land_0"); m.landUntil = now + 160; return; }
-    if (m.hopAt) { if (now >= m.hopAt) { m.hopAt = 0; m.body.setVelocity(Math.sign(dx) * C.speed, -C.jump); } return; }
+    if (m.hopAt) { if (now >= m.hopAt) { m.hopAt = 0; m.body.setVelocity(this.leapSpeed(m, Math.sign(dx)), -C.jump); } return; }
     if (now >= m.nextHop && !this.down) { m.setFlipX(dx < 0).anims.stop(); m.setFrame("crouch_0"); m.hopAt = now + 220; m.nextHop = now + 1100 + Math.random() * 500; }
     else if (now >= m.landUntil && !m.anims.isPlaying) { m.body.setVelocityX(0); m.play(`${m.atlas}_idle`); }
+  },
+
+  // how fast m leaps sideways: to land short of the end of the ground it is on, else it leapt into the pit after a Mochi on
+  // a platform. At the edge it hops on the spot
+  leapSpeed(m, dir) {
+    const { speed, jump } = m.C, ground = this.LV.ground.find(([a, b]) => m.x > a - 60 && m.x < b + 60);
+    if (!ground) return 0;
+    const drop = Math.max(0, GROUND - m.body.bottom), t = (jump + Math.sqrt(jump * jump + 2 * GRAVITY * drop)) / GRAVITY; // down to the floor, off a hill too
+    const room = dir > 0 ? ground[1] - 45 - m.x : m.x - ground[0] - 45;
+    return dir * Math.min(speed, Math.max(0, room) / t);
   },
 
   inset(b, d) { return { x: b.x + d, y: b.y + d, width: b.width - 2 * d, height: b.height - 2 * d }; },

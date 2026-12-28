@@ -184,11 +184,11 @@ window.introOver = new Promise(over => {
 <script src="lib/phaser.min.js?v=62081f6a1b"></script>
 <!-- sfx.js: the recorded sounds (Sfx.load fetches it; build_standalone.py puts it here) -->
 <!-- platform levels: level data, then the platformer methods (copied onto the Game scene below) -->
-<script src="level1.js?v=030743d101"></script>
-<script src="level2.js?v=7fa2a67563"></script>
-<script src="level3.js?v=30d8009991"></script>
-<script src="level4.js?v=6ddbdd4a1b"></script>
-<script src="platformer.js?v=ed39916026"></script>
+<script src="level1.js?v=07332872d5"></script>
+<script src="level2.js?v=d6b7c7f033"></script>
+<script src="level3.js?v=79497cbefc"></script>
+<script src="level4.js?v=53fd6816ee"></script>
+<script src="platformer.js?v=094b0d3d9e"></script>
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
 {
@@ -1775,11 +1775,12 @@ class Game extends Phaser.Scene {
   playLevel(n, lives) { this.game.canvas.style.cursor = "default"; this.scene.restart({ skipTitle: true, level: n, lives }); }
 
   // every frame: scroll-fixed objects (HUD, overlays) go to the UI camera, the rest to the main camera; what is small and more
-  // than a view away (a coin, an enemy) to neither
+  // than a view away (a coin, an enemy) to neither. No sprite is half a view wide: working out the width of every coin of a
+  // long level took more time than all the rest here
   splitCameras() {
     const main = this.cameras.main, ui = this.uiCam.id, both = main.id | ui, mid = main.scrollX + main.width / 2, far = main.width / main.zoom;
     for (const o of this.children.list) o.cameraFilter = o.scrollFactorX === 0 ? main.id
-      : Math.abs(o.x - mid) > far && o.scrollFactorX === 1 && o.displayWidth < 300 && o.type !== "Container" ? both : ui;
+      : Math.abs(o.x - mid) > far && o.scrollFactorX === 1 && (o.type === "Sprite" || o.type !== "Container" && o.displayWidth < 300) ? both : ui;
     if (this.hudParts && this.renderer.gl) this.flatHud(both);
   }
 
@@ -2601,8 +2602,8 @@ const shrinkOf = key => { const px = ART_PX.find(([re]) => re.test(key))?.[1], k
 // A picture handed to the graphics card as it is, is unpacked there and then, and the game stands still: 2 s of a level's
 // opening on a PC, 9 s on a slow phone. unpack() has the browser do it beside the game (and shrink it, as above), four at
 // a time: a big sheet takes 40 MB until it is sent. The pixels wait in img.bitmap for the texture
-// Safari (every browser on an iPhone) stops the game for it all the same, unless a worker asks: there each of the four has
-// one
+// Each of the four has a worker to ask: asked from here, Safari (every browser on an iPhone) stops the game for it all the
+// same, and Chrome does for the shrinking (level 2's gate: 230 ms on a slow phone)
 const SAFARI = navigator.vendor === "Apple Computer, Inc.";
 const workerUnpack = () => {
   const code = "onmessage = async ({ data: [blob, how] }) => { const b = await createImageBitmap(blob, how).catch(() => null); postMessage(b, b ? [b] : []); }";
@@ -2615,7 +2616,7 @@ const workerUnpack = () => {
     worker.postMessage([blob, how]);
   });
 };
-const unpackers = window.createImageBitmap ? Array.from({ length: 4 }, () => ({ free: Promise.resolve(), unpack: SAFARI ? workerUnpack() : (blob, how) => createImageBitmap(blob, how) })) : [];
+const unpackers = window.createImageBitmap ? Array.from({ length: 4 }, () => ({ free: Promise.resolve(), unpack: workerUnpack() })) : [];
 // an older Safari knows only some of this and gets its pictures as they are: a half-clear red square, shrunk, must come out right
 const canUnpack = !SAFARI ? Promise.resolve(unpackers.length > 0) : (async () => {
   const c = document.createElement("canvas"), g = c.getContext("2d"), gl = document.createElement("canvas").getContext("webgl"), out = new Uint8Array(4);

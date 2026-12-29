@@ -18,7 +18,9 @@ each monster is scaled so its master pose is as wide as its old idle_0: platform
 
     python build_monsters_asf.py [names]
 """
+import io
 import json
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -364,6 +366,8 @@ def build(name):
         own = {n: cells.pop(n) for n in [n for n in cells if n.rsplit("_", 1)[0] in own_acts and n != "idle_0"]}
         write(name + "-idle", {"idle_0": cells["idle_0"], **own}, {a: anims.pop(a) for a in own_acts}, json.loads(json.dumps(meta)))
     write(name, cells, anims, meta)
+    if name == "goose":
+        air()
 
 
 def write(fname, cells, anims, meta):
@@ -411,10 +415,48 @@ def ball(name="pangolin", out="kr-ball", scale=0.7):
     print(f"ball: {w:.3f}")
 
 
+def air():
+    """The goose in the air (platformer.js BOSS_ACT.dive): one beat of its wings (fly_0..) and the wings folded back (stoop_0),
+    from two KZMart clips (mon/goose-air/), set in rows under the cells of final/goose.png. They are larger than a cell: each
+    is a trimmed frame that reaches past its 440x320 source, the feet line and the scale as in the others"""
+    from build_pop3 import key
+    K, X, BELLY = 0.82, 600, 500  # cell px a clip px: the head as large as on the ground; the trunk's middle and the belly in the clip
+    clip = lambda name, t: np.asarray(Image.open(io.BytesIO(subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.4f}", "-i", str(MON / "goose-air" / name),
+        "-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "-"], capture_output=True, check=True).stdout)).convert("RGB")).astype(np.float32)
+    shots = {f"fly_{k}": ("fly.mp4", 4 + (1 + 2 * k) / 24) for k in range(9)} | {"stoop_0": ("dive.mp4", 0.5 + 9 / 24)}
+    W, H, FEET = SIZE["goose"]
+    meta = json.loads((FIN / "goose-phaser.json").read_text(encoding="utf-8"))
+    meta["frames"] = {n: f for n, f in meta["frames"].items() if n not in shots}
+    top = max(f["frame"]["y"] + f["frame"]["h"] for f in meta["frames"].values())
+    old = Image.open(FIN / "goose.png").convert("RGBA")
+    out = Image.new("RGBA", (old.width, 4096)); out.paste(old.crop((0, 0, old.width, top)), (0, 0))
+    x, y, row = 0, top, 0
+    for n, (name, t) in shots.items():
+        a = dark_rim(key(clip(name, t)))
+        a[..., [0, 2]] -= np.clip(np.minimum(a[..., 0], a[..., 2]) - a[..., 1], 0, None)[..., None]  # the backdrop's pink between its feathers: it has none of its own
+        a = a.clip(0, 255).astype(np.uint8)
+        lab, _ = ndimage.label(a[..., 3] > 40)
+        a[~ndimage.binary_dilation(lab == np.bincount(lab.ravel())[1:].argmax() + 1, iterations=3), 3] = 0
+        x0, y0, x1, y1 = bbox(a)
+        p = Image.fromarray(a).crop((x0, y0, x1, y1)).resize((round((x1 - x0) * K), round((y1 - y0) * K)), Image.LANCZOS)
+        if x + p.width > out.width:
+            x, y, row = 0, y + row + 2, 0
+        out.paste(p, (x, y)); row = max(row, p.height)
+        meta["frames"][n] = {"frame": {"x": x, "y": y, "w": p.width, "h": p.height}, "rotated": False, "trimmed": True,
+                             "spriteSourceSize": {"x": round(W / 2 + (x0 - X) * K), "y": round(FEET - 20 + (y0 - BELLY) * K), "w": p.width, "h": p.height},
+                             "sourceSize": {"w": W, "h": H}}
+        x += p.width + 2
+    out = out.crop((0, 0, out.width, y + row))
+    meta["meta"]["size"] = {"w": out.width, "h": out.height}
+    out.save(FIN / "goose.png", optimize=True)
+    (FIN / "goose-phaser.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    print(f"wrote goose.png {out.size} with {', '.join(shots)}")
+
+
 BALL_PEEK = {"pangolin": 36, "horseshoe": 24}  # 1.5 s: the ball is round, the tail not yet over the snout
 
 
 if __name__ == "__main__":
     import sys
-    for name in sys.argv[1:] or [*SRC, "ball", "shell"]:  # python build_monsters_asf.py buffalo: just that one; ball: the curled pangolin, shell: the horseshoe crab's
-        ball() if name == "ball" else ball("horseshoe", "km-shell", 0.41) if name == "shell" else build(name)
+    for name in sys.argv[1:] or [*SRC, "ball", "shell"]:  # python build_monsters_asf.py buffalo: just that one; ball: the curled pangolin, shell: the horseshoe crab's, air: the goose's flight alone
+        air() if name == "air" else ball() if name == "ball" else ball("horseshoe", "km-shell", 0.41) if name == "shell" else build(name)

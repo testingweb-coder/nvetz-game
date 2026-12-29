@@ -76,12 +76,12 @@ const PUZZLE = {
 };
 const PUZZLE_COINS = 20, PUZZLE_FRAME = [480, 157, 584, 403]; // the inside of the frame in special-world.jpg: x, y, w, h
 // the boss's fight (bossTurn): a ketupat falls every so many hits; ms it draws back before a bite, ms it walks up before a move, ms it cannot be hit again after a hit, ms it does not
-// stagger again; its run, its leap's height and longest reach, its landings' waves: speed, how far they run (px, px/s)
-const BOSS = { FEED: 5, DRAW: 400, WALK: 1200, SAFE: 750, FIRM: 2200, DASH: 430, LEAP: 200, FAR: 440, WAVE: 300, WAVE_LEN: 420, THROW: 330 };
+// stagger again; its run, its leap's height and longest reach, its landings' waves: speed, how far they run (px, px/s); its flight: how high, how far to Mochi's side, its swoop
+const BOSS = { FEED: 5, DRAW: 400, WALK: 1200, SAFE: 750, FIRM: 2200, DASH: 430, LEAP: 200, FAR: 440, WAVE: 300, WAVE_LEN: 420, THROW: 330, HIGH: 113, ASIDE: 150, STOOP: 720 };
 // the frames of each boss's own attack and roar that its moves are drawn with
 const BOSS_POSE = {
   buffalo: { wind: "attack_1", leap: "attack_3", land: "attack_10", dash: ["attack_3", "attack_4", "attack_6", "attack_9"] },
-  goose: { wind: "roar_0", leap: "roar_3", land: "roar_1", fly: ["roar_1", "roar_2", "roar_3", "roar_5"], aim: "attack_2", toss: "attack_5" },
+  goose: { wind: "roar_0", leap: "roar_3", land: "roar_1", fly: ["fly_0", "fly_1", "fly_2", "fly_3", "fly_4", "fly_5", "fly_6", "fly_7", "fly_8"], rear: "fly_3", stoop: "stoop_0", aim: "attack_2", toss: "attack_5" },
   octopus: { wind: "roar_7", leap: "roar_3", land: "roar_0", dash: ["roar_2", "roar_3", "roar_5", "roar_3"], aim: "attack_2", toss: "attack_10" },
   orangutan: { wind: "roar_1", leap: "roar_4", land: "roar_1", aim: "attack_2", toss: "attack_6" },
   croc: { wind: "attack_2", leap: "roar_7", land: "roar_1", dash: ["walk_0", "walk_6", "walk_12", "walk_18"], aim: "attack_2", toss: "attack_6" },
@@ -120,24 +120,41 @@ const BOSS_ACT = {
     S.bossLand(true); b.setFrame(P.land);
     if (--A.left > 0) S.actStep("wind"); else S.actStep("rest", 1.6);
   },
-  // flies up, follows Mochi from above, stops a moment, and drops
+  // takes off, flies beside Mochi with its beak over the spot it will hit, then rears up, tips over and swoops down on it.
+  // A.side: the way it faces Mochi; A.nose: degrees its beak points down
   dive(S, A, b, P, q) {
-    const h = S.hero, flap = () => b.setFrame(P.fly[Math.floor(A.t / 0.08) % P.fly.length]);
+    const h = S.hero, dt = Math.min(0.05, S.game.loop.delta / 1000), high = GROUND - b.y;
+    const small = 1 - 0.26 * Phaser.Math.Clamp(high / BOSS.HIGH, 0, 1); // stretched out in flight it is twice as long as on its feet
+    const flap = every => b.setFrame(P.fly[Math.floor(A.t / every) % P.fly.length]);
+    const nose = (deg, rate) => { A.nose += (deg - A.nose) * Math.min(1, dt * rate); b.setAngle(A.nose * S.bossSide()); };
+    const follow = () => {
+      const x = h.x - A.side * BOSS.ASIDE;
+      if (x !== S.bossClamp(x)) A.side = -A.side; // no room at the arena's end: round to the other side
+      const v = Phaser.Math.Clamp((S.bossClamp(h.x - A.side * BOSS.ASIDE) - b.x) * 5, -270, 270);
+      b.body.setVelocityX(v); b.setFlipX(Math.abs(v) > 60 ? v < 0 : A.side < 0);
+    };
+    b.setScale(S.BC.scale * small);
     if (A.step === "wind") {
+      if (!A.n++) { S.faceHero(); A.side = S.bossSide(); A.nose = 0; }
       b.setFrame(P.wind);
-      if (A.t > 0.35 * q) { b.body.setAllowGravity(false).setVelocityY(-400); S.dust(b.x, GROUND, 6); Sfx.wind(); S.actStep("up"); }
+      if (A.t > 0.35 * q) { b.body.setAllowGravity(false).setVelocityY(-330); S.dust(b.x, GROUND, 6); Sfx.wind(); S.actStep("up"); }
     } else if (A.step === "up") {
-      flap();
-      if (b.y < GROUND - 215 || A.t > 1) { b.body.setVelocityY(0); S.markSpot(b.x); S.actStep("hover"); }
+      if (A.t < 0.1) b.setFrame(P.leap); else { flap(0.045); follow(); }
+      nose(-18, 9);
+      if (high > BOSS.HIGH || A.t > 1) { S.markSpot(S.bossClamp(h.x)); S.actStep("hover"); }
+    } else if (A.step === "hover" && A.t < 1.1 * q) {
+      flap(0.066); nose(0, 8); follow(); b.body.setVelocityY(Math.sin(A.t * 10.5) * 40); S.bossMark.x = S.bossClamp(h.x);
     } else if (A.step === "hover") {
-      const still = A.t > 1.1 * q, dx = S.bossClamp(h.x) - b.x;
-      flap(); b.setFlipX(dx < 0); b.body.setVelocityX(still ? 0 : Phaser.Math.Clamp(dx * 5, -270, 270)); S.bossMark.x = b.x;
-      if (still && !A.n++) Sfx[S.BC.call]();
-      if (A.t > 1.1 * q + 0.32) { b.body.setVelocityY(780); b.setFrame(P.leap); S.actStep("drop"); }
+      const t = A.t - 1.1 * q;
+      if (!A.n++) { Sfx[S.BC.call](); b.setFlipX(S.bossMark.x < b.x).body.setVelocity(0, -190); }
+      b.setFrame(t < 0.14 ? P.rear : P.stoop); nose(t < 0.14 ? -22 : 50, 14);
+      if (t > 0.4) { b.body.setVelocity((S.bossMark.x - S.bossSide() * 40 - b.x) * BOSS.STOOP / high, BOSS.STOOP); S.actStep("drop"); }
     } else {
       S.bossTouch();
+      if (high > 35) nose(Math.min(50, Phaser.Math.RadToDeg(Math.asin(Math.min(1, (high + 30) / (195 * small))))), 30); // pulls out, its beak clear of the ground
+      else b.setFrame(P.leap).setAngle(0);
       if (!b.body.blocked.down) return;
-      S.bossLand(); b.setFrame(P.land);
+      S.bossLand(); b.setFrame(P.land).setScale(S.BC.scale);
       if (--A.left > 0) S.actStep("wind"); else S.actStep("rest", 1.7);
     }
   },
@@ -1320,6 +1337,7 @@ const PlatformMixin = {
     this.bossMode = "move";
     this.bossAct = { name: this.BC.moves[this.bossTurns++ % this.BC.moves.length], step: "wind", t: 0, n: 0, puff: 0, left: this.bossMad ? 2 : 1 };
     b.body.setVelocityX(0); b.anims.stop();
+    b.setTexture(this.BC.atlas, "idle_0"); // its long idle is an atlas of its own, without the moves' frames
     return true;
   },
 
@@ -1594,7 +1612,7 @@ const PlatformMixin = {
     this.kiteLine = this.add.graphics().setDepth(2.9);
   },
 
-  // level 2's durians (LV.fruit: x): while Mochi is near, one falls at x again and again, its shadow showing first;
+  // level 2's durians (LV.fruit: x): while Mochi is near, one falls at x again and again, its shadow showing first, past the monsters;
   // level 4's bouncy leaves (LV.leaves: x): on the surface at x, they fling a Mochi landing on them high
   createHazards() {
     this.fruits = (this.LV.fruit || []).map(x => ({ x, next: 0, img: null, shadow: null }));
@@ -1633,8 +1651,6 @@ const PlatformMixin = {
       f.vy += PLAT.FRUIT_G * dt; f.img.y += f.vy * dt; f.img.angle += 160 * dt;
       const box = { x: f.img.x - 18, y: f.img.y - 18, width: 36, height: 36 };
       if (!this.down && now >= this.invulnUntil && this.overlaps(box, this.inset(b, 12))) { this.hitHero(Math.sign(h.x - f.x) || 1, 1, f.x); this.smashFruit(f); continue; }
-      const m = this.enemies.find(m => m.mode !== "dead" && m.C.kind !== "fly" && this.overlaps(box, m.body));
-      if (m) { m.hp = 1; this.hitEnemy(m, Math.sign(m.x - f.x) || 1); this.smashFruit(f); continue; }
       if (f.img.y + 20 >= f.top) this.smashFruit(f);
     }
     this.fruits = this.fruits.filter(f => !(f.once && f.fell)); // the boss's

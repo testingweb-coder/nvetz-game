@@ -198,7 +198,7 @@ window.introOver = new Promise(over => {
             "selLand": "sel-land.png", "selFloor": "sel-floor.png", "selStand": "sel-stand.png", "selPanel": "sel-panel.png", "selBtn": "sel-btn.png", "selFlower": "sel-flower.png",
             "mapWorld": "map-world.jpg", "mapTitle": "map-title.png", "selTitle": "sel-title.png", "mapStone": "map-stone.png", "mapSwirl": "map-swirl.png", "mapStar": "map-star.png", "mapStarOff": "map-star-off.png", "mapGlow": "map-glow.png",
             "mapBack": "map-back.png", "mapClose": "map-close.png",
-            "hudPanelSharp": "hud-panel-sharp.png", "hudBossBar": "hud-bossbar.png", "hudTimerSharp": "hud-timer-sharp.png", "hudPillSharp": "hud-pill-sharp.png", "hudGearSharp": "hud-gear-sharp.png", "hudPanelFront": "hud-panel-front.png",
+            "hudPanelSharp": "hud-panel-sharp.png", "hudBossBar": "hud-bossbar.png", "hudName1": "hud-name-1.png", "hudName2": "hud-name-2.png", "hudName3": "hud-name-3.png", "hudName4": "hud-name-4.png", "hudName5": "hud-name-5.png", "hudTimerSharp": "hud-timer-sharp.png", "hudPillSharp": "hud-pill-sharp.png", "hudGearSharp": "hud-gear-sharp.png", "hudPanelFront": "hud-panel-front.png",
             "clearSignSharp": "clear-sign-sharp.png", "clearBarSharp": "clear-bar-sharp.png", "clearBestSharp": "clear-best-sharp.png", "clearNextSharp": "clear-next-sharp.png", "clearAgainSharp": "clear-again-sharp.png",
             "overSignSharp": "over-sign-sharp.png", "overPlankSharp": "over-plank-sharp.png", "overGoSharp": "over-go-sharp.png", "overRestartSharp": "over-restart-sharp.png",
             "kpSky": "kp-sky.jpg", "kpMountains": "kp-mountains.png", "kpFields": "kp-fields.png", "kpFront": "kp-front.png",
@@ -402,8 +402,9 @@ const GEAR_S = 0.28 * HUD_K, ROW_S = 0.36 * HUD_K; // hudGear piece scale (its c
 const PAD_FRAME = { left: 0, right: 1, run: 2, jump: 3, claw: 4, gear: 5 }; // pad.png: one button per 192 px cell
 // the round badge on a plate with a count (countPlate): its middle and its radius as shares of the plate
 const BADGE = { goalMist: [0.846, 0.49, 0.1], roomCoins: [0.128, 0.532, 0.107] };
-// the boss's health bar, long and thin along the bottom with its name over it (hud-bossbar.png, build_hud3.py bossbar): the frame's size
+// the boss's health bar, long and thin at the top under the clock, with its name over it (hud-bossbar.png, build_hud3.py bossbar): the frame's size
 // and its slot (x0, y0, x1, y1) in the picture's pixels
+const NAME_H = 46; // the height of the boss's name over it
 const BOSS_BAR = { w: 1500, h: 53, slot: [32, 12, 1469, 41] };
 const PLATE_CELL_W = 480; // the plate's width in a <key>Anim cell; the cell is bigger, with room for what moves (build_pop3.py)
 // mana: each X swipe costs MANA_ATTACK, refills MANA_REGEN per second
@@ -688,7 +689,7 @@ class Game extends Phaser.Scene {
       if (menu.test(key)) return false;
       let m;
       if (/^bg\d+$/.test(key)) return key === L.bg;
-      if ((m = /^(?:goal|down|level|puRoom|clue)(\d+)/.exec(key))) return m[1] === n;
+      if ((m = /^(?:goal|down|level|puRoom|clue|hudName)(\d+)/.exec(key))) return m[1] === n;
       if ((m = /^goalGate(k[pobrm])/.exec(key))) return m[1] === art;
       if ((m = /^(?:pu(?=Cannon$|Shroom$|Sampan$)|room)(Swim|Rain|Coins|Cannon|Glow|Tree|Shroom|Raft|Sampan)/.exec(key)))
         return L.data?.secret?.play === ({ Coins: "rain", Tree: "glow", Shroom: "glow", Sampan: "raft" }[m[1]] ?? m[1].toLowerCase());
@@ -940,7 +941,6 @@ class Game extends Phaser.Scene {
     this.pad[0].knob = this.add.image(0, 0, "padStick", 1);
     this.padBox = this.add.container(0, 0, [this.padG, ...this.pad.map(b => b.img), this.pad[0].knob]).setScrollFactor(0).setDepth(25);
     this.padBox.setVisible(this.started);
-    if (this.bossHud) this.layoutBossHud(); // it keeps clear of the buttons
     this.layoutPad();
   }
 
@@ -1029,15 +1029,14 @@ class Game extends Phaser.Scene {
     this.drawHud();
   }
 
-  // the boss's bar at the bottom, on a phone between the joystick and the jump button; where they leave no room (a tablet), under the clock
+  // the boss's bar at the top centre, under the clock and the score, for every boss and window
   layoutBossHud() {
-    const B = BOSS_BAR, VW = this.viewW(), [l, r] = this.pad ? [244, VW - 278] : [60, VW - 60], low = r - l >= 240;
-    const w = low ? Math.min(560, r - l) : Math.min(420, VW - 60), k = w / B.w, x = low ? Math.min(Math.max(VW / 2 - w / 2, l), r - w) : VW / 2 - w / 2, y = low ? H - 34 : 122;
+    const B = BOSS_BAR, VW = this.viewW(), w = Math.min(500, VW - 100), k = w / B.w, x = (VW - w) / 2, y = GEAR_Y + 84;
     this.bossPlate.setPosition(x, y).setScale(k);
     const [x0, y0, x1, y1] = B.slot;
     const [sx, sy, sw, sh] = this.bossSlot = [x + x0 * k, y + (y0 - B.h / 2) * k, (x1 - x0) * k, (y1 - y0) * k];
     this.bossRed.forEach((o, i) => o.setPosition(sx, sy).setSize(sw, i ? sh * 0.45 : sh));
-    this.bossLabel.setPosition(this.bossSlot[0] + 2, y - B.h / 2 * k - 1);
+    this.bossLabel.setPosition(VW / 2, y - B.h / 2 * k + 3).setScale(NAME_H / this.bossLabel.height);
   }
 
   // ⚙ in the top-right corner: the animated hudGear piece
@@ -2077,8 +2076,7 @@ class Game extends Phaser.Scene {
     if (this.BC) {
       this.bossPlate = this.add.image(0, 0, "hudBossBar").setOrigin(0, 0.5).setScrollFactor(0).setDepth(9.9);
       this.bossRed = [0xa3161a, 0xd8392f].map(c => this.add.rectangle(0, 0, 1, 1, c).setOrigin(0).setScrollFactor(0).setDepth(11)); // the health, and the light along its top
-      this.bossLabel = this.add.text(0, 0, this.BC.name, { font: "bold 34px " + FONT, color: "#ffffff", stroke: "#0b1f22", strokeThickness: 7 })
-        .setOrigin(0, 1).setScale(0.5).setScrollFactor(0).setDepth(11);
+      this.bossLabel = this.add.image(0, 0, "hudName" + this.levelN).setOrigin(0.5, 1).setScrollFactor(0).setDepth(11.5); // its name, drawn (build_hud3.py names)
       this.bossHud = [this.bossPlate, ...this.bossRed, this.bossLabel];
       this.layoutBossHud();
     }
@@ -2141,6 +2139,11 @@ class Game extends Phaser.Scene {
     this.tweens.add({ targets: plate, scale, alpha: 1, duration: 240, ease: "Back.easeOut" });
     this.tweens.add({ targets: plate, alpha: 0, y: y - 12, delay: ms, duration: 300, onComplete: () => plate.destroy() });
     this.movePlate(plate, parts[0]);
+    const bar = this.bossHud; // the boss's bar has the same place: it waits until the plate is gone, a beaten boss's stays away
+    if (!bar) return;
+    this.tweens.killTweensOf(bar);
+    for (const o of bar) o.setAlpha(0);
+    if (this.boss.hp > 0) this.tweens.add({ targets: bar, alpha: 1, delay: ms + 150, duration: 250 });
   }
 
   // a boss's two drawn plates, DEFEAT THE BUFFALO! (goal-N.png) and BUFFALO DEFEATED! (down-N.png, both build_goal_plates.py),
@@ -2209,7 +2212,7 @@ class Game extends Phaser.Scene {
       b.body.setVelocityX(0);
       if (this.time.now >= this.bossReadyAt && !(this.plat && this.time.now < this.invulnUntil)) {
         this.bossMode = "attack";
-        if (this.plat) { b.anims.stop(); b.setFrame(BOSS_POSE[this.BC.atlas].wind); } // it draws back first: time to get away
+        if (this.plat) { b.anims.stop(); b.setTexture(this.BC.atlas, BOSS_POSE[this.BC.atlas].wind); } // it draws back first: time to get away
         b.play({ key: this.bk("attack"), delay: this.plat ? BOSS.DRAW * this.bossEase() : 0 });
       }
       else this.playBoss(this.bk("idle"));
@@ -2498,12 +2501,12 @@ class Game extends Phaser.Scene {
     if (show) for (const o of this.bossRed) o.scaleX = Math.max(0, this.boss.hp) / this.BC.hp;
   }
 
-  // the health just lost: pale gold for a moment, then it runs out to the left; the empty bar of a beaten boss fades
+  // the health just lost: pale gold for a moment, then it runs out to the left
   bossLost() {
+    if (this.bossPlate.alpha < 1) return; // a plate is in its place
     const [x, y, w, h] = this.bossSlot, one = w / this.BC.hp;
     const r = this.add.rectangle(x + one * Math.max(0, this.boss.hp), y, one, h, 0xf3cf73).setOrigin(0).setScrollFactor(0).setDepth(12);
     this.tweens.add({ targets: r, scaleX: 0, delay: 380, duration: 380, ease: "Quad.easeIn", onComplete: () => r.destroy() });
-    if (this.boss.hp <= 0) this.tweens.add({ targets: this.bossHud, alpha: 0, delay: 900, duration: 500 });
   }
 
   updateShadow() {

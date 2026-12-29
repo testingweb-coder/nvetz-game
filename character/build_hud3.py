@@ -217,10 +217,48 @@ def bossbar(W=1500, SLOT=29):
     print(f"const BOSS_BAR = {{ w: {W}, h: {h}, slot: {slot} }};")
 
 
+def outside_key(img):
+    """RGBA from a frame on magenta whose own colours come near it: only magenta that reaches the frame's edge, or fills a gap
+    almost purely, goes"""
+    M = np.median(np.concatenate([img[:8].reshape(-1, 3), img[-8:].reshape(-1, 3)]), axis=0)
+    d = np.linalg.norm(img - M, axis=-1)
+    lab, k = ndimage.label(d < 60)
+    ids = range(1, k + 1); size, mean = ndimage.sum(d < 60, lab, ids), ndimage.mean(d, lab, ids)
+    border = set(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+    out = np.isin(lab, [i for i in ids if i in border or (size[i - 1] > 6 and mean[i - 1] < 46)])
+    near = ndimage.binary_dilation(out, iterations=3)
+    a = np.where(out, 0, np.where(near, np.clip((d - 60) / 90, 0, 1), 1))
+    f = (img - (1 - a[..., None]) * M) / np.maximum(a, 0.05)[..., None]
+    return np.dstack([np.clip(f, 0, 255), a * 255])
+
+
+def names(H=150):
+    """final/hud-name-<n>.png, the bosses' names over that bar: KZMart's titles (hud3/names/<n>.mp4, gen.sh) cut out, H px tall"""
+    from pathlib import Path
+    from build_pop3 import key
+    from build_select import ROOT, clip_frames
+    for n in range(1, 6):
+        clip = ROOT / f"hud3/names/{n}.mp4"
+        if not clip.exists(): continue
+        if n == 3:  # purple on magenta, and the picture grows: its first moment, cut from outside in
+            a = outside_key(np.median(clip_frames(clip, 1)[1:8], axis=0).astype(np.float32))
+        else:
+            a = key(np.median(clip_frames(clip, 6)[24::8], axis=0).astype(np.float32))
+        lab, k = ndimage.label(a[..., 3] > 24); size = ndimage.sum(a[..., 3] > 24, lab, range(1, k + 1))
+        a[..., 3][~np.isin(lab, 1 + np.flatnonzero(size > size.max() * 0.02))] = 0  # KZMart's star, dust
+        rim = ndimage.distance_transform_edt(a[..., 3] > 24) < (2.5 if n == 3 else 4)  # what the magenta left on the gold rim
+        over = np.clip(a[..., 2] - np.minimum(a[..., 0], a[..., 1]) * 0.62, 0, None) * rim
+        a[..., 2] -= over
+        im = Image.fromarray(a.clip(0, 255).astype(np.uint8)); im = im.crop(im.getchannel("A").point(lambda v: 255 * (v > 24)).getbbox())
+        im = im.resize((round(im.width * H / im.height), H), Image.LANCZOS); im.save(f"final/hud-name-{n}.png", optimize=True); print(n, im.size)
+
+
 if __name__ == "__main__":
     for name in sys.argv[1:] or PIECES:
         if name == "bossbar":
             bossbar(); continue
+        if name == "names":
+            names(); continue
         if name.endswith("-face"):
             face(name[:-5]); continue
         build(name)

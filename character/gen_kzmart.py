@@ -21,16 +21,28 @@ def main():
     key = os.environ.get("KZM_API_KEY") or sys.exit("KZM_API_KEY is not set")
     h = {"X-API-Key": key}
     files = [("files", (Path(f).name, open(f, "rb"), "video/mp4" if f.endswith(".mp4") else "image/png")) for f in a.file]
-    r = requests.post(f"{BASE}/api/generate", headers=h, files=files or None, timeout=300,
-                      data={"mode": a.mode, "prompt": a.prompt, "ratio": a.ratio, "resolution": a.resolution})
+    body = {"mode": a.mode, "prompt": a.prompt, "ratio": a.ratio, "resolution": a.resolution}
+    for i in range(60):  # no line out (the server was never reached, so no job was started): again every 20 s
+        try: r = requests.post(f"{BASE}/api/generate", headers=h, files=files or None, timeout=300, data=body); break
+        except requests.ConnectionError as e:
+            if i == 59 or not any(t in str(e) for t in ("NameResolution", "NewConnection", "ConnectTimeout")): raise
+            for _, (_, f, _) in files: f.seek(0)
+            time.sleep(20)
     if r.status_code != 200: sys.exit(f"{r.status_code}: {r.text[:500]}")
     res = r.json(); gid = res["id"]; print("job", gid, "cost", res.get("cost"), "balance", res.get("balance"), flush=True)
     while True:
         time.sleep(5)
-        d = requests.get(f"{BASE}/api/generations/{gid}", headers=h, timeout=60).json()
+        try: d = requests.get(f"{BASE}/api/generations/{gid}", headers=h, timeout=60).json()
+        except requests.RequestException: continue  # the line dropped: the job goes on over there
         if d["status"] in ("done", "failed", "cancelled"): break
     if d["status"] != "done": sys.exit(f"job {gid}: {d['status']} {d.get('error')}")
-    Path(a.out).write_bytes(requests.get(f"{BASE}/api/generations/{gid}/download", headers=h, timeout=600).content)
+    for i in range(5):
+        try:
+            v = requests.get(f"{BASE}/api/generations/{gid}/download", headers=h, timeout=600); v.raise_for_status(); break
+        except requests.RequestException:
+            if i == 4: raise
+            time.sleep(10)
+    Path(a.out).write_bytes(v.content)
     print("saved", a.out)
 
 

@@ -17,6 +17,13 @@ ROOMS = {
     "room4": "The scene is INSIDE a giant hollow old rainforest tree at night: high walls of twisted dark wood and roots in deep purple, indigo and midnight blue, layer behind layer, with moss, hanging vines, soft curled ferns, little pale fireflies far in the back, and dim blue moonlight mist between the roots. A mysterious magical mood, dark but clear. The floor is level packed dark earth with a thin edge of moss. "
              "On the far right a round hole in the tree wall is open to a bright golden sunrise, and a short wooden ladder leads from the floor up to it.",
 }
+# under 1000 characters, all of it: what comes later is cut off
+RIVER = ("Finished background art for a 2D side-scrolling platform game, bright cel-shaded cartoon style, clean dark outlines, rich painted detail, seen straight from the side. "
+         "The lowest quarter of the picture is only calm dark teal river water from the left edge to the right edge, level, with soft light ripples and nothing on it. THE SCENE: a tunnel of giant mangrove trees over a small river on a clear deep blue night, "
+         "tall arching stilt roots and leafy branches closing overhead, layer behind layer in blue, teal and violet, and hundreds of tiny golden fireflies shining in the leaves like fairy lights, their gold light mirrored in the water. "
+         "At the far right end a small lit wooden jetty with a short ladder and one warm hanging lantern. No boat, no moon, no characters, no animals, no people, no coins. "
+         "One still illustration for the whole clip: nothing moves or appears, camera locked, no text, no border.")
+Path("secret-gen/room5.txt").write_text(RIVER, encoding="utf-8")
 for name, scene in ROOMS.items():
     Path(f"secret-gen/{name}.txt").write_text(ROOM.format(scene=scene) + STILL, encoding="utf-8")
 
@@ -40,6 +47,10 @@ CLUES = {
     "clue3": ALONE + MIDDLE + "THE SCENE: a wide moonlit sea at night, far from land. The father sits in a small wooden boat in the middle of the sea, seen from the side, rowing to the right with both oars, his cloak blowing in the wind, tears shining in his eyes. The gold medal on his chest shines and paints a golden path of light on the dark teal water. Far away at the right a misty dark green river mouth between tall jungle trees. A big moon, big stars, soft waves. ",
     "clue4": ALONE + MIDDLE + "THE SCENE: deep in the rainforest at dawn. A gigantic round old stone gate, covered with moss and roots, with a big gold paw print on its stone door, stands almost shut. The father stands inside the gate in its narrow opening, facing us with a brave sad face, and pulls the heavy round stone door shut from the inside with both hands; bright teal light pours out around him. On the stone floor in front of the gate lies his lantern, still burning. ",
 }
+Path("secret-gen/clue5.txt").write_text(
+    f"One finished storybook illustration for a cartoon game, full picture from edge to edge, bright cel-shaded style, clean dark outlines, rich painted light. The photo shows THE FATHER, {FATHER}; it is only a character reference on blank paper: draw a new picture of him with the same face, colours and clothes. He is the only character: no other cat, no child, no animal. "
+    "He stands large in the middle. THE SCENE: a mangrove river at night full of golden fireflies. The father stands in a small wooden sampan and ties a small golden bell with a teal ribbon to a mangrove branch above him with both hands, looking at it with a brave, loving, sad smile. A lantern glows in the boat, gold light on the dark teal water, arching roots on both sides. "
+    "One still picture for the whole clip: nothing moves, camera locked, no text.", encoding="utf-8")
 for name, scene in CLUES.items():
     Path(f"secret-gen/{name}.txt").write_text(CLUE + scene + STILL, encoding="utf-8")
 

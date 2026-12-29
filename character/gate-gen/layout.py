@@ -167,4 +167,23 @@ def portal():  # the Special World: a ring of carved stone on two steps, a teal 
     save(im, "portal")
 
 
-for f in (carved, orchard, wreck, stone, portal): f()
+def sluice():  # level 5: a river lock of old timber, mangrove roots over it, a bamboo door that rises
+    im, d = new()
+    T, U, R = (172, 128, 82), (142, 102, 66), (128, 92, 64)
+    box(d, 478, 226, 802, 690, (212, 176, 104), 9)
+    for x in range(506, 800, 34): d.line([(x * K, 232 * K), (x * K, 684 * K)], fill=(150, 112, 58), width=6 * K)
+    for y in (300, 450, 610): box(d, 478, y - 15, 802, y + 15, U, 7)
+    for s in (-1, 1):
+        a, b = sorted((640 + s * 160, 640 + s * 232)); box(d, a, 150, b, 692, T, 9, 8)
+        for x1, y1 in ((330, 690), (292, 690), (258, 690)): stroke(d, [(640 + s * (232 + (x1 - 232) * (1 - (1 - t) ** 2)), 330 + (y1 - 330) * t ** 1.7) for t in [i / 14 for i in range(15)]], R, 24)
+    box(d, 372, 96, 908, 214, T, 10, 14)
+    for s in (-1, 1): stroke(d, [(640 + s * x, y) for x, y in ((300, 214), (292, 120), (240, 66), (150, 50), (70, 62))], R, 30)
+    for s in (-1, 1):
+        for x, y in ((300, 92), (252, 40), (180, 26)): oval(d, 640 + s * x, y, 44, 26, (96, 172, 78), 6)
+    medal(im, 640, 154, 58)
+    save(im, "gate5")
+
+
+import sys  # noqa: E402
+for f in (carved, orchard, wreck, stone, sluice, portal):
+    if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()

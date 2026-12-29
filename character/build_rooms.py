@@ -3,7 +3,7 @@
 lies on plain magenta (gate-gen/portal.mp4).
 -> final/pu-room<n>.jpg, final/pu-cannon.png, final/pu-shroom.png, final/clue-<n>.jpg, final/special-world.jpg
 The rooms' word plates (pop3/clip-room-<name>.mp4: plates.sh): the clip's first whole frame -> final/room-<name>.png, its place in the
-clip -> pop3/meta.json, then build_pop3.py makes final/room-<name>-anim.png of the rest.
+clip -> pop3/meta.json, then build_pop3.py makes final/room-<name>-anim.png of the rest. goal-5, down-5, goal-gate-km and goal-gate-kp the same.
 
     python build_rooms.py [room1 props clue1 special room-swim ...]    from character/
 """
@@ -15,11 +15,11 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-from build_pop3 import CLIP_K, FROM, alone, build, key, room_key
+from build_pop3 import CLIP_K, FROM, LEAFY, WHOLE, alone, build, dark_rim, key, leafy, room_key, whole
 from build_select import FIN, ROOT, clip_frames
 
 AT = {}  # s of the clip its picture is taken at, where 2 is not the best
-OUT = {**{f"room{n}": f"pu-room{n}" for n in (1, 2, 3, 4)}, **{f"clue{n}": f"clue-{n}" for n in (1, 2, 3, 4)}, "special": "special-world"}
+OUT = {**{f"room{n}": f"pu-room{n}" for n in (1, 2, 3, 4, 5)}, **{f"clue{n}": f"clue-{n}" for n in (1, 2, 3, 4, 5)}, "special": "special-world"}
 STAR = (slice(540, 660), slice(1100, 1220))
 PROPS = (("pu-cannon", 300), ("pu-shroom", 300))  # left to right in the picture: name, px high
 
@@ -58,8 +58,9 @@ def props():
 
 def plate(name):
     f = still(name, ROOT / "pop3" / f"clip-{name}.mp4", FROM.get(name, 0))
-    a = room_key(f, name)
-    if name != "room-cannon": a = alone(a, f)  # not its sparks
+    a = whole(leafy(f.astype(np.float32))) if name in LEAFY else room_key(f, name) if name.startswith("room-") else key(f)
+    if name != "room-cannon" and name not in LEAFY: a = alone(a, f, False)  # not its sparks
+    if name in WHOLE: a = dark_rim(a)
     a[..., 3][a[..., 3] < 24] = 0
     ys, xs = np.nonzero(a[..., 3] > 60); x, y, w, h = xs.min(), ys.min(), np.ptp(xs) + 1, np.ptp(ys) + 1
     Image.fromarray(a[y:y + h, x:x + w].astype(np.uint8)).save(FIN / f"{name}.png", optimize=True)
@@ -82,5 +83,5 @@ def wide(f, more=132):
 if __name__ == "__main__":
     for name in sys.argv[1:] or [*OUT, "props"]:
         if name == "props": props()
-        elif name.startswith("room-"): plate(name)
+        elif name.startswith(("room-", "goal-", "down-")): plate(name)
         else: Image.fromarray((wide(still(name)) if name == "special" else still(name)).astype(np.uint8)).save(FIN / f"{OUT[name]}.jpg", quality=88, optimize=True); print(OUT[name])

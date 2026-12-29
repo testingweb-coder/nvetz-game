@@ -6,7 +6,7 @@ the loop from the sharp still. Those parts are found as pixels that stay within 
 limited to the plank band, the house and the pennant (and not leaf green). The sharp layer's outer edge is the
 still's own anti-aliased alpha: its mask is grown past the outline first, so the 1280 px mask never shows as steps.
 
-    python build_level_card.py [1|2|3|4]   (needs <dir>/frames: ffmpeg -i clip.mp4 -vf fps=12 frames/f%03d.png)
+    python build_level_card.py [1|2|3|4|5]   (needs <dir>/frames: ffmpeg -i clip.mp4 -vf fps=12 frames/f%03d.png)
 
 Level 2's card (level2-card/v2: still.png, ms-flare's 2K redraw of the first sign, its clip filmed from that)
 goes the same way with its own loop, crop and still-part boxes (CARDS).
@@ -37,6 +37,9 @@ CARDS = {
     # KZMart redrew level 3's sign (mon/l4/plates.sh); its tree house turns into a beach hut after 4 s, so 2 to 4 s only
     4: dict(D="level4-card", still="start.png", canvas="start.png", out="level4", loop=slice(0, 24),
             w=600, cols=6, despill=True, crop=(140, 40, 1140, 700), parts=[(0, 465, 1280, 620), (480, 85, 800, 480), (555, 585, 725, 680)]),
+    # KZMart kept level 4's plank and grew mangroves on it (mon/l4/plate-card5b.txt)
+    5: dict(D="level5-card", still="start.png", canvas="start.png", out="level5", loop=slice(0, 24),
+            w=600, cols=6, despill=True, crop=(80, 10, 1200, 690), parts=[(0, 465, 1280, 620), (440, 408, 780, 480), (555, 585, 725, 680)]),
 }
 
 

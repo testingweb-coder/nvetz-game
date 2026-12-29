@@ -22,8 +22,9 @@ ROOM = (48, 72)  # most px added on each side, across and down
 FEATHER = 10  # px over which a cell fades at its edge
 MARK = np.s_[572:628, 1132:1188]  # the clip maker's faint corner mark
 OFF = {"goal-gate-kb": np.s_[115:, 472:]}  # bits of the old plate's net left beside the board: taken off every cell
-HOLD = {"goal-gate-kr": np.s_[160:338, 205:392]}  # the plate's own there: a wooden door swings into the clip's doorway
-FROM = {"room-glow": 2}  # s into the clip where the plate is whole: this one's began as its mushroom alone
+FROM = {"room-glow": 2, "goal-gate-kp": 2.5, "goal-gate-kr": 1.3, "goal-gate-km": 1.6, "goal-5": 2}  # s into the clip where the plate is whole: this one's began as its mushroom alone
+LEAFY = {"goal-gate-kr", "goal-gate-km"}  # ferns: cut frond by frond
+WHOLE = {"goal-gate-kp", "goal-gate-kr", "goal-gate-km", "goal-5", "down-5"}  # the plate itself is a frame of the clip (build_rooms.py plate)
 CLIP_K = 1280 / 1920  # the clip comes back 1280x720 for the 1920x1080 start frame
 
 
@@ -46,6 +47,34 @@ def unpink(a):
     tint = rim & (np.minimum(a[..., 0], a[..., 2]) - a[..., 1] > 6)
     at = ndimage.distance_transform_edt(rim, return_distances=False, return_indices=True)
     a[tint, :3] = a[at[0][tint], at[1][tint], :3]
+    return a
+
+
+def dark_rim(a):
+    """a cut picture's outline, dark in the clip but left red by the magenta (RGBA, floats): dark again. Gold and wood stay"""
+    rim = (ndimage.distance_transform_edt(a[..., 3] > 24) < 5) & (np.minimum(a[..., 0], a[..., 2]) - a[..., 1] > -14)
+    over = np.clip(np.minimum(a[..., 0], a[..., 2]) - a[..., 1], 0, None) * rim
+    a[..., 0] = np.where(rim, np.minimum(a[..., 0] - over, a[..., 1] * 1.15 + 10), a[..., 0]); a[..., 2] -= over
+    return a
+
+
+def leafy(im):
+    """a frame with leaves, RGBA: the sky between two fronds see-through, and no pink left on their rims"""
+    M = np.median(im[:8].reshape(-1, 3), 0)
+    pink = lambda c: np.minimum(c[..., 0], c[..., 2]) - c[..., 1]  # noqa: E731  nothing in these pictures is redder and bluer than green
+    al = np.clip((1 - pink(im) / pink(M) - 0.08) / 0.84, 0, 1)
+    f = np.clip((im - (1 - al[..., None]) * M) / np.maximum(al, 0.05)[..., None], 0, 255)
+    f = dark_rim(np.dstack([f, al * 255]))[..., :3]
+    spill = np.clip(pink(f), 0, None); f[..., 0] -= spill; f[..., 2] -= spill
+    tint = np.clip((f[..., 2] / np.maximum(f[..., 1], 1) - 0.8) / 0.2, 0, 1)  # a backdrop's red left on the leaves' rims: as blue as it is green (wood and mud are not)
+    f[..., 0] -= tint * np.clip(f[..., 0] - f[..., 1], 0, None)
+    return np.dstack([f, al * 255])
+
+
+def whole(a):
+    """without what floats round it"""
+    lab, n = ndimage.label(a[..., 3] > 60); size = np.bincount(lab.ravel(), minlength=n + 1); size[0] = 0
+    a[..., 3] *= ndimage.binary_dilation(size[lab] >= size.max() * 0.05, iterations=2)
     return a
 
 
@@ -76,7 +105,7 @@ def alone(a, img, dust):
     a = np.where(inside[..., None], np.dstack([img, np.full(img.shape[:2], 255.0)]), a)
     lab, n = ndimage.label(a[..., 3] > 140)
     size = np.bincount(lab.ravel(), minlength=n + 1); size[0] = 0
-    keep = ndimage.binary_dilation(size[lab] >= size.max() * 0.01, iterations=2)
+    keep = ndimage.binary_dilation(size[lab] >= size.max() * 0.05, iterations=2)
     if dust:  # what sticks out and has no dark outline, as a horn's tip has
         out = (a[..., 3] > 24) & ~ndimage.binary_dilation(ndimage.binary_opening(a[..., 3] > 140, iterations=5))
         lab, n = ndimage.label(out, np.ones((3, 3)))
@@ -105,7 +134,8 @@ def build(name):
     x0, y0 = m["x"] * CLIP_K, m["y"] * CLIP_K
     x1, y1 = x0 + m["w"] * k, y0 + m["h"] * k
     shot, c = frames(name), pw / (x1 - x0)  # c: clip px -> cell px
-    keyed = [alone(key(f), f, name == "down-1") if name.startswith("down-") else room_key(f, name) if name.startswith("room-") else unpink(key(f)) if name.startswith("goal-gate") else key(f) for f in shot]
+    # room-raft: its red flowers are near the pink it was filmed on, and its fireflies came out as bees: solid, and alone
+    keyed = [whole(leafy(f)) if name in LEAFY else dark_rim(alone(key(f), f, False)) if name in WHOLE else alone(key(f), f, name == "down-1") if name.startswith("down-") else alone(room_key(f, name), f, False) if name == "room-raft" else room_key(f, name) if name.startswith("room-") else unpink(key(f)) if name.startswith("goal-gate") else key(f) for f in shot]
     rx, ry = room(keyed, x0, y0, x1, y1, c)
     w, h = pw + 2 * rx, ph + 2 * ry
     still = np.zeros((h, w, 4), np.float32)
@@ -127,7 +157,6 @@ def build(name):
         diff = np.maximum(np.abs(a[..., :3] - still[..., :3]).max(2) * (still[..., 3] / 255), np.abs(a[..., 3] - still[..., 3]))
         mv = np.clip((ndimage.gaussian_filter(diff, 1.5) - 28) / 30, 0, 1)
         mv = ndimage.gaussian_filter(ndimage.maximum_filter(mv, 3), 1)[..., None]
-        if name in HOLD: mv[HOLD[name]] = 0
         out = still * (1 - mv) + a * mv
         out[..., 3] *= fade
         if name in OFF: out[OFF[name]] = 0

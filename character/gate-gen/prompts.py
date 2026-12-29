@@ -27,6 +27,9 @@ GATES = {
     "gate4": ("stone doorway", "A massive old doorway sprite built of big weathered grey-green stone blocks with chipped edges and soft green moss on the ledges, and a heavy double stone beam on top. Two thick round twisting brown roots with rough bark grow down over the outer stone blocks at the left and the right, "
               "in soft natural curves, with a few small fresh green leaves; they never cover the doorway. In the doorway stands one heavy dark stone slab with a round carved spiral that shines softly in teal. ",
               "the stone slab stands down and closes the doorway", "nothing moves", "the stone slab still stands down and closes the doorway"),
+    "gate5": ("timber water gate", "An old river lock gate of heavy weathered honey-brown timber posts and one thick carved beam on top, bolted with dark iron. Thick grey-brown arching mangrove stilt roots grow over the outside of both posts down to the ground, with a few clumps of shiny green oval leaves at the top corners, "
+              "some oyster shells and moss on the feet. Between the posts stands one door of upright yellow bamboo poles lashed to three dark cross bars with rope. ",
+              "the bamboo door stands down and closes the gate", "nothing moves", "the bamboo door still stands down and closes the gate"),
 }
 for name, (what, looks, shut, move, done) in GATES.items():
     Path(f"gate-gen/{name}.txt").write_text(LOOK.format(what=what) + looks + PAW + OPEN.format(shut=shut, move=move, done=done) + STILL.format(what="gate"), encoding="utf-8")
@@ -58,6 +61,9 @@ DOORS = {
     "door4": ("stone doorway with a carved stone slab", "",
               "the stone slab stands down and closes the doorway", "the stone slab rises straight up, slowly and evenly, and disappears behind the stone beam above the doorway",
               "the slab is gone behind the beam and the doorway is open"),
+    "door5": ("timber gate with a bamboo door", "",
+              "the bamboo door stands down and closes the gate", "the bamboo door rises straight up, slowly and evenly, and disappears behind the thick beam on top",
+              "the door is gone behind the beam and the gate is open"),
 }
 for name, (what, fix, shut, move, done) in DOORS.items():
     Path(f"gate-gen/{name}.txt").write_text(SPRITE.format(what=what, fix=fix, shut=shut, move=move, done=done), encoding="utf-8")

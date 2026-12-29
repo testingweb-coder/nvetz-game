@@ -42,6 +42,7 @@ WHO = {
     "goose": ("mon/goose-master.png", key_magenta_trim, (300, 90, 1660, 1290)),
     "octopus": ("mon/octopus-master-2.png", key_magenta_trim, (60, 180, 1990, 1500)),
     "orangutan": ("mon/orangutan-master.png", key_magenta_trim, (420, 50, 880, 440)),
+    "croc": ("mon/croc-master.png", key_magenta_trim, (600, 190, 1130, 600)),
 }
 
 

@@ -1,4 +1,4 @@
-// Audits final/level1-4.js for layout traps the jump check (platformer.js checkLevel) does not see:
+// Audits final/level1-5.js for layout traps the jump check (platformer.js checkLevel) does not see:
 //  - a hit-block too close to a raised surface (hill or platform): Mochi standing there, or jumping up onto it, has
 //    the block at body or head height, so it walls him in or bumps his head short of the top
 //  - a coin inside a hill, a block or a platform, or two coins / a coin and a Nvetz Mist on top of each other
@@ -20,7 +20,7 @@ const coinPoints = coins => coins.flatMap(c => {
 });
 
 let total = 0, before = null;
-for (const n of [1, 2, 3, 4]) {
+for (const n of [1, 2, 3, 4, 5]) {
   const L = load(n), out = [];
   // raised surfaces: where Mochi stands with his body above GROUND - BODY_H
   const raised = [...L.hills.map(([x0, x1, top]) => ({ x0, x1, top, what: `hill ${x0}-${x1} top ${top}` })),
@@ -57,13 +57,13 @@ for (const n of [1, 2, 3, 4]) {
   for (const e of L.enemies) {
     if (e.from) { const d = Math.abs(e.to[0] - e.from[0]); if (d < 230) out.push(`${e.type} ${e.from[0]} flies only ${d} px`); continue; }
     if (e.x0 === undefined || e.top) continue;
-    const mid = (e.x0 + e.x1) / 2, HALF = 35, SLOW = ["turtle", "pangolin"].includes(e.type); // HALF: about half its body
+    const mid = (e.x0 + e.x1) / 2, HALF = 35, SLOW = ["turtle", "pangolin", "horseshoe"].includes(e.type); // HALF: about half its body
     const g = L.ground.find(([x0, x1]) => mid > x0 && mid < x1) || [mid, mid];
     const x0 = Math.max(e.x0, g[0], ...L.hills.filter(h => h[1] <= mid).map(h => h[1] + HALF)), x1 = Math.min(e.x1, g[1], ...L.hills.filter(h => h[0] >= mid).map(h => h[0] - HALF));
     if (x1 - x0 < (SLOW ? 150 : 190)) out.push(`${e.type} ${e.x0} walks only ${Math.round(x1 - x0)} px`);
   }
   const now = { "px of course": L.arena, "px per monster": -Math.round(L.arena / L.enemies.length), monsters: L.enemies.length,
-    chasers: L.enemies.filter(e => ["squirrel", "rooster", "monkey"].includes(e.type)).length,
+    chasers: L.enemies.filter(e => ["squirrel", "rooster", "monkey", "mudskipper"].includes(e.type)).length,
     "hills and platforms": L.hills.length + L.platforms.length, "px per flag": Math.round(L.arena / L.checkpoints.length) };
   for (const k in before) if (now[k] <= before[k]) out.push(`${Math.abs(now[k])} ${k}, after ${Math.abs(before[k])} in level ${n - 1}`);
   before = now;

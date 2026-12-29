@@ -30,9 +30,9 @@ FILM = "intro.mp4"
 SFX_TAG = "<!-- sfx.js: the recorded sounds (Sfx.load fetches it; build_standalone.py puts it here) -->"  # audio-gen/pack_sfx.py
 # picture -> WebP quality, alpha quality (pictures not named: 82, 85: side by side the same to the eye as 90 and a fifth
 # smaller); None = lossless (the title logo is shown unaltered). The title's scenery fills the window: 90. The big looping sheets of SELECT CHARACTER: a quarter smaller, and
-# still the same to the eye at 2.6 times their size
+# still the same to the eye at 2.6 times their size. The two gate signs full of leaves: half the size, the same to the eye
 LOOPS = ("sel-mochi", "sel-cheer", "sel-capybara", "sel-bird")
-QUALITY = {"logo.png": (None, 85), "title-fx.png": (95, 100), "menu-plate.jpg": (90, 85)} | {f"{n}.png": (75, 50) for n in LOOPS}
+QUALITY = {"logo.png": (None, 85), "title-fx.png": (95, 100), "menu-plate.jpg": (90, 85)} | {f"{n}.png": (75, 50) for n in LOOPS} | {f"goal-gate-{n}-anim.png": (70, 50) for n in ("kr", "km")}
 
 
 def webp_bytes(name, src=None):
@@ -126,7 +126,7 @@ def main():
     assert html.count(f'"{FILM}"') == 1, f"game.html names {FILM} more or less than once"
     html = html.replace(f'"{FILM}"', f'"data:video/mp4;base64,{base64.b64encode((FIN / FILM).read_bytes()).decode("ascii")}"')
     html = html.replace(PHASER_TAG, inline).replace(SFX_TAG, f"<script>{sfx}</script>")
-    for js in ("level1.js", "level2.js", "level3.js", "level4.js", "platformer.js"):  # the platform level's data and code
+    for js in ("level1.js", "level2.js", "level3.js", "level4.js", "level5.js", "platformer.js"):  # the platform level's data and code
         tag, code = f'<script src="{js}"></script>', (FIN / js).read_text(encoding="utf-8")
         assert html.count(tag) == 1 and "</script" not in code.lower(), f"game.html no longer loads {js} the expected way"
         html = html.replace(tag, f"<script>{code}</script>")

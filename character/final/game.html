@@ -188,16 +188,17 @@ window.introOver = new Promise(over => {
 <script src="level2.js"></script>
 <script src="level3.js"></script>
 <script src="level4.js"></script>
+<script src="level5.js"></script>
 <script src="platformer.js"></script>
 <!-- every file the game loads, by texture key; build_standalone.py and build_web.py read this list too -->
 <script type="application/json" id="assets">
 {
-  "image": {"bg5": "world-5.jpeg", "bg6": "world-6.jpeg", "bg7": "world-7.jpeg", "bg8": "world-8.jpeg", "bg9": "world-9.jpeg", "bg10": "world-10.jpeg", "logo": "logo.png", "menuBg": "menu-plate.jpg", "titleFront": "title-front.png", "titleTags": "title-tags.png", "btnOn": "btn-on.png", "btnOff": "btn-off.png",
+  "image": {"bg6": "world-6.jpeg", "bg7": "world-7.jpeg", "bg8": "world-8.jpeg", "bg9": "world-9.jpeg", "bg10": "world-10.jpeg", "logo": "logo.png", "menuBg": "menu-plate.jpg", "titleFront": "title-front.png", "titleTags": "title-tags.png", "btnOn": "btn-on.png", "btnOff": "btn-off.png",
             "titleBirdStill": "title-bird-still.png", "titleCapybaraStill": "title-capybara-still.png", "titleMochiStill": "title-mochi-still.png", "titleBulldogStill": "title-bulldog-still.png", "selCapybaraStill": "sel-capybara-still.png", "selMochiStill": "sel-mochi-still.png", "selBirdStill": "sel-bird-still.png",
             "selLand": "sel-land.png", "selFloor": "sel-floor.png", "selStand": "sel-stand.png", "selPanel": "sel-panel.png", "selBtn": "sel-btn.png", "selFlower": "sel-flower.png",
             "mapWorld": "map-world.jpg", "mapTitle": "map-title.png", "selTitle": "sel-title.png", "mapStone": "map-stone.png", "mapSwirl": "map-swirl.png", "mapStar": "map-star.png", "mapStarOff": "map-star-off.png", "mapGlow": "map-glow.png",
             "mapBack": "map-back.png", "mapClose": "map-close.png",
-            "hudPanelSharp": "hud-panel-sharp.png", "hudTimerSharp": "hud-timer-sharp.png", "hudPillSharp": "hud-pill-sharp.png", "hudGearSharp": "hud-gear-sharp.png", "hudBossSharp": "hud-boss-sharp.png", "hudBossGooseSharp": "hud-boss-goose-sharp.png", "hudBossOctopusSharp": "hud-boss-octopus-sharp.png", "hudBossFace": "hud-boss-face.png", "hudBossGooseFace": "hud-boss-goose-face.png", "hudBossOctopusFace": "hud-boss-octopus-face.png", "hudBossOrangutanSharp": "hud-boss-orangutan-sharp.png", "hudBossOrangutanFace": "hud-boss-orangutan-face.png", "hudPanelFront": "hud-panel-front.png",
+            "hudPanelSharp": "hud-panel-sharp.png", "hudBossBar": "hud-bossbar.png", "hudTimerSharp": "hud-timer-sharp.png", "hudPillSharp": "hud-pill-sharp.png", "hudGearSharp": "hud-gear-sharp.png", "hudPanelFront": "hud-panel-front.png",
             "clearSignSharp": "clear-sign-sharp.png", "clearBarSharp": "clear-bar-sharp.png", "clearBestSharp": "clear-best-sharp.png", "clearNextSharp": "clear-next-sharp.png", "clearAgainSharp": "clear-again-sharp.png",
             "overSignSharp": "over-sign-sharp.png", "overPlankSharp": "over-plank-sharp.png", "overGoSharp": "over-go-sharp.png", "overRestartSharp": "over-restart-sharp.png",
             "kpSky": "kp-sky.jpg", "kpMountains": "kp-mountains.png", "kpFields": "kp-fields.png", "kpFront": "kp-front.png",
@@ -207,13 +208,13 @@ window.introOver = new Promise(over => {
             "kbMountains": "kb-mountains.png", "kbFields": "kb-fields.png", "kbFront": "kb-front.png", "kbGround": "kb-ground.png", "kbLedgeL": "kb-ledge-l.png", "kbLedgeR": "kb-ledge-r.png", "kbPlatform": "kb-platform.png", 
             "krMountains": "kr-mountains.png", "krFields": "kr-fields.png", "krFront": "kr-front.png", "krGround": "kr-ground.png", "krLedgeL": "kr-ledge-l.png", "krLedgeR": "kr-ledge-r.png", "krPlatform": "kr-platform.png", "krLeaf": "kr-leaf.png", "down1": "down-1.png", "down2": "down-2.png", "down3": "down-3.png", "down4": "down-4.png", "talkMochi": "talk-mochi.png", "talkbuffalo": "talk-buffalo.png", "talkgoose": "talk-goose.png", "talkoctopus": "talk-octopus.png", "talkorangutan": "talk-orangutan.png", 
             "puBlock": "pu-block.png", "puBlockUsed": "pu-block-used.png", "puCrate": "pu-crate.png", "puKetupat": "pu-ketupat.png", "puFire": "pu-fire.png", "puWau": "pu-wau.png", "puFireball": "pu-fireball.png", "puShell": "pu-shell.png", "puShellPeek": "pu-shell-peek.png", "krBall": "kr-ball.png", "krBallPeek": "kr-ball-peek.png",
-            "puWell": "pu-well.png", "puJar": "pu-jar.png", "level2Egg": "shot-egg.png", "level3Ink": "shot-ink.png", "puRock": "pu-rock.png", "puStump": "pu-stump.png", "puOneUp": "pu-oneup.png", "roomSwim": "room-swim.png", "roomGlow": "room-glow.png", "roomTree": "room-tree.png", "roomCoins": "room-coins.png", "roomRain": "room-rain.png", "roomCannon": "room-cannon.png", "puCannon": "pu-cannon.png", "puShroom": "pu-shroom.png", "clue1": "clue-1.jpg", "clue2": "clue-2.jpg", "clue3": "clue-3.jpg", "clue4": "clue-4.jpg", "specialWorld": "special-world.jpg", "puRoom1": "pu-room1.jpg", "puRoom2": "pu-room2.jpg", "puRoom3": "pu-room3.jpg", "puRoom4": "pu-room4.jpg", "puDurian": "pu-durian.png", "goal1": "goal-1.png", "goal2": "goal-2.png", "goal3": "goal-3.png", "goal4": "goal-4.png", "goalMist": "goal-mist.png", "goalSpecial": "goal-special.png", "goalCheckpoint": "goal-checkpoint.png", "level1Teach": "teach.png", "itemKetupat": "item-ketupat.png", "itemFire": "item-fire.png", "itemWau": "item-wau.png", "itemOneUp": "item-oneup.png", "goalGatekp": "goal-gate-kp.png", "goalGatekb": "goal-gate-kb.png", "goalGateko": "goal-gate-ko.png", "goalGatekr": "goal-gate-kr.png"},
+            "puWell": "pu-well.png", "puJar": "pu-jar.png", "level2Egg": "shot-egg.png", "level3Ink": "shot-ink.png", "puRock": "pu-rock.png", "puStump": "pu-stump.png", "puOneUp": "pu-oneup.png", "roomSwim": "room-swim.png", "roomGlow": "room-glow.png", "roomTree": "room-tree.png", "roomCoins": "room-coins.png", "roomRain": "room-rain.png", "roomCannon": "room-cannon.png", "puCannon": "pu-cannon.png", "puShroom": "pu-shroom.png", "clue1": "clue-1.jpg", "clue2": "clue-2.jpg", "clue3": "clue-3.jpg", "clue4": "clue-4.jpg", "specialWorld": "special-world.jpg", "puRoom1": "pu-room1.jpg", "puRoom2": "pu-room2.jpg", "puRoom3": "pu-room3.jpg", "puRoom4": "pu-room4.jpg", "puDurian": "pu-durian.png", "kmMountains": "km-mountains.png", "kmFields": "km-fields.png", "kmFront": "km-front.png", "kmGround": "km-ground.png", "kmLedgeL": "km-ledge-l.png", "kmLedgeR": "km-ledge-r.png", "kmPlatform": "km-platform.png", "kmHull": "km-hull.png", "kmWater": "km-water.png", "kmShell": "km-shell.png", "kmShellPeek": "km-shell-peek.png", "puTrap": "pu-trap.png", "puSampan": "pu-sampan.png", "level5Mud": "shot-mud.png", "puRoom5": "pu-room5.jpg", "clue5": "clue-5.jpg", "roomRaft": "room-raft.png", "level5CardSharp": "level5-card-sharp.png", "down5": "down-5.png", "goal5": "goal-5.png", "goalGatekm": "goal-gate-km.png", "talkcroc": "talk-croc.png", "goal1": "goal-1.png", "goal2": "goal-2.png", "goal3": "goal-3.png", "goal4": "goal-4.png", "goalMist": "goal-mist.png", "goalSpecial": "goal-special.png", "goalCheckpoint": "goal-checkpoint.png", "level1Teach": "teach.png", "itemKetupat": "item-ketupat.png", "itemFire": "item-fire.png", "itemWau": "item-wau.png", "itemOneUp": "item-oneup.png", "goalGatekp": "goal-gate-kp.png", "goalGatekb": "goal-gate-kb.png", "goalGateko": "goal-gate-ko.png", "goalGatekr": "goal-gate-kr.png"},
   "atlas": {"titleFx": ["title-fx.png", "title-fx-phaser.json"], "hero": ["hero-teal.png", "hero-teal-phaser.json"], "heroIdle": ["hero-idle.png", "hero-idle-phaser.json"], "boss": ["boss.png", "boss-phaser.json"],
             "goose": ["goose.png", "goose-phaser.json"], "gooseIdle": ["goose-idle.png", "goose-idle-phaser.json"], "duckling": ["duckling.png", "duckling-phaser.json"],
             "rooster": ["rooster.png", "rooster-phaser.json"], "seagull": ["seagull.png", "seagull-phaser.json"], "turtle": ["turtle.png", "turtle-phaser.json"], "octopusIdle": ["octopus-idle.png", "octopus-idle-phaser.json"], "turkey": ["turkey.png", "turkey-phaser.json"],
             "octopus": ["octopus.png", "octopus-phaser.json"], "crab": ["crab.png", "crab-phaser.json"],
             "monkey": ["monkey.png", "monkey-phaser.json"], "pangolin": ["pangolin.png", "pangolin-phaser.json"], "hornbill": ["hornbill.png", "hornbill-phaser.json"],
-            "orangutan": ["orangutan.png", "orangutan-phaser.json"], "orangutanIdle": ["orangutan-idle.png", "orangutan-idle-phaser.json"],
+            "orangutan": ["orangutan.png", "orangutan-phaser.json"], "orangutanIdle": ["orangutan-idle.png", "orangutan-idle-phaser.json"], "crocIdle": ["croc-idle.png", "croc-idle-phaser.json"], "horseshoe": ["horseshoe.png", "horseshoe-phaser.json"], "kingfisher": ["kingfisher.png", "kingfisher-phaser.json"],
             "croc": ["croc.png", "croc-phaser.json"], "mudskipper": ["mudskipper.png", "mudskipper-phaser.json"],
             "spider": ["spider.png", "spider-phaser.json"], "bat": ["bat.png", "bat-phaser.json"],
             "queenbee": ["queenbee.png", "queenbee-phaser.json"], "hornet": ["hornet.png", "hornet-phaser.json"],
@@ -223,8 +224,8 @@ window.introOver = new Promise(over => {
             "acorn": ["acorn.png", "acorn-phaser.json"], "bee": ["bee.png", "bee-phaser.json"],
             "buffalo": ["buffalo.png", "buffalo-phaser.json"], "buffaloIdle": ["buffalo-idle.png", "buffalo-idle-phaser.json"], "snake": ["snake.png", "snake-phaser.json"]},
   "spritesheet": {"selMochi": ["sel-mochi.png", 317, 438], "selCheer": ["sel-cheer.png", 395, 541], "selCapybara": ["sel-capybara.png", 339, 364], "selBird": ["sel-bird.png", 295, 359],
-                  "pad": ["pad.png", 192], "padStick": ["pad-stick.png", 288], "fxDust": ["fx-dust.png", 300, 89], "fxPaw": ["fx-paw.png", 440, 194], "fxHurt": ["fx-hurt.png", 440, 254], "kpLife": ["kp-life.png", 72, 77], "koLife": ["ko-life.png", 104, 96], "kbLife": ["kb-life.png", 200, 97], "mapPlaces": ["map-places.png", 400, 330], "mapPlacesOff": ["map-places-off.png", 400, 330], "mapStop": ["map-stop.png", 256, 212], "mapMochi": ["map-mochi.png", 183, 214], "kpCoinSpin": ["kp-coin-spin.png", 192], "portalSheet": ["portal-sheet.png", 444, 340], "kpGate": ["kp-gate.png", 445, 540], "koGate": ["ko-gate.png", 937, 540], "kbGate": ["kb-gate.png", 890, 540], "krGate": ["kr-gate.png", 507, 540], "level1Card": ["level1-card-anim.png", 760, 272], "level2Card": ["level2-card-anim.png", 600, 392], "level3Card": ["level3-card-anim.png", 600, 389], "level4Card": ["level4-card-anim.png", 600, 396],
-                  "down1Anim": ["down-1-anim.png", 480, 299], "down2Anim": ["down-2-anim.png", 480, 259], "down3Anim": ["down-3-anim.png", 496, 281], "down4Anim": ["down-4-anim.png", 516, 321], "goal1Anim": ["goal-1-anim.png", 528, 256], "goal2Anim": ["goal-2-anim.png", 538, 330], "goal3Anim": ["goal-3-anim.png", 510, 270], "goal4Anim": ["goal-4-anim.png", 480, 281], "goalCheckpointAnim": ["goal-checkpoint-anim.png", 576, 341], "goalGatekbAnim": ["goal-gate-kb-anim.png", 480, 295], "goalGatekoAnim": ["goal-gate-ko-anim.png", 576, 384], "goalGatekpAnim": ["goal-gate-kp-anim.png", 510, 466], "goalGatekrAnim": ["goal-gate-kr-anim.png", 576, 526], "roomSwimAnim": ["room-swim-anim.png", 552, 251], "roomGlowAnim": ["room-glow-anim.png", 512, 254], "roomTreeAnim": ["room-tree-anim.png", 516, 154], "roomCoinsAnim": ["room-coins-anim.png", 480, 181], "roomRainAnim": ["room-rain-anim.png", 526, 245], "roomCannonAnim": ["room-cannon-anim.png", 514, 329], "goalMistAnim": ["goal-mist-anim.png", 524, 270], "goalSpecialAnim": ["goal-special-anim.png", 570, 266], "itemFireAnim": ["item-fire-anim.png", 576, 339], "itemKetupatAnim": ["item-ketupat-anim.png", 576, 231], "itemOneUpAnim": ["item-oneup-anim.png", 514, 225], "itemWauAnim": ["item-wau-anim.png", 516, 188], "hudPanel": ["hud-panel-anim.png", 668, 304], "hudTimer": ["hud-timer-anim.png", 487, 194], "hudPill": ["hud-pill-anim.png", 394, 180], "hudGear": ["hud-gear-anim.png", 194, 188], "hudBoss": ["hud-boss-anim.png", 502, 162], "hudBossGoose": ["hud-boss-goose-anim.png", 502, 162], "hudBossOctopus": ["hud-boss-octopus-anim.png", 502, 162], "hudBossOrangutan": ["hud-boss-orangutan-anim.png", 502, 162], "hudPortrait": ["hud-portrait-anim.png", 256, 306], "titleBird": ["title-bird.png", 445, 366], "titleCapybara": ["title-capybara.png", 412, 514], "titleMochi": ["title-mochi.png", 528, 606], "titleMochi2": ["title-mochi-2.png", 528, 606], "titleMochi3": ["title-mochi-3.png", 528, 606], "titleBulldog": ["title-bulldog.png", 475, 459],
+                  "pad": ["pad.png", 192], "padStick": ["pad-stick.png", 288], "fxDust": ["fx-dust.png", 300, 89], "fxPaw": ["fx-paw.png", 440, 194], "fxHurt": ["fx-hurt.png", 440, 254], "kpLife": ["kp-life.png", 72, 77], "koLife": ["ko-life.png", 104, 96], "kbLife": ["kb-life.png", 200, 97], "mapPlaces": ["map-places.png", 400, 330], "mapPlacesOff": ["map-places-off.png", 400, 330], "mapStop": ["map-stop.png", 256, 212], "mapMochi": ["map-mochi.png", 183, 214], "kpCoinSpin": ["kp-coin-spin.png", 192], "portalSheet": ["portal-sheet.png", 444, 340], "kpGate": ["kp-gate.png", 445, 540], "koGate": ["ko-gate.png", 937, 540], "kbGate": ["kb-gate.png", 890, 540], "krGate": ["kr-gate.png", 507, 540], "kmGate": ["km-gate.png", 748, 540], "level5Card": ["level5-card-anim.png", 600, 364], "down5Anim": ["down-5-anim.png", 480, 282], "goal5Anim": ["goal-5-anim.png", 480, 302], "roomRaftAnim": ["room-raft-anim.png", 506, 227], "goalGatekmAnim": ["goal-gate-km-anim.png", 518, 417], "level1Card": ["level1-card-anim.png", 760, 272], "level2Card": ["level2-card-anim.png", 600, 392], "level3Card": ["level3-card-anim.png", 600, 389], "level4Card": ["level4-card-anim.png", 600, 396],
+                  "down1Anim": ["down-1-anim.png", 480, 299], "down2Anim": ["down-2-anim.png", 480, 259], "down3Anim": ["down-3-anim.png", 496, 281], "down4Anim": ["down-4-anim.png", 516, 321], "goal1Anim": ["goal-1-anim.png", 528, 256], "goal2Anim": ["goal-2-anim.png", 538, 330], "goal3Anim": ["goal-3-anim.png", 510, 270], "goal4Anim": ["goal-4-anim.png", 480, 281], "goalCheckpointAnim": ["goal-checkpoint-anim.png", 576, 341], "goalGatekbAnim": ["goal-gate-kb-anim.png", 480, 295], "goalGatekoAnim": ["goal-gate-ko-anim.png", 576, 384], "goalGatekpAnim": ["goal-gate-kp-anim.png", 512, 468], "goalGatekrAnim": ["goal-gate-kr-anim.png", 510, 478], "roomSwimAnim": ["room-swim-anim.png", 552, 251], "roomGlowAnim": ["room-glow-anim.png", 512, 254], "roomTreeAnim": ["room-tree-anim.png", 516, 154], "roomCoinsAnim": ["room-coins-anim.png", 480, 181], "roomRainAnim": ["room-rain-anim.png", 526, 245], "roomCannonAnim": ["room-cannon-anim.png", 514, 329], "goalMistAnim": ["goal-mist-anim.png", 524, 270], "goalSpecialAnim": ["goal-special-anim.png", 570, 266], "itemFireAnim": ["item-fire-anim.png", 576, 339], "itemKetupatAnim": ["item-ketupat-anim.png", 576, 231], "itemOneUpAnim": ["item-oneup-anim.png", 514, 225], "itemWauAnim": ["item-wau-anim.png", 516, 188], "hudPanel": ["hud-panel-anim.png", 668, 304], "hudTimer": ["hud-timer-anim.png", 487, 194], "hudPill": ["hud-pill-anim.png", 394, 180], "hudGear": ["hud-gear-anim.png", 194, 188], "hudPortrait": ["hud-portrait-anim.png", 256, 306], "titleBird": ["title-bird.png", 445, 366], "titleCapybara": ["title-capybara.png", 412, 514], "titleMochi": ["title-mochi.png", 528, 606], "titleMochi2": ["title-mochi-2.png", 528, 606], "titleMochi3": ["title-mochi-3.png", 528, 606], "titleBulldog": ["title-bulldog.png", 475, 459],
                   "clearSign": ["clear-sign-anim.png", 580, 167], "clearBar": ["clear-bar-anim.png", 579, 58], "clearBest": ["clear-best-anim.png", 142, 48], "clearNext": ["clear-next-anim.png", 260, 66], "clearAgain": ["clear-again-anim.png", 245, 66],
                   "overSign": ["over-sign-anim.png", 580, 170], "overPlank": ["over-plank-anim.png", 568, 56], "overGo": ["over-go-anim.png", 264, 67], "overRestart": ["over-restart-anim.png", 264, 67]}
 }
@@ -255,7 +256,7 @@ const TITLE_FIRST = /^(menuBg|logo|titleFront|titleTags|btn|title.*Still$)/; // 
 // what level n opens without, half its size: the boss, the gate and the two end cards wait for it (whenHere). loadRest()
 // brings them while the level is on, and fetches the plates' moving versions: those are kept packed, in plateBlobs (movePlate)
 const PLATE_ANIM = /^(item|goal|down|room).*Anim$/, plateBlobs = new Map();
-const levelLater = n => key => PLATE_ANIM.test(key) || /^(clear|over)|^k[pobr]Gate$/.test(key) || [LEVELS[n].boss.atlas, LEVELS[n].boss.atlas + "Idle"].includes(key);
+const levelLater = n => key => PLATE_ANIM.test(key) || /^(clear|over)|^k[pobrm]Gate$/.test(key) || [LEVELS[n].boss.atlas, LEVELS[n].boss.atlas + "Idle"].includes(key);
 const picturesLike = re => Object.values(ASSETS).flatMap(o => Object.keys(o)).filter(key => re.test(key));
 // world-<n>.jpeg: each level's scene strip (build_level_world.py); the world is as wide as the strip
 const W = 960, H = 440;
@@ -305,24 +306,24 @@ const LEVELS = {
                beaten: "Pukulan tu... memang anak dia. Ayah kau lalu sini malam dia hilang." } },
   2: { place: "Kampung Orchard", type: "platform", data: LEVEL2, art: "ko", card: "level2Card",
        boss: { atlas: "goose", name: "Goose", cell: [440, 320], feet: 304, scale: 0.65, body: [120, 200],
-               hp: 7, pace: 1.45, moves: ["dive", "throw"], shot: { key: "level2Egg", n: 3, bounce: 2, bits: 0xffd23a }, dmg: 1, speed: 75, reach: 140, cooldown: 1250, wake: 440, strike: "attack_6", call: "honk", plate: "hudBossGoose",
+               hp: 7, pace: 1.45, moves: ["dive", "throw"], shot: { key: "level2Egg", n: 3, bounce: 2, bits: 0xffd23a }, dmg: 1, speed: 75, reach: 140, cooldown: 1250, wake: 440, strike: "attack_6", call: "honk",
                nama: "Angsa", story: [["boss", "Jangan dekat! Aku dah janji dengan ayah kau."], ["mochi", "Janji apa?"], ["boss", "Janji takkan biar kau lalu pintu ni!"]],
                beaten: "Dia bukan tinggalkan kau, Mochi. Dia pancing bahaya jauh dari rumah." } },
   3: { place: "Kampung Beach", type: "platform", data: LEVEL3, art: "kb", card: "level3Card",
        boss: { atlas: "octopus", name: "Giant Octopus", cell: [440, 320], feet: 304, scale: 0.65, body: [180, 180],
-               hp: 8, pace: 1.4, moves: ["throw", "slam", "charge"], shot: { key: "level3Ink", n: 3, bounce: 0, bits: 0x7a45c8 }, dust: 0x9fdcff, dmg: 1, speed: 80, reach: 150, cooldown: 1200, wake: 460, strike: "attack_6", call: "gurgle", plate: "hudBossOctopus", lie: 32,
+               hp: 8, pace: 1.4, moves: ["throw", "slam", "charge"], shot: { key: "level3Ink", n: 3, bounce: 0, bits: 0x7a45c8 }, dust: 0x9fdcff, dmg: 1, speed: 80, reach: 150, cooldown: 1200, wake: 460, strike: "attack_6", call: "gurgle", lie: 32,
                nama: "Sotong Kurita", story: [["boss", "Ayah kau menangis di pantai ni, Mochi."], ["mochi", "Tipu! Ayah aku tak pernah menangis!"], ["boss", "Dia sebut nama kau sampai bot dia hilang. Baliklah!"]],
                beaten: "Degil... sama macam ayah. Bot dia masuk sungai, ke hutan hujan." } },
   4: { place: "Rainforest", type: "platform", data: LEVEL4, art: "kr", card: "level4Card",
        boss: { atlas: "orangutan", name: "Orangutan", cell: [440, 320], feet: 304, scale: 0.78, body: [130, 200],
-               hp: 10, pace: 1.35, moves: ["throw", "slam", "rain"], shot: { key: "puDurian", n: 3, bounce: 1, bits: 0xd8d040 }, dust: 0xc98f5a, dmg: 1, speed: 75, reach: 170, cooldown: 1200, wake: 480, strike: "attack_6", call: "beat", plate: "hudBossOrangutan",
+               hp: 10, pace: 1.35, moves: ["throw", "slam", "rain"], shot: { key: "puDurian", n: 3, bounce: 1, bits: 0xd8d040 }, dust: 0xc98f5a, dmg: 1, speed: 75, reach: 170, cooldown: 1200, wake: 480, strike: "attack_6", call: "beat",
                nama: "Orang Utan", story: [["boss", "Cukup, Mochi. Ayah kau cuma nak kau selamat."], ["mochi", "Tiga tahun aku tunggu dia balik. Sekarang aku yang cari dia!"], ["boss", "Kalau begitu, lawan aku macam ayah kau lawan!"]],
                beaten: "Dia masih hidup, Mochi! Yang kurung dia... aku tak berani sebut nama." } },
-  5: { place: "Mangrove River", bg: "bg5",
-       boss: { atlas: "croc", name: "Crocodile", cell: [320, 320], feet: 304, scale: 0.62, body: [220, 130],
-               hp: 7, dmg: 1, speed: 70, reach: 160, cooldown: 1250, wake: 480, strike: "attack_1", call: "snap" },
-       monster: { atlas: "mudskipper", name: "mudskipper", cell: [192, 192], feet: 180, scale: 0.55, body: [110, 90],
-                  count: 5, hp: 1, dmg: 1, speed: 170, jump: 360 } },
+  5: { place: "Mangrove River", type: "platform", data: LEVEL5, art: "km", card: "level5Card",
+       boss: { atlas: "croc", name: "Crocodile", cell: [512, 320], feet: 304, scale: 0.78, body: [220, 130],
+               hp: 11, pace: 1.3, moves: ["lurk", "throw", "charge"], shot: { key: "level5Mud", n: 3, bounce: 0, bits: 0x7a5a42 }, dust: 0x9a7a5c, dmg: 1, speed: 80, reach: 180, cooldown: 1200, wake: 480, strike: "attack_4", call: "snap",
+               nama: "Buaya", story: [["boss", "Sungai ni aku jaga. Loceng di leher aku ni, ayah kau yang ikat."], ["mochi", "Kau jumpa ayah? Dia pergi ke mana?"], ["boss", "Menang dulu, baru aku buka mulut!"]],
+               beaten: "Dia dibawa ke hulu, ke gua batu kapur. Ikut bunyi loceng dia, Mochi." } },
   6: { place: "Limestone Cave", bg: "bg6",
        boss: { atlas: "spider", name: "Giant Spider", cell: [320, 320], feet: 304, scale: 0.62, body: [210, 150],
                hp: 8, dmg: 1, speed: 95, reach: 150, cooldown: 1150, wake: 480, strike: "attack_1", call: "hiss" },
@@ -349,8 +350,8 @@ const LEVELS = {
         monster: { atlas: "straycat", name: "stray cat", cell: [192, 192], feet: 180, scale: 0.6, body: [100, 100],
                    count: 6, hp: 1, dmg: 1, speed: 210, jump: 450 } },
 };
-// 5-10 are still the early boss rounds: not in the game, "Coming soon" on the map, until each is a level of its own
-const READY = 4;
+// 6-10 are still the early boss rounds: not in the game, "Coming soon" on the map, until each is a level of its own
+const READY = 5;
 for (const n in LEVELS) if (n > READY) delete LEVELS[n];
 const LEVEL_COUNT = 10;
 const TITLE_ANIM = {"titleBird": {x: 137.1, y: 110.1, n: [66]}, "titleCapybara": {x: -6.6, y: 564.9, n: [51]}, "titleMochi": {x: 352.0, y: 476.2, n: [42, 42, 21]}, "titleBulldog": {x: 2013.5, y: 386.5, n: [48]}}; // title-screen idles (build_title_anim.py prints these)
@@ -396,18 +397,15 @@ const POWER_X = 250, POWER_Y = 122; // the power-up's icon (platform levels), un
 const LIVES_X = 262, LIVES_Y = 47; // the lives count (platform levels): right edge on the name plate, in the panel's px
 const PANEL_X = -8.25 * HUD_K + HUD_DX, PANEL_Y = -14.5 * HUD_K + HUD_DY, PANEL_S = 0.373 * HUD_K;
 const GEAR_X = 28 * HUD_K, GEAR_Y = 36 * HUD_K + 8, GEAR_R = 19 * HUD_K; // the ⚙ settings button: centre (in from the right edge) and radius
-const HUD_BOTTOM = 170; // the HUD's pieces end above this line
+const HUD_BOTTOM = 170; // the HUD's pieces end above this line (the boss's bar is drawn by itself)
 const GEAR_S = 0.28 * HUD_K, ROW_S = 0.36 * HUD_K; // hudGear piece scale (its centre is 98,98); timer and counter pills along the top
 const PAD_FRAME = { left: 0, right: 1, run: 2, jump: 3, claw: 4, gear: 5 }; // pad.png: one button per 192 px cell
-// the boss plate (build_hud3.py; the older build_boss_hud.py kit is not used), Mochi's panel mirrored: in its sharp image's pixels, the three
-// HP sockets, the portrait ring's centre and inside radius, and the middle of the name half of the plate
 // the round badge on a plate with a count (countPlate): its middle and its radius as shares of the plate
 const BADGE = { goalMist: [0.846, 0.49, 0.1], roomCoins: [0.128, 0.532, 0.107] };
-const BOSS_PLATE = { bar: [212, 157, 770, 201], name: [482, 112] }; // build_hud3.py (the plates agree within 3 px): the health bar's box, the name's middle
-const BOSS_S = 31.5 * HUD_K / 88.8; // drawn so its ring is as big as Mochi's
-const BOSS_NAME_W = 500 * BOSS_S; // the name bar's clear width
+// the boss's health bar, long and thin along the bottom with its name over it (hud-bossbar.png, build_hud3.py bossbar): the frame's size
+// and its slot (x0, y0, x1, y1) in the picture's pixels
+const BOSS_BAR = { w: 1500, h: 53, slot: [32, 12, 1469, 41] };
 const PLATE_CELL_W = 480; // the plate's width in a <key>Anim cell; the cell is bigger, with room for what moves (build_pop3.py)
-const BOSS_FACE = [740, 0], BOSS_W = 1073; // the face over the ring (hud-<plate>-face.png, build_hud3.py); the buffalo's horn ends at 1073
 // mana: each X swipe costs MANA_ATTACK, refills MANA_REGEN per second
 const MANA_MAX = 100, MANA_ATTACK = 25, MANA_REGEN = 18;
 
@@ -681,7 +679,7 @@ class Game extends Phaser.Scene {
   wants() {
     const menu = /^(title|menuBg|sel|map|logo)/; // its canvases (mapTexture) too; never in a level
     if (!this.started) return key => menu.test(key) || /^(btn|kpSky|kpLife|kpCoin$|kpMist$)/.test(key); // the levels' own, borrowed: buttons, sky, butterflies, a coin and a Mist for the map's board
-    const n = String(this.levelN), L = this.L, art = this.plat ? L.art || "kp" : null, plate = this.BC.plate ?? "hudBoss";
+    const n = String(this.levelN), L = this.L, art = this.plat ? L.art || "kp" : null;
     const cast = [this.BC.atlas, L.monster?.atlas, ...(L.data?.enemies || []).map(e => PLAT_ENEMY[e.type].atlas.find(a => a in ASSETS.atlas))];
     const atlases = new Set(["hero", "heroIdle", ...cast, ...cast.map(a => a + "Idle")]);
     return key => {
@@ -691,11 +689,10 @@ class Game extends Phaser.Scene {
       let m;
       if (/^bg\d+$/.test(key)) return key === L.bg;
       if ((m = /^(?:goal|down|level|puRoom|clue)(\d+)/.exec(key))) return m[1] === n;
-      if ((m = /^goalGate(k[pobr])/.exec(key))) return m[1] === art;
-      if ((m = /^(?:pu(?=Cannon$|Shroom$)|room)(Swim|Rain|Coins|Cannon|Glow|Tree|Shroom)/.exec(key)))
-        return L.data?.secret?.play === ({ Coins: "rain", Tree: "glow", Shroom: "glow" }[m[1]] ?? m[1].toLowerCase());
-      if ((m = /^(k[pobr])(?:Mountains|Fields|Front|Ground|Ledge|Platform|Gate|Leaf|Ball|Life)/.exec(key))) return m[1] === art;
-      if ((m = /^(hudBoss.*?)(?:Sharp|Face)?$/.exec(key))) return m[1] === plate;
+      if ((m = /^goalGate(k[pobrm])/.exec(key))) return m[1] === art;
+      if ((m = /^(?:pu(?=Cannon$|Shroom$|Sampan$)|room)(Swim|Rain|Coins|Cannon|Glow|Tree|Shroom|Raft|Sampan)/.exec(key)))
+        return L.data?.secret?.play === ({ Coins: "rain", Tree: "glow", Shroom: "glow", Sampan: "raft" }[m[1]] ?? m[1].toLowerCase());
+      if ((m = /^(k[pobrm])(?:Mountains|Fields|Front|Ground|Ledge|Platform|Gate|Leaf|Ball|Life|Hull|Water|Shell)/.exec(key))) return m[1] === art;
       if ((m = /^talk([a-z]+)$/.exec(key))) return m[1] === this.BC.atlas; // the bosses' portraits; Mochi: always
       return true;
     };
@@ -833,7 +830,7 @@ class Game extends Phaser.Scene {
     if (this.plat) this.createPlat();
     else { this.createBoss(floor); this.createMonsters(floor); }
     this.hudLive = 0; this.hudFlat = this.pawsFlat = null; this.pawsOld = true;
-    this.hudParts = [this.hudPanel, this.hudFront, this.hud, this.portraitBg, ...this.portrait, this.nameLabel, this.gear, this.platHud, ...(this.bossHud || [])]
+    this.hudParts = [this.hudPanel, this.hudFront, this.hud, this.portraitBg, ...this.portrait, this.nameLabel, this.gear, this.platHud]
       .filter(Boolean).sort((a, b) => a.depth - b.depth);
     this.fitCams();
     // a phone may take the graphics memory back while another app is open: what was drawn in the HUD's pictures is then gone
@@ -943,6 +940,7 @@ class Game extends Phaser.Scene {
     this.pad[0].knob = this.add.image(0, 0, "padStick", 1);
     this.padBox = this.add.container(0, 0, [this.padG, ...this.pad.map(b => b.img), this.pad[0].knob]).setScrollFactor(0).setDepth(25);
     this.padBox.setVisible(this.started);
+    if (this.bossHud) this.layoutBossHud(); // it keeps clear of the buttons
     this.layoutPad();
   }
 
@@ -1031,14 +1029,15 @@ class Game extends Phaser.Scene {
     this.drawHud();
   }
 
-  // the boss plate at the right, under the top row (timer, pills, ⚙), its right end in line with the ⚙'s
+  // the boss's bar at the bottom, on a phone between the joystick and the jump button; where they leave no room (a tablet), under the clock
   layoutBossHud() {
-    const P = BOSS_PLATE, x = this.viewW() - 6 - this.sideW() - BOSS_W * BOSS_S, y = 54;
-    const at = ([px, py]) => [x + px * BOSS_S, y + py * BOSS_S];
-    this.bossPlate.setPosition(x, y);
-    this.bossXY = at;
-    this.bossFace.setPosition(...at(BOSS_FACE));
-    this.bossLabel.setPosition(...at(P.name));
+    const B = BOSS_BAR, VW = this.viewW(), [l, r] = this.pad ? [244, VW - 278] : [60, VW - 60], low = r - l >= 240;
+    const w = low ? Math.min(560, r - l) : Math.min(420, VW - 60), k = w / B.w, x = low ? Math.min(Math.max(VW / 2 - w / 2, l), r - w) : VW / 2 - w / 2, y = low ? H - 34 : 122;
+    this.bossPlate.setPosition(x, y).setScale(k);
+    const [x0, y0, x1, y1] = B.slot;
+    const [sx, sy, sw, sh] = this.bossSlot = [x + x0 * k, y + (y0 - B.h / 2) * k, (x1 - x0) * k, (y1 - y0) * k];
+    this.bossRed.forEach((o, i) => o.setPosition(sx, sy).setSize(sw, i ? sh * 0.45 : sh));
+    this.bossLabel.setPosition(this.bossSlot[0] + 2, y - B.h / 2 * k - 1);
   }
 
   // ⚙ in the top-right corner: the animated hudGear piece
@@ -2076,14 +2075,11 @@ class Game extends Phaser.Scene {
     this.gear = this.hudPiece("hudGear", 0, 0, GEAR_S).setDepth(11);
     this.drawGear();
     if (this.BC) {
-      // the boss plate: its face in the ring (looking left, into the screen), its name, HP in the sockets (drawHud)
-      this.bossPlate = this.hudPiece(this.BC.plate ?? "hudBoss", 0, 0, BOSS_S).setDepth(9.9); // under this.hud, which draws the HP gems
-      // its body in the ring, its head out over the rim, like Mochi's (baked: build_hud3.py FACES)
-      this.bossFace = this.add.image(0, 0, (this.BC.plate ?? "hudBoss") + "Face").setOrigin(0).setScale(BOSS_S).setScrollFactor(0).setDepth(10.5);
-      this.bossLabel = this.add.text(0, 0, this.BC.name.toUpperCase(), { font: "bold 15px " + FONT, color: "#ffffff", stroke: "#0b3d40", strokeThickness: 1.5 })
-        .setOrigin(0.5).setLetterSpacing(2).setScale(HUD_S).setScrollFactor(0).setDepth(11);
-      this.bossLabel.setScale(Math.min(HUD_S, BOSS_NAME_W / this.bossLabel.width)); // a long name shrinks to fit
-      this.bossHud = [this.bossPlate, this.bossFace, this.bossLabel];
+      this.bossPlate = this.add.image(0, 0, "hudBossBar").setOrigin(0, 0.5).setScrollFactor(0).setDepth(9.9);
+      this.bossRed = [0xa3161a, 0xd8392f].map(c => this.add.rectangle(0, 0, 1, 1, c).setOrigin(0).setScrollFactor(0).setDepth(11)); // the health, and the light along its top
+      this.bossLabel = this.add.text(0, 0, this.BC.name, { font: "bold 34px " + FONT, color: "#ffffff", stroke: "#0b1f22", strokeThickness: 7 })
+        .setOrigin(0, 1).setScale(0.5).setScrollFactor(0).setDepth(11);
+      this.bossHud = [this.bossPlate, ...this.bossRed, this.bossLabel];
       this.layoutBossHud();
     }
     this.banner = this.add.text(this.viewW() / 2, this.viewW() < 700 ? 154 : 110, "", { font: "bold 37px " + FONT, color: "#fff", stroke: "#3a2a10", strokeThickness: 6 })
@@ -2499,27 +2495,15 @@ class Game extends Phaser.Scene {
     g.restore();
     const show = this.bossMode !== "wait";
     this.bossHud?.forEach(o => o.setVisible(show && this.hudPanel.visible));
-    if (!show) return;
-    // HP: a long bar, one piece a hit, emptied from the left; from half on it is hot
-    for (let i = 0; i < this.BC.hp; i++) {
-      const [x, y, w, h] = this.bossPiece(i), full = i >= this.BC.hp - this.boss.hp;
-      g.fillStyle(0x041417, 0.95).fillRect(x - 0.5, y - 0.5, w + 1, h + 1);
-      if (full) g.fillStyle(this.boss.hp * 2 <= this.BC.hp ? 0xff7a1f : 0xe0402c, 1).fillRect(x, y, w, h).fillStyle(0xffd2a8, 0.9).fillRect(x, y, w, h * 0.28);
-    }
+    if (show) for (const o of this.bossRed) o.scaleX = Math.max(0, this.boss.hp) / this.BC.hp;
   }
 
-  // where piece i of the boss's health bar is, from the left: x, y, w, h
-  bossPiece(i) {
-    const [x0, y0, x1, y1] = BOSS_PLATE.bar, [x, y] = this.bossXY([x0, y0]), step = (x1 - x0) * BOSS_S / this.BC.hp;
-    return [x + i * step, y, step - 1.5, (y1 - y0) * BOSS_S];
-  }
-
-  // the piece just lost: white, shrinking to its middle line
+  // the health just lost: pale gold for a moment, then it runs out to the left; the empty bar of a beaten boss fades
   bossLost() {
-    const [x, y, w, h] = this.bossPiece(this.BC.hp - Math.max(0, this.boss.hp) - 1);
-    this.hudLive = this.time.now + 400;
-    const r = this.add.rectangle(x + w / 2, y + h / 2, w, h + 4, 0xffffff).setScrollFactor(0).setDepth(12);
-    this.tweens.add({ targets: r, scaleY: 0, duration: 320, ease: "Quad.easeIn", onComplete: () => r.destroy() });
+    const [x, y, w, h] = this.bossSlot, one = w / this.BC.hp;
+    const r = this.add.rectangle(x + one * Math.max(0, this.boss.hp), y, one, h, 0xf3cf73).setOrigin(0).setScrollFactor(0).setDepth(12);
+    this.tweens.add({ targets: r, scaleX: 0, delay: 380, duration: 380, ease: "Quad.easeIn", onComplete: () => r.destroy() });
+    if (this.boss.hp <= 0) this.tweens.add({ targets: this.bossHud, alpha: 0, delay: 900, duration: 500 });
   }
 
   updateShadow() {
@@ -2594,8 +2578,8 @@ const canvasSize = () => (UPRIGHT.matches ? [innerHeight, innerWidth] : [innerWi
 // what this screen can show (a phone: under half the memory). Frames find their place by share of the picture, so
 // nothing else has to know; Phaser still reads the full size from the source.
 const ART_PX = [ // a picture's own pixels per world pixel where it is drawn largest (measured in play)
-  [/^kpCoinSpin$/, 6.8], [/^k[pobr]Front$/, 6], [/^hud(Gear|Portrait)$/, 4.4], [/^hud(Panel|Timer|Pill)$/, 3.3], [/^menuBg$/, 2.8], [/^title(Bird|Capybara|Mochi|Bulldog)\d?$/, 2.8], [/^titleFx$/, 3.1],
-  [/^(k[pobr](Sky|Mountains|Fields))$/, 3], [/^hero(Idle)?$/, 2.5], [/^bee$/, 2.3], [/^k[ob]Gate$/, 2.95], [/^k[pr]Gate$/, 2.65],
+  [/^kpCoinSpin$/, 6.8], [/^k[pobrm]Front$/, 6], [/^hud(Gear|Portrait)$/, 4.4], [/^hud(Panel|Timer|Pill)$/, 3.3], [/^menuBg$/, 2.8], [/^title(Bird|Capybara|Mochi|Bulldog)\d?$/, 2.8], [/^titleFx$/, 3.1],
+  [/^(k[pobrm](Sky|Mountains|Fields))$/, 3], [/^hero(Idle)?$/, 2.5], [/^bee$/, 2.3], [/^k[ob]Gate$/, 2.95], [/^k[prm]Gate$/, 2.65],
 ];
 const SCREEN_PX = Math.min(screen.width, screen.height) * DPR / H * 1.15; // canvas pixels per world pixel at full screen, and a little over
 const shrinkOf = key => { const px = ART_PX.find(([re]) => re.test(key))?.[1], k = px ? SCREEN_PX / px : 1; return k > 0.9 ? 1 : k; };

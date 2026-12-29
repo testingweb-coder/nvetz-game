@@ -1,4 +1,5 @@
-"""THE GATE IS OPEN! for the new gates: each old plate's own sign (words.py keeps them in gate-gen/sign-<art>.png, cut from the
+"""Levels 2 and 3's THE GATE IS OPEN! (1, 4 and 5 are clips of their own, rounder: pop3/prompt-goal-gate-*-2.txt, build_rooms.py goal-gate-kp ...).
+For the new gates: each old plate's own sign (words.py keeps them in gate-gen/sign-<art>.png, cut from the
 KZMartMY plate final/goal-gate-<art>.png before it was replaced) in front of its new open gate (gate-gen/open<n>.png, build_gates.py).
 -> final/goal-gate-<art>.png, and the first picture of its clip for pop3/run.sh and build_pop3.py: pop3/start-goal-gate-<art>.png.
 

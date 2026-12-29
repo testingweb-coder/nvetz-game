@@ -1,4 +1,4 @@
-"""The four gates after the boss (platformer.js openGate) as sheets of their door opening, cut from their KZMartMY clips
+"""The gates after the boss (platformer.js openGate) as sheets of their door opening, cut from their KZMartMY clips
 (gate-gen/door<n>.mp4: gen.sh, prompts.py; its first picture door<n>.png is a still of gate<n>.mp4, off layout.py): the first cell shut, the last one open. SPAN: the seconds the door moves.
 -> final/<art>-gate.png, gate-gen/open<n>.png (the open gate alone, for the plate: words.py). Prints the cell sizes for game.html.
 
@@ -14,12 +14,12 @@ from build_pop3 import key, unpink
 from build_select import FIN, ROOT, clip_frames
 
 CELLS, COLS, CELL_H = 12, 4, 540  # px high: the game draws a gate ~230 high in its 520 px view, up to 2.5x
-ART = {1: "kp", 2: "ko", 3: "kb", 4: "kr"}
-SPAN = {1: (0.4, 1.8, 6), 2: (1.3, 1.8, 6.2), 3: (0.4, 2.7, 5.6), 4: (0.4, 1.6, 6.4)}  # level: (s its shut picture is good from, s the door starts, s it is open)
+ART = {1: "kp", 2: "ko", 3: "kb", 4: "kr", 5: "km"}
+SPAN = {1: (0.4, 1.8, 6), 2: (1.3, 1.8, 6.2), 3: (0.4, 2.7, 5.6), 4: (0.4, 1.6, 6.4), 5: (0.4, 1.9, 6.6)}  # level: (s its shut picture is good from, s the door starts, s it is open)
 
 # where a door moves in the clip (x0, y0, x1, y1): the rest is the same in every cell, off the open gate (a spark on gate 1's top, the
 # first picture's leaves on gate 2's trees)
-MOVES = {1: (0, 230, 1280, 720), 2: (430, 215, 850, 720)}
+MOVES = {1: (0, 230, 1280, 720), 2: (430, 215, 850, 720), 5: (430, 206, 850, 720)}
 
 
 def cut(rgb):
@@ -43,7 +43,17 @@ def build(n):
             shots[i] = shots[-1].copy(); shots[i][y0:y1, x0:x1] = s[y0:y1, x0:x1]
     if n == 4:  # its light stops short of the floor
         shots = shots[:1] + [np.concatenate([s[:668], np.where((np.arange(1280) >= 484)[:, None] & (np.arange(1280) < 800)[:, None], s[667], s[668:])]) for s in shots[1:]]
+    if n == 5:  # its light stops short of the lintel and the floor
+        for s in shots[1:]:
+            for y0, y1, y in ((206, 250, 252), (658, 686, 656)):
+                g = s[y0:y1, 488:796]; pink = np.minimum(g[..., 0], g[..., 2]) - g[..., 1].astype(float) > 25
+                g[pink] = np.broadcast_to(shots[-1][y, 488:796], g.shape)[pink]
+            s[686:, 480:804] = s[20, 20]
     cells = [cut(s) for s in shots]
+    if n == 5:  # the backdrop's pink between its leaves and roots
+        for c in cells:
+            v = c[..., :3].astype(int); over = np.clip(np.minimum(v[..., 0], v[..., 2]) - v[..., 1], 0, None)
+            c[..., 0] -= over.astype(np.uint8); c[..., 2] -= over.astype(np.uint8)
     ys, xs = np.nonzero(np.max([c[..., 3] for c in cells], 0) > 60)
     box = (xs.min() - 2, ys.min() - 2, xs.max() + 3, np.nonzero(cells[0][..., 3] > 60)[0].max() + 1)  # the bottom: the shut door's, the open one's light glows on under it
     w = round((box[2] - box[0]) * CELL_H / (box[3] - box[1]))

@@ -51,7 +51,10 @@ const PLAT = {
   // the boss's arena: Mochi this far into its view starts it; how long the view takes to close in and open again (ms);
   // the story: ms a letter, then ms the finished line stays by itself
   ARENA_IN: 0.29, ARENA_MS: 750, STORY_LETTER: 26, TALK_UP: 100,
-  ROOM_CUT: 0.7, ROOM_FLOOR: 0.835, PORTAL_BACK: 300, PORTAL_H: 190, PORTAL_STEP: 22, GATE_H: { kp: 240, ko: 215, kb: 205, kr: 235 }, // a secret room: copies of its picture's left 70% (no way out) before the whole picture; where Mochi's feet stand in it
+  ROOM_CUT: 0.7, ROOM_FLOOR: 0.835, PORTAL_BACK: 300, PORTAL_H: 190, PORTAL_STEP: 22, GATE_H: { kp: 240, ko: 215, kb: 205, kr: 235, km: 235 }, // a secret room: copies of its picture's left 70% (no way out) before the whole picture; where Mochi's feet stand in it
+  // level 5's river, under every gap: its surface, px under the floor; an upturned boat (LV.platforms sink) goes down at SINK px/s under
+  // Mochi and comes up at RISE; feet DROWN px under the floor are in too deep
+  RIVER: 14, SINK: 62, RISE: 110, DROWN: 96,
   STAR_COINS: 0.8, // the clear card's stars: one for the clear, one for every Nvetz Mist, one for this share of the coins
 };
 // the secret rooms, each level its own play (LV.secret.play), px and s. mids: copies of the picture's left part before the whole
@@ -61,6 +64,7 @@ const ROOMS = {
   rain: { mids: 0, zoom: 1.36, say: "COIN RAIN!", MS: 12000, GAP: 150 },                          // coins fall for MS, one every GAP
   cannon: { mids: 2, zoom: 1, say: "HOP INTO THE CANNON!", at: [300, 900, 1500], VX: 338, VY: 663, G: 1100 }, // shot along an arc of coins
   glow: { mids: 2, zoom: 1, say: "LIGHT UP THE MUSHROOMS!", at: [320, 660, 1000, 1340, 1680], DARK: 0.6 },    // bouncy; each one lit takes some dark away
+  raft: { mids: 2, zoom: 1, say: "RIDE THE SAMPAN!", V: 112, DECK: 34, W: 176, ROW: 0.6 }, // the boat drifts to the way out by itself: px/s, its deck above the river's bed, its length, the deck's row in its picture
 };
 // the Special World's puzzle, by level: how its picture is cut (columns, rows), s to put it right, and what it tells
 const PUZZLE = {
@@ -68,6 +72,7 @@ const PUZZLE = {
   2: { grid: [3, 3], time: 75, tell: "Senja tu ayah pasang pelita. Esoknya dia dah tak ada." },
   3: { grid: [4, 3], time: 90, tell: "Ayah belayar seorang diri, ke sungai di hujung laut." },
   4: { grid: [4, 3], time: 90, tell: "Ayah masuk gerbang batu ni seorang diri. Demi aku." },
+  5: { grid: [5, 3], time: 110, tell: "Ayah ikat loceng di dahan bakau, supaya aku jumpa jalan." },
 };
 const PUZZLE_COINS = 20, PUZZLE_FRAME = [480, 157, 584, 403]; // the inside of the frame in special-world.jpg: x, y, w, h
 // the boss's fight (bossTurn): a ketupat falls every so many hits; ms it draws back before a bite, ms it walks up before a move, ms it cannot be hit again after a hit, ms it does not
@@ -79,6 +84,7 @@ const BOSS_POSE = {
   goose: { wind: "roar_0", leap: "roar_3", land: "roar_1", fly: ["roar_1", "roar_2", "roar_3", "roar_5"], aim: "attack_2", toss: "attack_5" },
   octopus: { wind: "roar_7", leap: "roar_3", land: "roar_0", dash: ["roar_2", "roar_3", "roar_5", "roar_3"], aim: "attack_2", toss: "attack_10" },
   orangutan: { wind: "roar_1", leap: "roar_4", land: "roar_1", aim: "attack_2", toss: "attack_6" },
+  croc: { wind: "attack_2", leap: "roar_7", land: "roar_1", dash: ["walk_0", "walk_6", "walk_12", "walk_18"], aim: "attack_2", toss: "attack_6" },
 };
 // S the scene, A this move's state, b the boss, P its poses, q its pace, less once it is quicker. A.left: rounds still to go
 const BOSS_ACT = {
@@ -143,6 +149,37 @@ const BOSS_ACT = {
     if (due > A.n && A.n < n) { A.n++; b.setFrame(P.toss); S.bossThrow(); }
     if (due > n || S.time.now < S.invulnUntil) S.actStep("rest", 1.4);
   },
+  // sinks into the river mud, out of reach; bubbles follow Mochi, stop for a moment, and it bursts up there, jaws first
+  lurk(S, A, b, P, q) {
+    const deep = k => { // k: how far under, 0 to 1; only what is above the ground shows
+      const under = k * 175; b.y = GROUND + under;
+      b.setCrop(0, 0, S.BC.cell[0], Math.max(1, S.BC.feet - under / S.BC.scale + 4)).setVisible(k < 1); S.bossSafe = S.time.now + 150;
+    };
+    if (A.step === "wind") {
+      if (!A.n++) { S.faceHero(); Sfx[S.BC.call](); }
+      b.setFrame(P.wind); S.bossPuffs(A, 0.12, b.x + Phaser.Math.Between(-60, 60));
+      if (A.t > 0.4 * q) { S.bossUnder = true; b.body.enable = false; b.body.position.set(-9999, -9999); Sfx.noise(0.5, 0.3, 500, "lowpass", 0, 120); S.actStep("sink"); } // nothing meets it down there
+    } else if (A.step === "sink") {
+      deep(Math.min(1, A.t / 0.45)); S.bossPuffs(A, 0.08, b.x + Phaser.Math.Between(-70, 70));
+      if (A.t > 0.45) { S.markSpot(b.x); S.actStep("follow"); }
+    } else if (A.step === "follow") {
+      const still = A.t > 1.3 * q, dt = Math.min(0.05, S.game.loop.delta / 1000);
+      deep(1);
+      if (!still) b.x += Phaser.Math.Clamp(S.bossClamp(S.hero.x) - b.x, -235 * dt, 235 * dt);
+      S.bossMark.x = b.x; S.bossPuffs(A, still ? 0.05 : 0.13, b.x + Phaser.Math.Between(-34, 34));
+      if (still && !A.n++) { S.cameras.main.shake(420, 0.003); Sfx.noise(0.4, 0.25, 300, "lowpass", 0, 200); }
+      if (A.t > 1.3 * q + 0.5) { S.faceHero(); b.setFrame(P.leap); S.actStep("up"); }
+    } else if (A.step === "up") {
+      deep(Math.max(0, 0.99 - A.t / 0.13));
+      if (A.t < 0.13) return;
+      S.surfaceBoss(); b.setFrame(P.leap).body.setVelocityY(-430); S.dust(b.x, GROUND, 9); Sfx[S.BC.call](); S.actStep("air");
+    } else {
+      S.bossTouch();
+      if (A.t < 0.15 || !b.body.blocked.down) return;
+      S.bossLand(); b.setFrame(P.land);
+      if (--A.left > 0) S.actStep("wind"); else S.actStep("rest", 1.8);
+    }
+  },
   // beats its chest until the durians fall
   rain(S, A, b) {
     if (A.n) return void (A.t > 1.6 && S.actStep("rest", 1.4));
@@ -169,6 +206,9 @@ const PLAT_ENEMY = {
   hornbill: { kind: "fly", atlas: ["hornbill"], scale: 0.72, body: [110, 80], hp: 1, speed: 0 },
   // curls up instead of hiding in a shell; ball: the curled picture's width as a share of its frame, and it turns as it rolls
   pangolin: { kind: "walk", atlas: ["pangolin"], scale: 0.7, body: [120, 75], hp: 3, speed: 85, shell: "krBall", ball: 0.52 },
+  mudskipper: { kind: "hop", atlas: ["mudskipper"], scale: 0.62, body: [100, 90], hp: 2, speed: 210, jump: 450, wake: 410 },
+  horseshoe: { kind: "walk", atlas: ["horseshoe"], cell: [288, 270], scale: 0.5, body: [170, 125], hp: 3, speed: 70, shell: "kmShell", wide: 0.98 },
+  kingfisher: { kind: "fly", atlas: ["kingfisher"], scale: 0.7, body: [110, 80], hp: 1, speed: 0 },
 };
 // terrain art (character/build_kampung.py): the grass surface's row in kp-ground / kp-ledge-*, their size, the ledge's
 // lip past the block edge, the tile's width; kp-platform's grass surface row and grass width. The surface rows sit ~10
@@ -187,7 +227,7 @@ const KP = { TOP: 22, H: 128, LEDGE: 122, LIP: 12, TILE: 540, PLAT_TOP: 28, PLAT
 // a level's terrain and scenery art (LEVELS[n].art): key prefix, grass surface row of its ground (KP.TOP for kp).
 // The sky, coin, mist, flags and sign are kp's in every level; ko-platform is drawn on kp-platform's frame.
 const PLAT_ART = { kp: { TOP: 22 }, ko: { TOP: 26, behind: true, mirror: ["Mountains"] }, kb: { TOP: 41, mirror: ["Mountains"] },
-  kr: { TOP: 61, behind: true, mirror: ["Mountains", "Fields"] } }; // TOP: build_terrain.py prints ko's and kr's (straw and ferns stand above the feet)
+  kr: { TOP: 61, behind: true, mirror: ["Mountains", "Fields"] }, km: { TOP: 15, behind: true, mirror: ["Mountains", "Fields"] } }; // TOP: build_terrain.py prints ko's and kr's (straw and ferns stand above the feet)
 // behind: raised blocks stand behind the floor, whose straw or moss covers their foot (kp's and kb's are drawn over it)
 
 // the scenery moves: the sky drifts (px/s), the front plants sway and water glints; hills, trees and houses stand still
@@ -196,9 +236,9 @@ const PLAT_ART = { kp: { TOP: 22 }, ko: { TOP: 26, behind: true, mirror: ["Mount
 // on every pixel there or (blue) only blue ones; fall: a waterfall's box (x0, y0, x1, y1), light running down it
 const SKY_DRIFT = 5;
 const WIND = {
-  kpFront: { top: 0.55, base: 0.95, amp: 7 }, koFront: { top: 0.65, base: 0.9, amp: 7 }, kbFront: { top: 0.55, base: 0.9, amp: 7 }, krFront: { top: 0.55, base: 0.95, amp: 7 },
+  kpFront: { top: 0.55, base: 0.95, amp: 7 }, koFront: { top: 0.65, base: 0.9, amp: 7 }, kbFront: { top: 0.55, base: 0.9, amp: 7 }, krFront: { top: 0.55, base: 0.95, amp: 7 }, kmFront: { top: 0.62, base: 0.97, amp: 7 },
   koMountains: { fall: [0.53, 0.38, 0.59, 0.82] }, krMountains: { fall: [0.735, 0.42, 0.765, 0.59] },
-  kbMountains: { water: 0.54 }, krFields: { water: 0.6, blue: true },
+  kbMountains: { water: 0.54 }, krFields: { water: 0.6, blue: true }, kmMountains: { water: 0.62 }, kmFields: { water: 0.68 }, kmWater: { water: 0.06 },
 };
 
 // small animals in the scenery (build_life.py), per art: move (how they go, see moveLife), n of them, w world px wide,
@@ -380,21 +420,24 @@ const PlatformMixin = {
     };
     for (const [x0, x1] of LV.ground) solid(x0 || -this.padRoom() * 1.2, x1, GROUND);
     for (const [x0, x1, top] of LV.hills) solid(x0, x1, top);
+    this.river = this.textures.exists(this.art + "Water");
+    if (this.river) this.pourRiver();
     this.createSecret(solid);
     for (const p of LV.platforms) {
       // the picture's grass reaches 8 px past each end; body offsets are in texture px (ART per KP px), scaled with it.
       // 40 deep (one-way, so only its top counts): a fast fall on a slow frame can't step over it
       const w = p.x1 - p.x0, sc = (w + 16) / KP.PLAT_W;
-      const img = this.physics.add.image(p.x0 - 8 - KP.PLAT_X * sc, p.top - KP.PLAT_TOP * sc, this.art + "Platform").setOrigin(0).setScale(sc / ART).setDepth(1);
+      const img = this.physics.add.image(p.x0 - 8 - KP.PLAT_X * sc, p.top - KP.PLAT_TOP * sc, this.art + (p.sink ? "Hull" : "Platform")).setOrigin(0).setScale(sc / ART).setDepth(1);
       img.body.setAllowGravity(false).setImmovable(true).setSize(w / sc * ART, 40 / sc * ART).setOffset((KP.PLAT_X + 8 / sc) * ART, KP.PLAT_TOP * ART);
       img.body.friction.x = 0; // riders are carried by stepMovers, not by the physics too
       this.oneWays.push(img);
-      if (p.move) this.movers.push({ img, p });
+      if (p.move || p.sink) this.movers.push({ img, p });
       else { img.body.moves = false; this.surfaces.push({ x0: p.x0, x1: p.x1, top: p.top }); }
     }
     // one-way: only from above, not rising (or, on a rising platform, not rising faster than it: it lends its speed
     // to its rider),
     // feet at or over the top last step
+    if (this.room?.boat) { this.oneWays.push(this.room.boat.img); this.movers.push(this.room.boat); }
     const fromAbove = (o, p) => this.time.now >= this.dropUntil && o.body.velocity.y >= Math.min(0, p.body.velocity.y) - 1 && o.body.prev.y + o.body.height <= p.body.y + 8 + Math.abs(p.body.deltaY());
     this.physics.add.collider(h, this.solids);
     this.physics.add.collider(h, this.oneWays, null, fromAbove);
@@ -440,7 +483,7 @@ const PlatformMixin = {
     this.coinCount = 0; this.flowerCount = 0; this.score = 0;
 
     this.createEnemies();
-    this.boss = null; this.gateOpen = false; // the scene object is reused on restart
+    this.boss = null; this.bossUnder = false; this.gateOpen = false; // the scene object is reused on restart
     this.inArena = false; this.story = null; this.storyTold = false; this.talk = null; this.haze = null;
     this.heroHP = HERO_HP; this.heroKO = false; this.invulnUntil = 0; this.mana = MANA_MAX; this.manaFlash = 0;
     this.bossMode = "wait"; // keeps the boss bar hidden
@@ -470,6 +513,19 @@ const PlatformMixin = {
     if (/[?&]check\b/.test(location.search)) this.checkLevel();
   },
 
+  // the river in every gap, in front of whoever falls in: copies of its picture, the last one cut to fit
+  pourRiver() {
+    const key = this.art + "Water", t = this.textures.get(key).getSourceImage(), pipe = windPipeline(this.game, key, t.width, t.height), w = t.width / ART;
+    this.LV.ground.forEach(([, end], i, G) => {
+      if (!G[i + 1]) return;
+      const to = G[i + 1][0] - KP.LIP + 3; // just under the ends of the two banks
+      for (let x = end + KP.LIP - 3; x < to; x += w) {
+        const im = this.add.image(x, GROUND + PLAT.RIVER, key).setOrigin(0).setScale(1 / ART).setDepth(3.4).setCrop(0, 0, Math.min(w, to - x) * ART, t.height);
+        if (pipe) im.setPipeline(pipe);
+      }
+    });
+  },
+
   // highest surface top at x that is at or below y (null: a pit)
   surfaceTopAt(x, y, still) {
     let best = null;
@@ -482,10 +538,10 @@ const PlatformMixin = {
   createEnemies() {
     this.enemies = this.LV.enemies.map(e => {
       const C = PLAT_ENEMY[e.type], atlas = C.atlas.find(a => this.textures.exists(a));
-      const [bw, bh] = C.body, fly = C.kind === "fly";
+      const [bw, bh] = C.body, [cw, feet] = C.cell || [192, 180], fly = C.kind === "fly";
       const x = fly ? e.from[0] : e.x ?? (e.x0 + e.x1) / 2, y = fly ? e.from[1] : (e.top ?? GROUND);
-      const m = this.physics.add.sprite(x, y, atlas, "idle_0").setOrigin(0.5, fly ? 0.6 : 180 / 192).setScale(C.scale).setDepth(2);
-      m.body.setSize(bw, bh).setOffset((192 - bw) / 2, fly ? 192 * 0.6 - bh / 2 : 180 - bh);
+      const m = this.physics.add.sprite(x, y, atlas, "idle_0").setOrigin(0.5, fly ? 0.6 : feet / cw).setScale(C.scale).setDepth(2);
+      m.body.setSize(bw, bh).setOffset((cw - bw) / 2, fly ? cw * 0.6 - bh / 2 : feet - bh);
       if (fly) { m.body.setAllowGravity(false); m.body.moves = false; }
       else { this.physics.add.collider(m, this.solids); this.physics.add.collider(m, this.blockGroup, (m, b) => {
         if (m.mode === "roll" && (m.body.touching.left || m.body.touching.right) && this.time.now - b.bumpAt > 300) this.bumpBlock(b, this.time.now);
@@ -551,7 +607,7 @@ const PlatformMixin = {
     m.body.setVelocityX(0);
     if (!m.shellImg) {
       m.shellImg = this.add.image(m.x, m.body.bottom, m.C.shell).setOrigin(0.5, m.C.ball ? 0.5 : 0.97).setDepth(2);
-      m.shellImg.setScale(m.displayWidth * (m.C.ball || 0.5) / m.shellImg.width); // the shell on the walking turtle's back is half its frame
+      m.shellImg.setScale(m.displayWidth * (m.C.ball || m.C.wide || 0.5) / m.shellImg.width); // the shell on the walking turtle's back is half its frame; the horseshoe crab's (wide) has its tail too
     }
     m.shellImg.setTexture(m.C.shell).setFlipX(m.flipX).setAngle(0);
     m.setVisible(false);
@@ -794,7 +850,7 @@ const PlatformMixin = {
     this.updateFire(now);
     this.updateHazards(now, dt);
     this.updateLesson(dt);
-    if (h.y > H + 60) return this.fallOut();
+    if (h.y > (this.river && !this.inRoom ? GROUND + PLAT.DROWN : H + 60)) return this.fallOut();
     if (this.down) { body.setVelocityX(0); return this.updatePlatShadow(); }
 
     // riding a platform that moves down leaves the feet a hair above it after each step: stepMovers puts them back
@@ -907,11 +963,14 @@ const PlatformMixin = {
     const hb = this.hero.body;
     for (const m of this.movers) {
       const b = m.img.body, top = Math.min(b.prev.y, b.y) - 3, low = Math.max(b.prev.y, b.y) + 3;
+      let ridden = false;
       if (!this.down && this.time.now >= this.dropUntil && hb.velocity.y >= Math.min(0, b.velocity.y) - 1 && hb.right > b.x && hb.x < b.right && hb.bottom >= top && hb.bottom <= low) {
         hb.x += b.x - b.prev.x;
         if (hb.bottom < b.y) { hb.y += b.y - hb.bottom; hb.velocity.y = 0; } // it moved down: feet back on it
-        this.rideAt = this.time.now;
+        this.rideAt = this.time.now; ridden = true;
       }
+      if (m.boat) { m.gone ||= ridden; b.setVelocity(m.gone && b.right < this.ladderX + 46 ? ROOMS.raft.V : 0, 0); continue; } // the secret room's sampan
+      if (m.p.sink) { b.setVelocity(0, ridden ? PLAT.SINK : -Math.min(PLAT.RISE, Math.max(0, b.y - m.p.top) / d)); continue; } // an upturned boat
       const { dx, dy, period } = m.p.move, k = (1 - Math.cos((this.platT + d) * Math.PI * 2 / period)) / 2;
       b.setVelocity((m.p.x0 + dx * k - b.x) / d, (m.p.top + dy * k - b.y) / d);
     }
@@ -963,7 +1022,8 @@ const PlatformMixin = {
     this.setPower(null);
     this.heroHP = Math.max(0, this.heroHP - 1);
     this.drawHud(); this.hudHit(1); Sfx.yelp();
-    if (this.heroHP <= 0) return this.gameOver("Mochi fell into the paddy!", true);
+    if (this.river) this.splash(this.hero.x, GROUND + PLAT.RIVER);
+    if (this.heroHP <= 0) return this.gameOver(`Mochi fell into the ${this.river ? "river" : "paddy"}!`, true);
     this.cameras.main.flash(250, 255, 255, 255);
     this.placeAtRespawn();
   },
@@ -1267,6 +1327,7 @@ const PlatformMixin = {
     const b = this.boss, A = this.bossAct, dt = Math.min(0.05, this.game.loop.delta / 1000);
     this.bossShadow.setScale(Math.max(0.45, 1 - (GROUND - b.y) / 420));
     if (this.heroKO) { // won: down to the ground, and it gloats
+      this.surfaceBoss();
       b.body.setAllowGravity(true).setVelocityX(0);
       return void (b.body.blocked.down && this.endAct());
     }
@@ -1299,12 +1360,19 @@ const PlatformMixin = {
   // all of the fight that is not the boss's health: at its start, for a new try, and when the boss falls
   calmBoss() {
     const b = this.boss;
-    this.tweens.killTweensOf(b);
+    this.tweens.killTweensOf(b); this.surfaceBoss();
     b.setAlpha(1).setScale(this.BC.scale).setAngle(0).body.setAllowGravity(true).setGravityY(0);
     this.bossShadow.setScale(1);
     this.bossShots?.forEach(s => s.img.destroy()); this.bossMark?.destroy();
     this.fruits = this.fruits.filter(f => !f.once || void this.clearFruit(f));
     Object.assign(this, { bossShots: [], bossWaves: [], bossMark: null, bossAct: null, bossMad: false, bossBit: false, bossTurns: 0, bossSafe: 0, bossFirm: 0 });
+  },
+
+  // up out of the mud (BOSS_ACT.lurk): whole, solid and on the ground again
+  surfaceBoss() {
+    if (!this.bossUnder) return;
+    const b = this.boss;
+    this.bossUnder = false; b.setCrop().setVisible(true); b.body.enable = true; b.body.reset(b.x, GROUND);
   },
 
   faceHero() { this.boss.setFlipX(this.hero.x < this.boss.x); },
@@ -1615,6 +1683,13 @@ const PlatformMixin = {
       // the coins hang on the shot's path: a parabola round its highest point, at Mochi's middle
       const T = D.VY / D.G, top = GROUND - 70 - D.VY * T / 2 - 40;
       this.secretCoins = R.guns.map(g => ({ arc: [g.x + 30 + D.VX * T - 200, g.x + 30 + D.VX * T + 200, top + D.G / 2 * (200 / D.VX) ** 2, top, 9] }));
+    } else if (S.play === "raft") {
+      const img = this.physics.add.image(0, 0, "puSampan").setOrigin(0).setDepth(3.3), s = D.W / img.width; // in front of Mochi's feet
+      const deck = img.height * D.ROW;
+      img.setScale(s).setPosition(f(30), GROUND - D.DECK - deck * s);
+      img.body.setAllowGravity(false).setImmovable(true).setSize(img.width * 0.86, 40 / s).setOffset(img.width * 0.07, deck); img.body.friction.x = 0;
+      R.boat = { img, x: img.x, y: img.y, boat: true, gone: false };
+      this.secretCoins = [0, 1, 2, 3, 4].map(i => ({ arc: [f(330 + i * 330), f(530 + i * 330), i % 2 ? 230 : 190, i % 2 ? 110 : 70, 6] }));
     } else {
       if (!this.textures.exists("softGlow")) {
         const t = this.textures.createCanvas("softGlow", 128, 128), g = t.getContext(), a = g.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -1664,6 +1739,12 @@ const PlatformMixin = {
       R.drops = R.drops.filter(c => c.active);
       if (now > R.until && !R.drops.length) { R.done = true; this.countPlate("roomCoins", R.n, 280, 1600, 130); this.time.delayedCall(1300, () => { if (this.inRoom && !this.down) this.exitRoom(); }); } // up and out of the jar
     }
+    if (R.play === "raft") {
+      const boat = R.boat.img.body;
+      if (onGround && b.bottom > GROUND - 6) { // in the river: back on the boat, wet
+        this.splash(h.x, GROUND - D.DECK + 8); Sfx.yelp(); this.busy = null; this.lastGround = 0; b.reset(boat.center.x, boat.y - 90);
+      } else if (!onGround && R.boat.gone && boat.right < this.ladderX + 46) h.x += D.V * dt; // the air drifts along with the boat: a jump comes down on it again
+    }
     const s = R.shot;
     if (R.play !== "cannon" || this.busy === "hurt") return false;
     if (!s) {
@@ -1685,6 +1766,12 @@ const PlatformMixin = {
     if (onGround && now - s.fired > 250) { R.shot = null; return false; }
     this.jumpPose(true, now);
     return true;
+  },
+
+  splash(x, y) {
+    Sfx.noise(0.45, 0.4, 900, "lowpass", 0, 250);
+    for (let i = 0; i < 9; i++) this.bubble(x + Phaser.Math.Between(-34, 34), y - Phaser.Math.Between(0, 14));
+    this.fx("fxDust", x, y - 4, 100).setTint(0xbdf3ee).setDepth(3.5);
   },
 
   // a room's drawn plate (room-<name>.png, build_rooms.py), under the clock and the score
@@ -1753,6 +1840,7 @@ const PlatformMixin = {
       this.cameras.main.centerOn(h.x, this.viewMid());
       this.warping = false;
       const R = this.room;
+      if (R.boat) { R.boat.gone = false; R.boat.img.body.reset(R.boat.x, R.boat.y); } // a second visit
       if (R.play === "rain" && !R.until) { R.next = this.time.now + 700; R.until = R.next + R.D.MS; }
       this.roomSign(R.play[0].toUpperCase() + R.play.slice(1), 2600, R.D.say);
     });

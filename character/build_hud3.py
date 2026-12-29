@@ -41,8 +41,9 @@ PIECES = {
     "boss-goose": ("big-boss-goose", 2.4, 2.2, (130, 130, 1160, 620), 0.532, (934.1, 360.9), (589.6, 151.2), (705, 323)),
     "boss-octopus": ("big-boss-octopus", 2.4, 2.2, (130, 130, 1160, 620), 0.532, (931.8, 357.2), (589.6, 151.2), (705, 323)),
     "boss-orangutan": ("big-boss-orangutan", 2.4, 2.2, (130, 130, 1160, 620), 0.532, (931.8, 357.2), (589.6, 151.2), (705, 323)),  # filmed from the octopus still: the same places
+    "boss-croc": ("big-boss-croc", 2.4, 2.2, (130, 130, 1160, 620), 0.532, (931.8, 357.2), (589.6, 151.2), (705, 323)),  # this one too
 }
-HALF = {"boss", "boss-goose", "boss-octopus", "boss-orangutan"}  # light loop made at half size (game.html: 502x162 cells)
+HALF = {"boss", "boss-goose", "boss-octopus", "boss-orangutan", "boss-croc"}  # light loop made at half size (game.html: 502x162 cells)
 LONG = 300  # the boss plates are this much longer than filmed, for a long health bar (game.html BOSS_PLATE.bar)
 WIDEN, CLOCK = 286, ("big-timer", 1.5, (401, 380), 89)  # the clock: frame at 1.5 s, its centre and outer radius
 
@@ -137,9 +138,22 @@ FACES = {
     "boss-goose": ("goose", (290, 70), 0.62, 0.65, (285, 54, 58, 36)),
     "boss-octopus": ("octopus", (200, 138), 0.42, 0.5, (195, 125, 70, 55)),
     "boss-orangutan": ("orangutan", (241, 125), 0.47, 0.35, (244, 104, 58, 50)),
+    "boss-croc": ("croc", (345, 195), 0.46, 0.2, (375, 190, 80, 50)),
 }
 FACE_BOX = (440, 0, 780, 323)  # before the plate is made LONG px longer (game.html: 740) (the buffalo's horn reaches 773, past the plate's 705) where hud-<plate>-face.png sits on its plate (game.html: BOSS_FACE)
 RING, RING_R, BOSS_S = (589.6, 151.2), 82, 31.5 * 0.8 / 88.8  # game.html BOSS_PLATE, BOSS_S
+
+
+def hole(p, cx, cy):
+    """how much of each pixel lies inside the ring, 0 to 1: up to where its gold starts, felt outwards from the centre"""
+    import math
+    gold = (p[..., 0].astype(int) > 130) & (p[..., 0].astype(int) - p[..., 2] > 60)
+    r = np.array([next((q for q in np.arange(RING_R - 8, RING_R + 20, 0.5) if gold[round(cy + q * math.sin(t)), round(cx + q * math.cos(t))]), np.nan)
+                  for t in np.radians(np.arange(360))])
+    r = ndimage.median_filter(np.where(np.isnan(r), np.nanmedian(r), r), 61, mode="wrap") - 1  # the badge's own gold does not bend it
+    yy, xx = np.mgrid[0:p.shape[0], 0:p.shape[1]]
+    edge = np.interp(np.degrees(np.arctan2(yy - cy, xx - cx)) % 360, np.arange(361), np.append(r, r[0]))
+    return np.clip(edge - np.hypot(xx - cx, yy - cy) + 0.5, 0, 1)
 
 
 def face(name):
@@ -162,15 +176,14 @@ def face(name):
     body.paste(im, at, im)
     a = np.asarray(im).copy(); a[..., 3] = (a[..., 3].astype(int) * head // 255).astype(np.uint8)
     top.paste(Image.fromarray(a), at, Image.fromarray(a))
-    ring = Image.new("L", body.size)
-    ImageDraw.Draw(ring).ellipse((cx - RING_R, cy - RING_R, cx + RING_R, cy + RING_R), fill=255)
-    b = np.asarray(body).copy(); b[..., 3] = (b[..., 3].astype(int) * np.asarray(ring) // 255).astype(np.uint8)
+    p = np.asarray(Image.open(f"final/hud-{name}-sharp.png").crop((x0 + LONG, y0, x1 + LONG, y1))).copy()
+    ring = hole(p, cx, cy)
+    b = np.asarray(body).copy(); b[..., 3] = (b[..., 3] * ring).astype(np.uint8)
     out = Image.fromarray(b)
     # the ring's lower rim and the badge go over the body, as hud-panel-front.png does Mochi's; the head over them
-    p = np.asarray(Image.open(f"final/hud-{name}-sharp.png").crop((x0 + LONG, y0, x1 + LONG, y1))).copy()
     yy, xx = np.mgrid[0:p.shape[0], 0:p.shape[1]]
-    out_of = (yy < cy) | (np.hypot(xx - cx, yy - cy) < RING_R - 1) | (np.abs(xx - cx) > RING_R + 12)
-    if name == "boss-orangutan":  # it fills the ring: the badge's top edge goes over its chest
+    out_of = (yy < cy) | (ring > 0.5) | (np.abs(xx - cx) > RING_R + 12)
+    if name in ("boss-octopus", "boss-orangutan", "boss-croc"):  # it fills the ring: the badge's top edge goes over its chest
         out_of &= (yy < 201 + 0.66 * np.abs(xx - cx + 3.6)) | (np.abs(xx - cx + 3.6) > 38)
     p[out_of, 3] = 0
     out.alpha_composite(Image.fromarray(p)); out.alpha_composite(top)
@@ -181,8 +194,33 @@ def face(name):
     print(f"{name} face: {out.size}")
 
 
+
+def bossbar(W=1500, SLOT=29):
+    """final/hud-bossbar.png, every boss's health bar: KZMart's frame (hud3/prompt-bossbar.txt), its two ends as filmed and the
+    straight rails between them drawn out, so the slot is long and thin. Prints game.html's BOSS_BAR"""
+    from build_pop3 import dark_rim, key
+    from build_select import ROOT, clip_frames
+    im = np.median(clip_frames(ROOT / "hud3/big-bossbar.mp4", 6)[72::6], axis=0)
+    x0, x1, y0, y1, l, r = 92, 1188, 308, 446, 200, 1085  # the frame, and where its ends stop
+    top, bottom, left, right = 339, 414, 175, 1107  # the slot
+    k = SLOT / (bottom - top)
+    a = dark_rim(key(im.astype(np.float32))).clip(0, 255).astype(np.uint8)
+    a[600 - 40:600 + 40, 1110:1210] = 0  # KZMart's star
+    im = Image.fromarray(a)
+    h = round((y1 - y0) * k)
+    part = lambda u, v, w: im.crop((u, y0, v, y1)).resize((w, h), Image.LANCZOS)
+    e0, e1 = round((l - x0) * k), round((x1 - r) * k)
+    out = Image.new("RGBA", (W, h))
+    out.paste(part(x0, l, e0), (0, 0)); out.paste(part(l, r, W - e0 - e1), (e0, 0)); out.paste(part(r, x1, e1), (W - e1, 0))
+    out.save("final/hud-bossbar.png", optimize=True)
+    slot = [round((left - x0) * k), round((top - y0) * k), W - round((x1 - right) * k), round((bottom - y0) * k)]
+    print(f"const BOSS_BAR = {{ w: {W}, h: {h}, slot: {slot} }};")
+
+
 if __name__ == "__main__":
     for name in sys.argv[1:] or PIECES:
+        if name == "bossbar":
+            bossbar(); continue
         if name.endswith("-face"):
             face(name[:-5]); continue
         build(name)

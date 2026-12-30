@@ -4,7 +4,7 @@ Sprite pipeline and keyboard test game for **hero-teal**, a side-view cat charac
 
 ## Play the test game
 
-**Online:** https://nvetz-universe.pages.dev (Cloudflare Pages) or https://vibecodee00.github.io/nvetz-game/ (GitHub Pages). Both serve `docs/`.
+**Online:** https://nvetz-universe.pages.dev (Cloudflare Pages, serves `docs/`).
 
 **Offline:** double-click `character/final/game-standalone.html`. Phaser, every picture and every sound are embedded in it, so it runs with no server and can be shared as a single file (~35 MB).
 

@@ -34,6 +34,7 @@ SFX_TAG = "<!-- sfx.js: the recorded sounds (Sfx.load fetches it; build_standalo
 # flight: a quarter smaller, the same to the eye
 LOOPS = ("sel-mochi", "sel-cheer", "sel-capybara", "sel-bird")
 QUALITY = {"logo.png": (None, 85), "title-fx.png": (95, 100), "menu-plate.jpg": (90, 85)} | {f"{n}.png": (75, 50) for n in LOOPS} | {f"goal-gate-{n}-anim.png": (70, 50) for n in ("kr", "km")} | {"goose.png": (76, 70)}
+QUALITY |= {f"fx-{n}.png": (75, 60) for n in ("burst", "dust", "fire", "gust", "hand", "hurt", "item", "kick", "paw", "slash", "whirl")} | {"hero-moves.png": (75, 60), "seahorse.png": (75, 60), "hero-power.png": (None, 85)}  # the effects and Mochi's moves: a third smaller, the same to the eye; flat light on clear ground is smallest lossless
 
 
 def webp_bytes(name, src=None):

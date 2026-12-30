@@ -99,7 +99,7 @@ def swirl():
 
 
 def mochi():
-    """walk: every frame of the game's; idle: every 2nd of the character screen's (12 a second). One size, feet on the cell's bottom"""
+    """walk: every frame of the game's; idle: every 2nd of the character screen's (12 a second). One size, feet on the middle of the cell's bottom (not body and tail: she stands on a stage)"""
     m = json.load(open(FIN / "hero-teal-phaser.json")); src = Image.open(FIN / "hero-teal.png")
     fr = m["frames"] if "frames" in m else m["textures"][0]["frames"]
     fr = {f["filename"]: f for f in fr} if isinstance(fr, list) else fr
@@ -115,9 +115,12 @@ def mochi():
         x0, y0, x1, y1 = min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)
         tall = np.median([b[3] - b[1] for b in boxes]); z = 206 / tall
         out += [f.crop((x0, y0, x1, y1)).resize((round((x1 - x0) * z), round((y1 - y0) * z)), Image.LANCZOS) for f in set_]
-    W, H = max(f.width for f in out) + 4, max(f.height for f in out) + 4; cols = 2000 // W
+    def feet(f):
+        a = np.asarray(f)[..., 3] > 100; low = np.nonzero(a.any(1))[0].max(); x = np.nonzero(a[low - 22:low - 3].any(0))[0]; return (x.min() + x.max()) / 2
+    n = len(walk); mid = [round(np.median([feet(f) for f in s])) for s in (out[:n], out[n:])]; mid = [mid[i >= n] for i in range(len(out))]
+    W, H = 2 * max(max(m, f.width - m) for m, f in zip(mid, out)) + 4, max(f.height for f in out) + 4; cols = 2000 // W
     sheet = Image.new("RGBA", (W * cols, H * -(-len(out) // cols)))
-    for i, f in enumerate(out): sheet.paste(f, (i % cols * W + (W - f.width) // 2, (i // cols + 1) * H - 2 - f.height))
+    for i, f in enumerate(out): sheet.paste(f, (i % cols * W + W // 2 - mid[i], (i // cols + 1) * H - 2 - f.height))
     save(sheet, "map-mochi"); print("cell", W, H, "walk 0 -", len(walk) - 1, "idle -", len(out) - 1)
 
 

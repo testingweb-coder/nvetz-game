@@ -12,7 +12,7 @@ const save = async (url, res) => {
 // a player asks for a film in parts, and an iPhone plays it only if it gets just the part
 const part = async (res, range) => {
   const all = await res.blob(), [, from, to] = /(\d+)-(\d*)/.exec(range), end = to ? Math.min(+to, all.size - 1) : all.size - 1;
-  return new Response(all.slice(+from, end + 1), { status: 206, headers: { "content-type": all.type, "accept-ranges": "bytes", "content-range": `bytes ${from}-${end}/${all.size}` } });
+  return new Response(all.slice(+from, end + 1), { status: 206, headers: { "content-type": all.type, "accept-ranges": "bytes", "content-range": `bytes ${from}-${end}/${all.size}`, "content-length": end + 1 - from } });
 };
 
 const answer = async event => {

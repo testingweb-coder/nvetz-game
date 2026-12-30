@@ -63,7 +63,7 @@ for (const n of [1, 2, 3, 4, 5]) {
     if (x1 - x0 < (SLOW ? 150 : 190)) out.push(`${e.type} ${e.x0} walks only ${Math.round(x1 - x0)} px`);
   }
   const now = { "px of course": L.arena, "px per monster": -Math.round(L.arena / L.enemies.length), monsters: L.enemies.length,
-    chasers: L.enemies.filter(e => ["squirrel", "rooster", "monkey", "mudskipper"].includes(e.type)).length,
+    chasers: L.enemies.filter(e => ["squirrel", "rooster", "seahorse", "monkey", "mudskipper"].includes(e.type)).length,
     "hills and platforms": L.hills.length + L.platforms.length, "px per flag": Math.round(L.arena / L.checkpoints.length) };
   for (const k in before) if (now[k] <= before[k]) out.push(`${Math.abs(now[k])} ${k}, after ${Math.abs(before[k])} in level ${n - 1}`);
   before = now;

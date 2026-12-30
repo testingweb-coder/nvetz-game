@@ -41,8 +41,12 @@ const PLAT = {
   SCORE: { coin: 10, mist: 500, kill: 100, stomp: 100, STOMP_MAX: 1600, boss: 2000, time: 10, power: 1000, crate: 50 },
   BLOCK: 48,        // hit-block size
   BLOCK_COINS: 6,   // a "coins" block: coins it gives, one a bump
-  FIRE_V: 430, FIRE_MAX: 2, FIRE_LIFE: 1500, // the fire paw's shot: speed, most at once, ms
+  USES: { fire: 3, wau: 3 }, // throws or flights in a power, the only thing that ends it
+  FIRE_V: 430, FIRE_LIFE: 1500, // the fire paw's shot: speed, ms
+  // the big one: its button held this long (ms); how many enemies it goes through
+  CHARGE: 800, PIERCE: 3,
   GLIDE_FALL: 105,  // the wau kite: fall speed with jump held
+  GUST: 130, KITE_H: 226, // px the wind lifts it, once a jump: jump let go and pressed again while gliding; from Mochi's feet to the kite's top
   // a shell enemy (PLAT_ENEMY shell) stomped or clawed hides in its shell; walked into, stomped or clawed it's kicked
   // and slides at SHELL_V, off walls, knocking out every enemy in its way; a still shell wakes after SHELL_WAKE ms
   SHELL_V: 470, SHELL_WAKE: 7000, SHELL_SAFE: 260,
@@ -220,6 +224,7 @@ const PLAT_ENEMY = {
   turtle: { kind: "walk", atlas: ["turtle"], scale: 0.62, body: [150, 100], hp: 3, speed: 55, shell: "puShell" },
   seagull: { kind: "fly", atlas: ["seagull"], scale: 0.65, body: [110, 80], hp: 1, speed: 0 },
   monkey: { kind: "hop", atlas: ["monkey"], scale: 0.62, body: [90, 110], hp: 2, speed: 200, jump: 450, wake: 400 },
+  seahorse: { kind: "hop", atlas: ["seahorse"], scale: 0.62, body: [76, 108], hp: 2, speed: 200, jump: 450, wake: 400 },
   hornbill: { kind: "fly", atlas: ["hornbill"], scale: 0.72, body: [110, 80], hp: 1, speed: 0 },
   // curls up instead of hiding in a shell; ball: the curled picture's width as a share of its frame, and it turns as it rolls
   pangolin: { kind: "walk", atlas: ["pangolin"], scale: 0.7, body: [120, 75], hp: 3, speed: 85, shell: "krBall", ball: 0.52 },
@@ -236,9 +241,11 @@ const ART = 3;
 // up: the take-off speeds of its two jumps, px/s; the words on a phone and with a keyboard
 const LESSONS = {
   jump: { button: "jump", key: "Space", title: "Lompat dua kali", say: ["Tekan lompat, tekan\nlagi di udara!", "Tekan Space, tekan\nlagi di udara!"], taps: [[0.35, 0.5], [0.72, 0.87]], up: [75, 100], T: 2.3 },
-  fire: { button: "claw", key: "X", title: "Kuasa api", say: ["Tekan cakar untuk\nbaling api!", "Tekan X untuk\nbaling api!"], taps: [[0.35, 0.5]], T: 1.7 },
-  wau: { button: "jump", key: "Space", title: "Kuasa wau", say: ["Di udara, tekan dan\ntahan: melayang!", "Di udara, tekan dan\ntahan: melayang!"], taps: [[0.35, 0.5], [0.72, 2.2]], up: [62, 80], T: 2.8 },
+  fire: { button: "fire", key: "C", title: "Kuasa api", say: ["Tekan: api.\nTahan: api besar!", "Tekan C: api.\nTahan: api besar!"], taps: [[0.35, 0.5]], T: 1.7 },
+  wau: { button: "jump", key: "Space", title: "Kuasa wau", say: ["Di udara, tahan.\nTekan lagi: naik!", "Di udara, tahan.\nTekan lagi: naik!"], taps: [[0.35, 0.5], [0.72, 2.2]], up: [62, 80], T: 2.8 },
 };
+// fx-fire.png: how wide the ball in the middle of its cell is (px); its width in the game, thrown at a tap and after a hold
+const FIRE = { ball: 58, SMALL: 22, BIG: 42 };
 const TEACH = { window: [57, 156, 309, 236], socket: [1068, 273], r: 82, tab: [620, 100], words: [676, 273] }; // where they go on the board, px of teach.png (printed by build_teach.py)
 const KP = { TOP: 22, H: 128, LEDGE: 122, LIP: 12, TILE: 540, PLAT_TOP: 28, PLAT_W: 180, PLAT_X: 4 };
 // a level's terrain and scenery art (LEVELS[n].art): key prefix, grass surface row of its ground (KP.TOP for kp).
@@ -707,21 +714,30 @@ const PlatformMixin = {
   inset(b, d) { return { x: b.x + d, y: b.y + d, width: b.width - 2 * d, height: b.height - 2 * d }; },
   overlaps(a, b) { return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height; },
 
-  // the claw lands on every enemy inside a box in front of Mochi
+  // a move of Mochi's lands: a throw is fire alone, the others are the claw's
   platStrike() {
-    const h = this.hero, dir = h.flipX ? -1 : 1;
-    const box = { x: dir > 0 ? h.x - 10 : h.x - PLAT.REACH + 10, y: h.y - 105, width: PLAT.REACH, height: 115 };
-    this.strikeFx();
-    for (const m of this.enemies) if (m.mode !== "dead" && this.overlaps(box, m.body)) {
-      if (!m.C.shell) this.hitEnemy(m, dir);
+    const { throwing } = this;
+    this.throwing = null;
+    if (throwing) return this.shootFire(throwing === "big");
+    this.struck = new Set();
+    this.strikeFx(); this.sweep();
+  },
+
+  // the claw (or the foot) lands on every enemy inside a box in front of Mochi, on each once a move: the flying kick sweeps
+  // on until she lands (updatePlat)
+  sweep() {
+    const h = this.hero, dir = h.flipX ? -1 : 1, move = h.anims.currentAnim.key, air = move === "airkick", hits = move === STRONG ? 2 : 1;
+    const reach = PLAT.REACH + (move === STRONG ? 20 : 0), once = o => !this.struck.has(o) && this.struck.add(o);
+    const box = { x: dir > 0 ? h.x - 10 : h.x - reach + 10, y: h.y - (air ? 85 : 105), width: reach, height: 115 }; // in the air it reaches lower
+    for (const m of this.enemies) if (m.mode !== "dead" && this.overlaps(box, m.body) && once(m)) {
+      if (!m.C.shell) this.hitEnemy(m, dir, false, hits);
       else if (m.shellImg) this.kickShell(m, dir); // a shell: sent the claw's way
       else { this.impact(m, m.x - dir * 15, m.y - 25, 0.004); Sfx.hit(); this.shellUp(m); }
     }
     for (const b of this.blockGroup.getChildren().slice()) if (b.D.crate && this.overlaps(box, b.body)) this.breakCrate(b);
     for (const f of this.fruits) if (f.img && this.overlaps(box, { x: f.img.x - 22, y: f.img.y - 22, width: 44, height: 44 })) { this.addScore(PLAT.SCORE.crate, f.img.x, f.img.y - 30); this.smashFruit(f); }
-    if (this.power === "fire") this.shootFire();
     for (const s of this.bossShots) if (this.overlaps(box, { x: s.img.x - 20, y: s.img.y - 20, width: 40, height: 40 })) { this.addScore(PLAT.SCORE.crate, s.img.x, s.img.y - 30); this.breakShot(s); }
-    if (this.boss && this.bossMode !== "dead" && this.overlaps(box, this.boss.body)) this.strikeBoss();
+    if (this.boss && this.bossMode !== "dead" && this.overlaps(box, this.boss.body) && once(this.boss)) this.strikeBoss(false, hits);
   },
 
   // landed on an enemy: one hit (the claw's: hit, the arena's monsters have their own), a bounce off it that follows
@@ -817,17 +833,17 @@ const PlatformMixin = {
     this.wasGround = onGround;
   },
 
-  // stomped: the stomp scored it already (stomp)
-  hitEnemy(m, dir, stomped) {
+  // stomped: the stomp scored it already (stomp); hits: 2 for the whirl and the big fire, which throw it back further
+  hitEnemy(m, dir, stomped, hits = 1) {
     if (m.shellImg) { m.shellImg.destroy(); m.shellImg = null; m.setVisible(true); }
-    m.hp--;
+    m.hp -= hits;
     this.impact(m, m.x - dir * 15, m.y - 25, 0.004);
     Sfx.hit();
-    if (m.hp > 0) { m.hurtUntil = this.time.now + 350; m.hopAt = 0; m.play(`${m.atlas}_hurt`); m.body.setVelocity(dir * 180, m.C.kind === "fly" ? 0 : -120); return; }
+    if (m.hp > 0) { m.hurtUntil = this.time.now + 350; m.hopAt = 0; m.play(`${m.atlas}_hurt`); m.body.setVelocity(dir * 180 * hits, m.C.kind === "fly" ? 0 : -120 * hits); return; }
     if (!stomped) this.addScore(PLAT.SCORE.kill, m.x, m.y - 50);
     // a flyer's body was still (moves off, the sprite set by hand): its last-step record is from its spawn, and the
     // first physics step would carry the sprite that far. reset starts it from where it is now
-    m.mode = "dead"; m.body.reset(m.x, m.y); m.body.moves = true; m.body.setAllowGravity(true).setVelocity(dir * 140, -180); m.play(`${m.atlas}_faint`);
+    m.mode = "dead"; m.body.reset(m.x, m.y); m.body.moves = true; m.body.setAllowGravity(true).setVelocity(dir * 140 * hits, -180 - 60 * (hits - 1)); m.play(`${m.atlas}_faint`);
     m.body.checkCollision.none = true; // falls through the floor as it fades
     if (!Sfx.sample(m.atlas, 0.7)) Sfx.pop();
     this.time.delayedCall(500, () => this.tweens.add({ targets: m, alpha: 0, duration: 350, onComplete: () => { m.body.enable = false; m.setVisible(false); } }));
@@ -837,6 +853,7 @@ const PlatformMixin = {
     const k = this.keys, h = this.hero, body = h.body, JD = Phaser.Input.Keyboard.JustDown, now = this.time.now;
     const dt = Math.min(0.05, this.game.loop.delta / 1000);
     this.lesson?.setVisible(false); // updateLesson shows it again: not over a talk, a card or a way through
+    this.chargeBall.setVisible(false); // and chargeFire this
     if (this.over) {
       if (this.boss) { this.updateBoss(); this.bossShadow.setVisible(this.boss.visible); } // it roars over the fainted cat and walks home
       const go = JD(k.ENTER) || JD(k.SPACE); // JustDown is used up when read: once
@@ -915,17 +932,28 @@ const PlatformMixin = {
     const vx = body.velocity.x;
     // the wau kite: a jump press in the air (the second jump's too) opens it, and it glides while jump stays held on the way down. Not
     // the held jump itself: that is every jump's, and the kite came out at the top of each (or on a head bump)
-    if (onGround) this.glideArmed = false;
-    else if (this.jumpBuffer && now - this.jumpBuffer < 100) this.glideArmed = true; // a press the jump did not use
-    const gliding = this.power === "wau" && this.glideArmed && jumpHeld && !onGround && body.velocity.y >= 0 && this.busy !== "hurt";
+    const pressed = !onGround && this.jumpBuffer && now - this.jumpBuffer < 100; // a press the jump did not use
+    if (onGround) { this.glideArmed = this.glided = false; this.gusts = 1; }
+    if (this.power && !this.powerLeft && (onGround || this.power === "fire")) this.endPower(); // the last flight is flown to its landing
+    else if (pressed) this.glideArmed = true;
+    if (pressed && this.glided && this.gusts && this.power === "wau" && !this.busy) this.rideGust();
+    const gliding = this.power === "wau" && this.glideArmed && jumpHeld && !onGround && body.velocity.y >= 0 && !this.busy && !swims;
     if (gliding && body.velocity.y > PLAT.GLIDE_FALL) body.setVelocityY(PLAT.GLIDE_FALL);
     if (gliding) this.learn("wau");
-    this.updateKite(gliding, now);
+    if (gliding && !this.glided) this.usePower();
+    if (gliding && !this.gliding) Sfx.wind();
+    this.gliding = gliding; this.glided ||= gliding;
 
     if (attack && !this.busy) {
-      if (this.mana >= MANA_ATTACK) { this.mana -= MANA_ATTACK; this.oneShot("attack"); }
+      if (this.mana >= MANA_ATTACK) { this.mana -= MANA_ATTACK; this.oneShot("attack", onGround ? null : "airkick"); }
       else { this.manaFlash = now; Sfx.tone(220, 160, 0.09, "square", 0.08); }
     }
+    if (this.busy === "attack" && h.anims.currentAnim.key === "airkick") {
+      if (onGround) { this.busy = null; this.comboEnd = now; } // down: the landing's crouch, and the next press goes on with the combo
+      else if (this.attackCancelAt) this.sweep();
+    }
+    this.chargeFire(now);
+    if (!this.busy && this.attackPressed("throwAt")) this.throwFire();
 
     // pressing into a wall: the wall stops Mochi each step and the key speeds it up again, so the speed flickers
     // around the walk threshold; standing still reads right and stays steady
@@ -934,6 +962,7 @@ const PlatformMixin = {
       h.anims.timeScale = 1;
       // 80 ms grace: a platform moving down lifts the feet for a frame
       if (this.dropAt || crouch) { h.anims.stop(); h.setTexture("hero", "jump_0"); } // crouching, or about to hop off
+      else if (gliding || (!this.gusts && jumpHeld && !onGround)) this.playIf("glide"); // hanging from the kite, which is in the picture; the wind lifts both
       else if (!onGround && now - this.lastGround > 80) this.jumpPose(true, now);
       else if (this.skidding || (now < this.landUntil && av < 15)) this.jumpPose(false, now); // a landing at a run runs on
       // the stride keeps pace with the ground speed, so the feet don't slide while speeding up or slowing down
@@ -1036,7 +1065,6 @@ const PlatformMixin = {
 
   // fell into a pit: one paw lost, back to the last checkpoint
   fallOut() {
-    this.setPower(null);
     this.heroHP = Math.max(0, this.heroHP - 1);
     this.drawHud(); this.hudHit(1); Sfx.yelp();
     if (this.river) this.splash(this.hero.x, GROUND + PLAT.RIVER);
@@ -1536,8 +1564,9 @@ const PlatformMixin = {
     // lives on the right of the Mochi panel's name plate; the score under the timer
     this.livesText = this.add.text(0, 0, "", { ...font, font: "bold 14px " + FONT }).setOrigin(1, 0.5);
     this.powerIcon = this.add.image(0, 0, "puFire").setVisible(false);
+    this.powerText = this.add.text(0, 0, "", { ...font, font: "bold 18px " + FONT, strokeThickness: 3 }).setOrigin(0, 0.5).setVisible(false); // how many uses are left
     this.scoreText = this.add.text(0, 0, "", { ...font, font: "bold 14px " + FONT }).setOrigin(0.5, 0.5);
-    this.platHud = this.add.container(0, 0, [this.timerPiece, this.coinPiece, this.flowerPiece, this.coinIcon, this.flowerIcon, this.timerText, this.coinText, this.flowerText, this.livesText, this.scoreText, this.powerIcon]).setScrollFactor(0).setDepth(10);
+    this.platHud = this.add.container(0, 0, [this.timerPiece, this.coinPiece, this.flowerPiece, this.coinIcon, this.flowerIcon, this.timerText, this.coinText, this.flowerText, this.livesText, this.scoreText, this.powerIcon, this.powerText]).setScrollFactor(0).setDepth(10);
     this.layoutPlatHud();
   },
 
@@ -1558,6 +1587,7 @@ const PlatformMixin = {
     this.scoreText.setPosition(tx + 240 * S, y + 25);
     this.livesText.setPosition(LIVES_X * HUD_S + this.barW(), LIVES_Y * HUD_S);
     this.powerIcon.setPosition(POWER_X * HUD_S + this.barW(), POWER_Y * HUD_S);
+    this.powerText.setPosition(this.powerIcon.x + 25, this.powerIcon.y - 1.5); // Baloo's figures sit that much low in their line
     const size = (img, px) => img.setDisplaySize(px, px * img.height / img.width);
     const k = S / 0.36; // icon sizes below are for the pills at 0.36
     size(this.coinIcon.setPosition(cx, y), 22 * k); this.flowerIcon.setPosition(fx, y).setDisplaySize(30 * k * this.flowerIcon.width / this.flowerIcon.height, 30 * k); // a tall bottle: sized by height
@@ -1606,10 +1636,16 @@ const PlatformMixin = {
     this.physics.add.collider(this.fireGroup, this.blockGroup, (f, b) => {
       if (!f.body.touching.left && !f.body.touching.right) return; // only skims its top or bottom: it flies on
       if (b.D.crate) this.breakCrate(b);
-      f.dead = true;
+      if (!(b.D.crate && f.big)) f.dead = true;
     }, (f, b) => !b.hidden);
-    this.kite = this.add.image(0, 0, "puWau").setScale(1.1 / ART).setDepth(2.9).setVisible(false);
-    this.kiteLine = this.add.graphics().setDepth(2.9);
+    for (const key of ["fxFire", "fxItem", "fxHand"]) this.fx(key, 0, 0, 1).destroy(); // makes its animation
+    this.chargeBall = this.add.sprite(0, 0, "fxFire").setDepth(this.hero.depth - 0.01).setVisible(false).play({ key: "fxFire", repeat: -1 });
+    this.keepOn(this.chargeBall, 0, 0);
+    const lay = (z, key) => this.add.sprite(0, 0, key).setDepth(this.hero.depth + z).setVisible(false);
+    this.handFires = [0, 13].map(startFrame => lay(0.001, "fxHand").play({ key: "fxHand", repeat: -1, startFrame }));
+    this.gloves = lay(0.002, "heroPower"); this.headLight = lay(0.003, "heroPower");
+    const paint = () => this.paintPowered();
+    this.events.on("prerender", paint).once("shutdown", () => this.events.off("prerender", paint));
   },
 
   // level 2's durians (LV.fruit: x): while Mochi is near, one falls at x again and again, its shadow showing first, past the monsters;
@@ -2147,10 +2183,12 @@ const PlatformMixin = {
 
   // a power-up rises out of the block's top and waits there, bobbing
   spawnItem(kind, b) {
-    const it = this.add.image(b.x, b.home, { ketupat: "puKetupat", fire: "puFire", wau: "puWau", "1up": "puOneUp" }[kind]).setScale(0.9 / ART).setDepth(1.5);
+    const it = this.add.sprite(b.x, b.home, { ketupat: "puKetupat", fire: "puFire", wau: "puWau", "1up": "puOneUp" }[kind]).setScale(0.9 / ART).setDepth(1.5);
+    const up = it.displayHeight / 2 - 2;
+    if (kind === "fire") it.setTexture("fxItem").play({ key: "fxItem", repeat: -1 }); // its fire burns: the same necklace in the same place
     it.kind = kind; it.ready = false; it.taken = false;
     Sfx.sprout();
-    this.tweens.add({ targets: it, y: b.D.top - it.displayHeight / 2 + 2, duration: 500, ease: "Quad.easeOut", onComplete: () => {
+    this.tweens.add({ targets: it, y: b.D.top - up, duration: 500, ease: "Quad.easeOut", onComplete: () => {
       it.ready = true;
       this.tweens.add({ targets: it, y: "-=6", duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     } });
@@ -2160,11 +2198,11 @@ const PlatformMixin = {
   takeItem(it) {
     it.taken = true; this.tweens.killTweensOf(it);
     this.tweens.add({ targets: it, scale: it.scale * 1.6, alpha: 0, duration: 300, onComplete: () => it.destroy() });
-    this.sparkle(it.x, it.y, it.kind === "ketupat" || it.kind === "1up" ? 0x7dff8a : 0xffc04a, 12);
+    this.sparkle(it.x, it.y, it.kind === "ketupat" || it.kind === "1up" ? 0x7dff8a : it.kind === "fire" ? 0x5fe8dc : 0xffc04a, 12);
     if (it.kind === "1up") return this.oneUp(it.x, it.y - 30);
     Sfx.power(); this.addScore(PLAT.SCORE.power, it.x, it.y - 30);
     if (it.kind === "ketupat") { if (this.heroHP < HERO_HP) { this.heroHP++; this.drawHud(); } this.itemPlate("itemKetupat", "KETUPAT!  +1 PAW", 1500); }
-    else { this.setPower(it.kind); it.kind === "fire" ? this.itemPlate("itemFire", "FIRE PAW!  CLAW TO THROW FIRE", 2200) : this.itemPlate("itemWau", "WAU KITE!  JUMP AGAIN IN THE AIR TO GLIDE", 2200); this.teach(it.kind); }
+    else { this.setPower(it.kind); it.kind === "fire" ? this.itemPlate("itemFire", "FIRE PAW!  3 FIREBALLS", 2200) : this.itemPlate("itemWau", "WAU KITE!  JUMP AGAIN IN THE AIR TO GLIDE", 2200); this.teach(it.kind); }
   },
 
   // level 1 shows how: a board like the level's own title sign (build_teach.py), where the plates pop up. In its window Mochi does the move over and over
@@ -2215,7 +2253,7 @@ const PlatformMixin = {
     const { L, name } = c, wide = this.viewW();
     if (this.mistPlate?.active || this.banner.text || this.inArena) return void c.hint?.setVisible(false); // a plate or a message has the place, or the boss
     c.t += dt;
-    if ((L.button === "claw" || name === "wau") && this.power !== name && !c.over) { this.lessons = this.lessons.filter(n => n !== name); c.over = c.t; } // the power is gone: no use now
+    if (name !== "jump" && this.power !== name && !c.over) { this.lessons = this.lessons.filter(n => n !== name); c.over = c.t; } // the power is gone: no use now
     if (c.t > 14 && !c.over) { this.lessons = this.lessons.filter(n => n !== name); c.over = c.t; }
     if (c.over && c.t > c.over + 0.25) { this.dropLesson(); if (this.lessons[0]) this.teach(this.lessons[0], 0.6); return; }
     if (c.t < 0) return void c.hint?.setVisible(false);
@@ -2259,71 +2297,130 @@ const PlatformMixin = {
     if (this.textures.exists(key)) this.popPlate([this.add.image(0, 0, key)], 300, ms); else if (text) this.say(text, ms);
   },
 
+  // a power, whole (null: none)
   setPower(p) {
     if (!this.powerIcon) return;
-    this.power = p;
-    this.powerIcon.setVisible(!!p);
+    this.power = p; this.poweredAt = this.time.now; this.powerLeft = p ? PLAT.USES[p] : 0; this.fireAt = -Infinity; // a press from before it throws nothing
+    this.powerIcon.setVisible(!!p); this.powerText.setVisible(!!p);
+    if (this.pad) this.drawPad(); // the fire's button comes and goes with it
     if (!p) return;
-    this.powerIcon.setTexture(p === "fire" ? "puFire" : "puWau").setScale(1);
-    const s = 34 / this.powerIcon.height;
-    this.hudLive = this.time.now + 350;
+    this.powerIcon.setTexture(p === "fire" ? "puFire" : "puWau").setScale(1).setOrigin(0.5, p === "fire" ? 0.69 : 0.5); // the necklace: by its medal's middle, level with the count
+    const s = 46 / this.powerIcon.height;
     this.tweens.killTweensOf(this.powerIcon);
     this.tweens.add({ targets: this.powerIcon, scale: { from: s * 1.8, to: s }, duration: 300, ease: "Back.easeOut" });
+    this.paintPower();
   },
 
-  // hit with a power on: the power goes instead of a paw (game.html hitHero)
-  losePower(dir, x) {
-    const h = this.hero;
-    this.safeFor(HERO_INVULN);
-    h.body.setVelocity(dir * 260, -220); this.busy = "hurt"; h.play("hurt");
-    this.impact(h, (h.x + x) / 2, h.y - 70, 0.012);
-    Sfx.yelp(); Sfx.powerDown();
-    this.setPower(null);
+  paintPower() {
+    const t = this.powerText.setText(`x${this.powerLeft}`).setColor(this.powerLeft > 1 ? "#ffffff" : "#ffb03a").setScale(1);
+    this.hudLive = this.time.now + 350;
+    this.tweens.killTweensOf(t);
+    this.tweens.add({ targets: t, scale: 1.4, duration: 90, yoyo: true });
   },
+
+  // one throw or flight spent
+  usePower() {
+    this.powerLeft--; this.paintPower();
+  },
+
+  endPower() { Sfx.powerDown(); this.setPower(null); },
+
+  // a punch that lets a ball of fire go (platStrike)
+  throwFire() { this.oneShot("attack", "attack"); this.throwing = this.throwBig ? "big" : "small"; },
 
   // the fire paw's shot: from the claw, straight ahead, low enough for the smallest enemy (38 px); walls and
-  // enemies put it out
-  shootFire() {
-    if (this.fireGroup.countActive() >= PLAT.FIRE_MAX) return;
-    const h = this.hero, dir = h.flipX ? -1 : 1;
-    const f = this.fireGroup.create(h.x + dir * 40, h.y - 38, "puFireball").setOrigin(0.775, 0.51).setScale(1 / ART).setDepth(3).setRotation(dir < 0 ? Math.PI : 0);
-    f.body.setCircle(20, 73, 18).setVelocity(dir * PLAT.FIRE_V, 0);
-    f.dir = dir; f.until = this.time.now + PLAT.FIRE_LIFE; f.dead = false;
-    Sfx.fire(); this.learn("fire");
+  // enemies put it out. The big one goes through crates and PLAT.PIERCE enemies, with two hits for each
+  shootFire(big) {
+    if (this.power !== "fire") return;
+    this.usePower();
+    const h = this.hero, dir = h.flipX ? -1 : 1, s = (big ? FIRE.BIG : FIRE.SMALL) / FIRE.ball;
+    const f = this.fireGroup.create(h.x + dir * (big ? 62 : 46), h.y - (big ? 44 : 38), "fxFire").setScale(s).setFlipX(dir < 0).setDepth(h.depth - 0.01).play({ key: "fxFire", repeat: -1 });
+    const r = FIRE.ball * 0.32;
+    f.body.setCircle(r, f.width / 2 - r, f.height / 2 - r).setVelocity(dir * PLAT.FIRE_V, 0);
+    f.dir = dir; f.until = this.time.now + PLAT.FIRE_LIFE; f.dead = false; f.big = big; f.hit = new Set();
+    Sfx.fire(); if (big) { Sfx.tone(260, 90, 0.35, "sawtooth", 0.14); this.cameras.main.shake(120, 0.004); }
+    this.learn("fire");
   },
 
   updateFire(now) {
-    const h = this.hero;
-    if (this.power === "fire" && now > this.emberAt) { // embers off the claw
-      this.emberAt = now + 110;
-      const e = this.add.circle(h.x + (h.flipX ? -22 : 22) + Phaser.Math.Between(-6, 6), h.y - 45, Phaser.Math.Between(2, 4), Phaser.Utils.Array.GetRandom([0xffd23a, 0xff8a2a, 0xff5a1f])).setDepth(3);
-      this.tweens.add({ targets: e, y: e.y - 30, alpha: 0, scale: 0.3, duration: 500, onComplete: () => e.destroy() });
+    if (this.power === "fire" && now > this.emberAt) { // embers off her hands
+      this.emberAt = now + 90;
+      const s = Phaser.Utils.Array.GetRandom(this.handFires.filter(s => s.visible));
+      if (s) this.ember(s.x + Phaser.Math.Between(-7, 7), s.y - 14, Phaser.Math.FloatBetween(1.2, 2.6), 0, -30);
     }
     for (const f of this.fireGroup.getChildren().slice()) {
-      const b = f.body;
+      const b = f.body, hits = f.big ? 2 : 1, r = f.big ? 24 : 12;
       if (f.dead || b.blocked.left || b.blocked.right || now > f.until) { this.fizzle(f); continue; }
       b.setVelocity(f.dir * PLAT.FIRE_V, 0);
-      const box = { x: f.x - 12, y: f.y - 12, width: 24, height: 24 };
-      const m = this.enemies.find(m => m.mode !== "dead" && this.overlaps(box, m.body));
-      if (m) { if (m.C.shell) m.hp = 1; this.hitEnemy(m, f.dir); this.fizzle(f); continue; }
-      if (this.boss && this.bossMode !== "dead" && this.overlaps(box, this.boss.body)) { this.strikeBoss(); this.fizzle(f); }
+      f.setRotation(0.13 * Math.sin(now / 45)); // its tail whips about, and sheds fire
+      if (now > (f.shed ?? 0)) {
+        f.shed = now + 40;
+        this.ember(f.x - f.dir * r * 2.2, f.y + Phaser.Math.Between(-r, r) * 0.7, r * Phaser.Math.FloatBetween(0.14, 0.27), -f.dir * 26, Phaser.Math.Between(-26, 8));
+      }
+      const box = { x: f.x - r, y: f.y - r, width: 2 * r, height: 2 * r };
+      const m = this.enemies.find(m => m.mode !== "dead" && !f.hit.has(m) && this.overlaps(box, m.body));
+      if (m) {
+        if (m.C.shell) m.hp = 1;
+        f.hit.add(m); this.hitEnemy(m, f.dir, false, hits);
+        if (!f.big || f.hit.size >= PLAT.PIERCE) { this.fizzle(f); continue; }
+        this.burst(f);
+      }
+      if (this.boss && this.bossMode !== "dead" && this.overlaps(box, this.boss.body)) { this.strikeBoss(false, hits); this.fizzle(f); }
     }
   },
 
-  fizzle(f) {
-    this.sparkle(f.x, f.y, 0xff8a2a, 5); Sfx.fizzle();
-    f.destroy();
+  // the necklace's power on Mochi: her tuft, eyes and gloves alight, each picture of hers with its own (build_power.py), and fire round
+  // both hands, blazing up as she takes it and swept back as she goes. Right before each frame is drawn: she has moved by then
+  paintPowered() {
+    const h = this.hero, t = this.textures.get("heroPower"), f = h.frame.name, on = this.power === "fire" && h.visible, now = this.time.now;
+    const dir = h.flipX ? -1 : 1, up = Math.max(0, 1 - (now - this.poweredAt) / 600), turn = Phaser.Math.Clamp(-h.body.velocity.x / 700, -0.4, 0.4);
+    [[this.gloves, "g_", 1], [this.headLight, "h_", 0.88 + 0.12 * Math.sin(now / 160)]].forEach(([s, part, alpha]) => {
+      if (s.setVisible(on && t.has(part + f)).visible) s.setFrame(part + f).setOrigin(h.originX, h.originY).setPosition(h.x, h.y).setFlipX(h.flipX)
+        .setScale(h.displayWidth / s.width, h.displayHeight / s.height).setRotation(h.rotation).setAlpha(alpha * h.alpha);
+    });
+    const hands = on && t.customData.meta.hands[f] || [];
+    this.handFires.forEach((s, i) => {
+      if (!s.setVisible(!!hands[i]).visible) return;
+      const [x, y] = hands[i];
+      s.setPosition(h.x + (x - h.width * h.originX) * h.scaleX * dir, h.y + (y - h.height * h.originY) * h.scaleY).setScale(0.42 * (1 + 0.5 * up), 0.32 * (1 + 0.5 * up)).setRotation(turn).setAlpha(h.alpha)
+        .setDepth(h.depth + (x > 385 ? -0.001 : 0.001)); // a hand held out in front: its fire is behind her face
+    });
   },
 
-  // the kite over Mochi's head while gliding, on a string to the paw
-  updateKite(on, now) {
-    const h = this.hero, g = this.kiteLine.clear();
-    if (on && !this.kite.visible) Sfx.wind();
-    this.kite.setVisible(on);
-    if (!on) return;
-    const kx = h.x - (h.flipX ? -1 : 1) * 14, ky = h.y - 180;
-    this.kite.setPosition(kx, ky).setRotation(Math.sin(now / 180) * 0.12);
-    g.lineStyle(1.5, 0xfff6e6, 0.9).lineBetween(kx, ky + this.kite.displayHeight * 0.45, h.x + (h.flipX ? -14 : 14), h.y - 70);
+  // a spark of teal fire, r px, going out as it drifts dx, dy
+  ember(x, y, r, dx, dy) {
+    const e = this.add.circle(x, y, r, Phaser.Utils.Array.GetRandom([0xc8fff6, 0x2fe0d0, 0x12a8a8])).setDepth(this.hero.depth - 0.02);
+    this.tweens.add({ targets: e, x: x + dx, y: y + dy, alpha: 0, scale: 0.3, duration: 450, onComplete: () => e.destroy() });
+  },
+
+  // the fire's button down: a ball of fire grows at the paw. Let go it is thrown, big once it was whole: one press, one throw
+  chargeFire(now) {
+    const k = this.keys, h = this.hero, held = k.C.isDown || k.K.isDown, frame = this.game.loop.frame, idle = frame - this.chargeSeen > 6; // back from a talk or a pause: afresh (by frames: one slow frame is no pause)
+    this.chargeSeen = frame;
+    if (this.power !== "fire" || this.busy === "hurt" || idle) this.chargeAt = 0;
+    else if (this.attackPressed("fireAt")) this.chargeAt = now; // a tap shorter than a frame counts too
+    const t = now - this.chargeAt, full = !!this.chargeAt && t > PLAT.CHARGE;
+    if (full && !this.chargeFull) Sfx.tone(520, 1040, 0.16, "sine", 0.14);
+    this.chargeFull = full;
+    if (!this.chargeAt) return;
+    if (!held) { this.chargeAt = 0; this.throwAt = now; this.throwBig = full; return; }
+    const dir = h.flipX ? -1 : 1, size = Phaser.Math.Linear(6, FIRE.BIG * 0.75, full ? 1 : t / PLAT.CHARGE * 0.75) * (full ? 1 + 0.08 * Math.sin(now / 45) : 1);
+    this.chargeBall.setVisible(true).setScale(size / FIRE.ball).setFlipX(dir < 0);
+    this.chargeBall.off = [dir * 44, -48];
+  },
+
+  // fire bursting where it hits (build_fx.py)
+  burst(f) { this.fx("fxBurst", f.x, f.y, f.big ? 190 : 95); Sfx.fizzle(); if (f.big) Sfx.noise(0.25, 0.35, 500, "lowpass"); },
+
+  fizzle(f) { this.burst(f); f.destroy(); },
+
+  // the wind under the kite: up once more, by no more than the view has room for
+  rideGust() {
+    const h = this.hero, rise = Math.max(PLAT.AIR_LOW, Math.min(PLAT.GUST, h.y - this.viewTop() - PLAT.KITE_H));
+    this.gusts = 0; this.jumpBuffer = 0; this.jumping = "air"; this.jumpCut = false; this.glideArmed = true;
+    h.body.setVelocityY(-Math.sqrt(2 * PLAT.G_HOLD * rise));
+    this.fx("fxGust", h.x, h.y + 6, 88).setDepth(h.depth - 0.01).setAlpha(0.9);
+    Sfx.wind(); Sfx.tone(520, 1180, 0.22, "sine", 0.1);
   },
 
   oneUp(x, y) {

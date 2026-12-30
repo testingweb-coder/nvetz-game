@@ -1,6 +1,6 @@
 // Level 3, Kampung Beach: data only (platformer.js builds it), the same fields as level1.js (see there).
 // Moving platforms over the sea (phase E): four wide stretches of water, crossed on sliding and rising platforms;
-// crabs scuttle, turtles give shells, seagulls fly over the water, monkeys from the coconut palms hop at Mochi.
+// crabs scuttle, turtles give shells, seagulls fly over the water, seahorses hop at Mochi on their tails.
 // Written by build_layouts.js; blocks and secret by place_blocks.js.
 const LEVEL3 = {
   width: 20600, time: 420, start: 170, gate: 20450, sign: 420, arena: 19300, bossX: 20290,
@@ -84,8 +84,8 @@ const LEVEL3 = {
   ],
   enemies: [
     { type: "crab", x0: 400, x1: 700 },
-    { type: "monkey", x: 880 },
-    { type: "monkey", x: 1780, top: 254 },
+    { type: "seahorse", x: 880 },
+    { type: "seahorse", x: 1780, top: 254 },
     { type: "turtle", x0: 1880, x1: 2180 },
     { type: "crab", x0: 2850, x1: 3180 },
     { type: "seagull", from: [3700, 170], to: [4100, 140] },
@@ -93,25 +93,25 @@ const LEVEL3 = {
     { type: "seagull", from: [5000, 220], to: [5250, 180] },
     { type: "crab", x0: 5780, x1: 6020 },
     { type: "seagull", from: [6400, 170], to: [6750, 110] },
-    { type: "monkey", x: 7410, top: 214 },
+    { type: "seahorse", x: 7410, top: 214 },
     { type: "crab", x0: 7510, x1: 7860 },
     { type: "seagull", from: [8000, 90], to: [8450, 130] },
     { type: "turtle", x0: 9020, x1: 9260 },
-    { type: "monkey", x: 9580 },
+    { type: "seahorse", x: 9580 },
     { type: "seagull", from: [10430, 190], to: [10710, 110] },
     { type: "crab", x0: 10940, x1: 11170 },
     { type: "seagull", from: [11300, 100], to: [11800, 140] },
-    { type: "monkey", x: 12490, top: 254 },
+    { type: "seahorse", x: 12490, top: 254 },
     { type: "turtle", x0: 12600, x1: 12830 },
     { type: "crab", x0: 13440, x1: 13700 },
-    { type: "monkey", x: 13850 },
+    { type: "seahorse", x: 13850 },
     { type: "crab", x0: 14720, x1: 14925 },
-    { type: "monkey", x: 15170, top: 214 },
+    { type: "seahorse", x: 15170, top: 214 },
     { type: "seagull", from: [15450, 170], to: [15850, 130] },
     { type: "crab", x0: 16230, x1: 16470 },
     { type: "seagull", from: [17050, 150], to: [17350, 190] },
     { type: "turtle", x0: 17560, x1: 17800 },
-    { type: "monkey", x: 17950, top: 254 },
+    { type: "seahorse", x: 17950, top: 254 },
     { type: "crab", x0: 18600, x1: 18800 },
   ],
   checkpoints: [1500, 4400, 7060, 8960, 10360, 11960, 14650, 16150, 17460, 19300],

@@ -1,5 +1,5 @@
 """Build the platform levels' monster and boss atlases from Agent Sprite Forge sets: level 1 (final/snake, bee,
-squirrel, buffalo .png + -phaser.json), level 2 (duckling, rooster, turkey, goose), level 3 (crab, seagull, turtle, octopus),
+squirrel, buffalo .png + -phaser.json), level 2 (duckling, rooster, turkey, goose), level 3 (crab, seagull, turtle, octopus; seahorse, as level 4's: mon/l4/master-seahorse.txt),
 level 4 (monkey, pangolin, hornbill, orangutan: stills and clips from KZMart, mon/l4/plan.sh and film.sh), level 5 the same
 way (mudskipper, horseshoe, kingfisher, croc: mon/l4/refs5.py, masters5.sh).
 
@@ -88,6 +88,9 @@ SRC = {
                 "attack": ("octopus-w/attack", ("shot", 12), 60),
                 "hurt": ("octopus-w/hurt", ("shot", 8), 70),
                 "faint": ("octopus-w/defeat", ("fall", 14), 90)},
+    "seahorse": {"idle": ("seahorse-w/idle", ("loop", 36, 100), 1000 / 24),
+               "hurt": ("seahorse-w/hurt", ("shot", 7), 70),
+               "faint": ("seahorse-w/defeat", ("fall", 12), 80)},
     # level 4
     "monkey": {"idle": ("monkey-w/idle", ("loop", 36, 100), 1000 / 24),
                "hurt": ("monkey-w/hurt", ("shot", 7), 70),
@@ -123,9 +126,9 @@ SRC = {
 }
 OWN_IDLE = {"buffalo": ("idle",), "goose": ("idle",), "octopus": ("idle",), "orangutan": ("idle",), "croc": ("idle",)}  # these in final/<name>-idle.png (atlas "<name>Idle" in game.html): no room in the main one
 # the squirrel's hop poses (platformer.js sets them by name) from its jump: crouch, leap (highest), land
-HOP = {"squirrel": "squirrel-w/jump", "rooster": "rooster-w/jump", "monkey": "monkey-w/jump", "mudskipper": "mudskipper-w/jump"}
+HOP = {"squirrel": "squirrel-w/jump", "rooster": "rooster-w/jump", "monkey": "monkey-w/jump", "mudskipper": "mudskipper-w/jump", "seahorse": "seahorse-w/jump"}
 # level 2 has no old atlas to match: the master pose's width in cell px (heights ~120, 150, 140, 270)
-WANT = {"duckling": 75, "rooster": 116, "turkey": 123, "goose": 193, "crab": 110, "turtle": 130, "seagull": 110, "octopus": 210,
+WANT = {"duckling": 75, "rooster": 116, "turkey": 123, "goose": 193, "crab": 110, "turtle": 130, "seagull": 110, "octopus": 210, "seahorse": 84,
         "monkey": 128, "pangolin": 175, "hornbill": 125, "orangutan": 162,
         "mudskipper": 135, "horseshoe": 276, "kingfisher": 150, "croc": 324}
 STEADY = {("buffalo", "walk")}  # the clip walks in place but sways back and forth: each frame shifted so its torso stays put
@@ -134,7 +137,7 @@ STEADY = {("buffalo", "walk")}  # the clip walks in place but sways back and for
 NOZOOM = {("goose", "roar"), ("orangutan", "roar"), ("hornbill", "fly"), ("hornbill", "hurt"), ("hornbill", "faint"),
           ("croc", "roar"), ("kingfisher", "fly"), ("kingfisher", "hurt"), ("kingfisher", "faint")}
 # a shot cut by hand: (first, last) frame, or the frames in order. rooster hurt: a second rooster runs in at 23-32; the squawk after is the hurt
-RANGE = {("rooster", "hurt"): (33, 50), ("crab", "hurt"): (27, 49), ("monkey", "hurt"): (21, 32), ("hornbill", "hurt"): (8, 30),
+RANGE = {("seahorse", "hurt"): (5, 36), ("seahorse", "faint"): (48, 84), ("rooster", "hurt"): (33, 50), ("crab", "hurt"): (27, 49), ("monkey", "hurt"): (21, 32), ("hornbill", "hurt"): (8, 30),
          ("orangutan", "attack"): [7, 12, 16, 20, 24, 26, 30, 36, 44, 51, 58, 65], ("orangutan", "hurt"): [22, 27, 31, 35, 37, 33, 28, 23]}  # monkey: a fist and a burst before 21; crab: frame 26 has an orange flame swoosh; orangutan: 27-29 of its swing have a pink smear; KZMart refused its hurt clip, so the dizzy stagger of its faint, down and up again
 MID = {"bee": 0.6, "seagull": 0.6, "hornbill": 0.6, "kingfisher": 0.6}  # flyers: the body's middle on this fraction of the cell, not the feet on FEET
 BAD_GATES = ("edge", "turn", "extra")  # not "background": a few off-key backdrop pixels, the keyed body is fine
@@ -314,6 +317,11 @@ def cells_for(name, imgs, s, ref, zooms=None, pin=False):
         x0, y0, x1, y1 = bbox(a)
         p = Image.fromarray(a).crop((x0, y0, x1, y1))
         k = min(s * z, (CELL - 2) / p.width, (CH - 2) / p.height)  # shortcut: a pose too big for the cell shrinks alone
+        box = (cx - CELL / 2 / k, ground - (CH * MID[name] if name in MID else FEET) / k)
+        box += (box[0] + CELL / k, box[1] + CH / k)
+        # the cell cut straight out of the frame, to a fraction of a pixel: rounded to whole ones, a calm pose shivers
+        if not pin and k == s * z and x0 >= box[0] and y0 >= box[1] and x1 <= box[2] and y1 <= box[3] and min(box[:2]) >= 0 and box[2] <= a.shape[1] and box[3] <= a.shape[0]:
+            out.append(Image.fromarray(a).resize((CELL, CH), Image.LANCZOS, box=box)); continue
         p = p.resize((max(1, round(p.width * k)), max(1, round(p.height * k))), Image.LANCZOS)
         x = round(CELL / 2 + (x0 - cx) * k)
         y = round(CH * MID[name] - (ground - y0) * k) if name in MID else (FEET if pin else round(FEET - (ground - y1) * k)) - p.height
@@ -371,7 +379,7 @@ def build(name):
 
 
 def write(fname, cells, anims, meta):
-    if fname.startswith(("mudskipper", "kingfisher", "horseshoe", "croc")):  # level 5's: a fast tail or wing keeps the backdrop's pink at its edge
+    if fname.startswith(("seahorse", "mudskipper", "kingfisher", "horseshoe", "croc")):  # level 5's: a fast tail or wing keeps the backdrop's pink at its edge
         cells = {n: Image.fromarray(dark_rim(np.asarray(c).astype(np.float32)).clip(0, 255).astype(np.uint8)) for n, c in cells.items()}
     cols = 4096 // CELL if CELL > 192 else COLS  # the boss: as many columns as 4096 px holds
     rows = -(-len(cells) // cols)

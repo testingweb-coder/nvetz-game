@@ -1,17 +1,20 @@
 """Hit-blocks and power-ups (phase B) from powerup-gen/ (gen.sh blocks items): final/pu-*.png.
 
-pu-block, pu-block-used, pu-crate: square blocks, 48 world px; pu-ketupat, pu-fire, pu-wau: pickups; pu-fireball: the
+pu-block, pu-block-used, pu-crate: square blocks, 48 world px; pu-ketupat, pu-wau: pickups; pu-fireball: the
 fire paw's shot, its tail to the left (the game flips it). pu-shell, pu-shell-peek: a stomped turtle (phase C), its
 opening on the right like the turtle's head. pu-well, pu-jar, pu-rock, pu-stump: the secret entrances of levels 1-4
 (phase D); pu-oneup: the hidden 1UP charm; pu-room1..4.jpg: the bonus rooms, the view's height. pu-durian: level 2's
-falling durian (phase E). The soft glows round the ketupat and the fire paw key out
+falling durian (phase E). The soft glows round the ketupat and the charm key out
 against the magenta: build_kampung.glow puts a clean one back.
 Usage: python build_powerups.py
 """
 from pathlib import Path
 
+import numpy as np
+
 import build_kampung as bk
 from build_select import key_magenta_trim
+from teal import teal
 
 GEN = Path(__file__).parent / "powerup-gen"
 R = bk.RES
@@ -22,11 +25,10 @@ def run():
     for img, name in zip(blocks, ("pu-block", "pu-block-used", "pu-crate")):
         bk.save(img.resize((48 * R, 48 * R), bk.Image.LANCZOS), f"{name}.png")
     items = [img for _, img in sorted(bk.pieces(key_magenta_trim(GEN / "items.png"), 4), key=lambda p: p[0][0])]
-    ketupat, fire, wau, ball = items
+    ketupat, _, wau, ball = items  # the fire paw: build_fx.py
     bk.save(bk.glow(bk.fit(ketupat, 40 * R, 40 * R), 8 * R, colour=(255, 170, 200), radius=6 * R), "pu-ketupat.png")
-    bk.save(bk.glow(bk.fit(fire, 40 * R, 40 * R), 8 * R, colour=(255, 190, 90), radius=6 * R), "pu-fire.png")
     bk.save(bk.fit(wau, 56 * R, 56 * R), "pu-wau.png")
-    bk.save(bk.fit(ball, 40 * R, 40 * R), "pu-fireball.png")
+    bk.save(bk.Image.fromarray(teal(np.asarray(bk.fit(ball, 40 * R, 40 * R)))), "pu-fireball.png")
     shells = [img for _, img in sorted(bk.pieces(key_magenta_trim(GEN / "shell.png"), 2), key=lambda p: p[0][0])]
     for img, name in zip(shells, ("pu-shell", "pu-shell-peek")):
         bk.save(bk.fit(img, 100 * R, 100 * R), f"{name}.png")

@@ -31,7 +31,7 @@ def main():
     (DOCS / "lib").mkdir(parents=True, exist_ok=True)
     total = 0
     # every file in game.html's asset list: pictures become WebP (renamed in the list), JSON files are written small
-    kept = {f"icon-{n}.png" for n in (180, 192, 512)} | {"index.html", "manifest.webmanifest"}
+    kept = {f"icon-{n}.png" for n in (180, 192, 512)} | {"index.html", "manifest.webmanifest", "_routes.json"}
     for name, data in build_assets(html).items():
         out = DOCS / (name if name.endswith(".json") else Path(name).stem + ".webp")
         out.write_bytes(json.dumps(data, separators=(",", ":")).encode() if name.endswith(".json") else data)
@@ -39,7 +39,7 @@ def main():
         html = html.replace(f'"{name}"', f'"{versioned(out.name)}"')
         kept.add(out.name)
         total += out.stat().st_size
-    for name in (FILM, "sw.js", "lib/phaser.min.js", "sfx.js", "level1.js", "level2.js", "level3.js", "level4.js", "level5.js", "platformer.js"):
+    for name in (FILM, "sw.js", "_worker.js", "lib/phaser.min.js", "sfx.js", "level1.js", "level2.js", "level3.js", "level4.js", "level5.js", "platformer.js"):
         shutil.copyfile(FIN / name, DOCS / name)
         kept.add(name)
         total += (DOCS / name).stat().st_size
@@ -70,6 +70,8 @@ def main():
         assert html.count(f'"{name}"') == 1, f"game.html names {name} more or less than once"
         html = html.replace(f'"{name}"', f'"{versioned(name)}"')
     (DOCS / "index.html").write_text(html, encoding="utf-8")
+    # only the film passes through _worker.js on Cloudflare Pages
+    (DOCS / "_routes.json").write_text(json.dumps({"version": 1, "include": [f"/{FILM}"], "exclude": []}), encoding="utf-8")
     # without it Cloudflare Pages answers a file that is not there with the game's page and "200", and sw.js would keep that
     (DOCS / "404.html").write_text("<!DOCTYPE html>\n<title>nvetz</title>\n<p>Page not found.</p>\n", encoding="utf-8")
     total += (DOCS / "index.html").stat().st_size

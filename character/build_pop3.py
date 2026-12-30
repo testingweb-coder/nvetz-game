@@ -8,10 +8,12 @@ The cell is wider and taller than the plate by the room its flags and flames nee
 plate stays centred), and fades out at its edge: nothing that moves is cut off in a straight line.
 -> final/<name>-anim.png, SHOWN cells of the size it prints (game.html's spritesheet table), played once by popPlate.
 """
-import json, subprocess, sys, tempfile, glob
+import functools, json, subprocess, sys, tempfile, glob
 import numpy as np
 from PIL import Image
 from scipy import ndimage
+
+from teal import fire_plate
 
 D, OUT_W, FPS, SECS = "pop3", 480, 12, 3.0
 FRAMES = round(FPS * SECS)
@@ -22,9 +24,10 @@ ROOM = (48, 72)  # most px added on each side, across and down
 FEATHER = 10  # px over which a cell fades at its edge
 MARK = np.s_[572:628, 1132:1188]  # the clip maker's faint corner mark
 OFF = {"goal-gate-kb": np.s_[115:, 472:]}  # bits of the old plate's net left beside the board: taken off every cell
-FROM = {"room-glow": 2, "goal-gate-kp": 2.5, "goal-gate-kr": 1.3, "goal-gate-km": 1.6, "goal-5": 2}  # s into the clip where the plate is whole: this one's began as its mushroom alone
+FROM = {"item-fire": 1.75, "room-glow": 2, "goal-gate-kp": 2.5, "goal-gate-kr": 1.3, "goal-gate-km": 1.6, "goal-5": 2}  # s into the clip where the plate is whole: room-glow began as its mushroom alone, item-fire with its old words
 LEAFY = {"goal-gate-kr", "goal-gate-km"}  # ferns: cut frond by frond
 WHOLE = {"goal-gate-kp", "goal-gate-kr", "goal-gate-km", "goal-5", "down-5"}  # the plate itself is a frame of the clip (build_rooms.py plate)
+NECK = 0.84  # the necklace over the FIRE PAW! plate's coin: a little larger than it, so none shows
 CLIP_K = 1280 / 1920  # the clip comes back 1280x720 for the 1920x1080 start frame
 
 
@@ -118,6 +121,19 @@ def alone(a, img, dust):
     return np.dstack([a[..., 0] - over, a[..., 1], a[..., 2] - over, a[..., 3] * keep]).astype(np.float32)
 
 
+@functools.lru_cache
+def necklace():
+    from build_fx import cut
+    return [Image.fromarray(c).resize((round(1280 * NECK), round(720 * NECK)), Image.LANCZOS) for c in cut("item")[::24 // FPS]]
+
+
+def hang(a, i=0):
+    """the power's necklace (build_fx.py) over the FIRE PAW! plate's coin, its fire burning on: i, which of the plate's frames"""
+    im, n = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), necklace()
+    im.alpha_composite(n[i % len(n)], (0, 416 - round(444 * NECK)), (round(646 * NECK) - 243, 0))  # medal over coin
+    return np.asarray(im).astype(np.float32)
+
+
 def room(keyed, x0, y0, x1, y1, c):
     """px to add left and right, above and below: how far anything in the clip gets past the plate, up to ROOM"""
     seen = ndimage.binary_opening(np.max([a[..., 3] for a in keyed], 0) > 90)
@@ -135,7 +151,7 @@ def build(name):
     x1, y1 = x0 + m["w"] * k, y0 + m["h"] * k
     shot, c = frames(name), pw / (x1 - x0)  # c: clip px -> cell px
     # room-raft: its red flowers are near the pink it was filmed on, and its fireflies came out as bees: solid, and alone
-    keyed = [whole(leafy(f)) if name in LEAFY else dark_rim(alone(key(f), f, False)) if name in WHOLE else alone(key(f), f, name == "down-1") if name.startswith("down-") else alone(room_key(f, name), f, False) if name == "room-raft" else room_key(f, name) if name.startswith("room-") else unpink(key(f)) if name.startswith("goal-gate") else key(f) for f in shot]
+    keyed = [whole(leafy(f)) if name in LEAFY else dark_rim(alone(key(f), f, False)) if name in WHOLE else alone(key(f), f, name == "down-1") if name.startswith("down-") else alone(room_key(f, name), f, False) if name == "room-raft" else room_key(f, name) if name.startswith("room-") else hang(fire_plate(room_key(f, name)), i) if name == "item-fire" else unpink(key(f)) if name.startswith("goal-gate") else key(f) for i, f in enumerate(shot)]
     rx, ry = room(keyed, x0, y0, x1, y1, c)
     w, h = pw + 2 * rx, ph + 2 * ry
     still = np.zeros((h, w, 4), np.float32)

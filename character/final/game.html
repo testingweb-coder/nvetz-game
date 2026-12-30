@@ -117,6 +117,8 @@
   #loading:not(.on) button, .splash.on span { display: none; } /* .on: the film is running */
   .splash span { animation: fade 0.3s 1s both; } /* "Loading…" only when there is something to wait for */
   @keyframes fade { from { opacity: 0; } }
+  .splash.tap span { font-size: 0; } /* .tap: the film waits for one; how far the loading is does not matter then */
+  .splash.tap span::after { content: "Tap to start"; font-size: 26px; }
   .splash.done #intro { opacity: 0; }
   #loading.splash.out { opacity: 0; transition: opacity 0.5s 0.6s; } /* to black, then the title comes out of it */
   /* dark while a phone held upright is turned to landscape by its first tap (see the end of this file) */
@@ -142,18 +144,20 @@ window.introOver = new Promise(over => {
   try { volume = JSON.parse(localStorage.getItem("nvetz.vol"))?.music ?? volume; } catch {} // the music's, set in the game
   v.volume = volume; v.muted = !volume;
   const play = () => v.play().catch(err => {
-    if (err.name === "NotAllowedError" && !v.muted) { v.muted = true; note.classList.add("quiet"); play(); }
+    if (err.name !== "NotAllowedError") return;
+    if (!v.muted) { v.muted = true; note.classList.add("quiet"); play(); }
+    else note.classList.add("tap"); // an iPhone saving its battery starts no film by itself
   });
   const key = e => { e.stopImmediatePropagation(); if (["Enter", " ", "Escape"].includes(e.key)) done(); }; // not for the menu behind it
   // 4 s of waiting in all, on a slow line or a phone that will not start it: on to the game
   const watch = setInterval(() => {
-    if (!document.hidden && v.currentTime === last && ++still >= 8) return done();
+    if (!document.hidden && !note.classList.contains("tap") && v.currentTime === last && ++still >= 8) return last || window.bring ? done() : whole();
     window.seen = last = v.currentTime;
   }, 500);
   const done = () => {
     clearInterval(watch); off.abort(); window.seen = -1;
     v.onerror = null; v.pause();
-    note.classList.remove("on", "quiet"); note.classList.add("done");
+    note.classList.remove("on", "quiet", "tap"); note.classList.add("done");
     setTimeout(() => { // what is still on its way would hold up the game
       v.removeAttribute("src"); v.load();
       removeEventListener("keydown", key, true);
@@ -163,19 +167,22 @@ window.introOver = new Promise(over => {
   addEventListener("keydown", key, true);
   v.onplaying = () => note.classList.add("on");
   v.onended = done;
-  // an iPhone plays a film only from a host that sends it in parts, and Cloudflare Pages does not: the whole of it first
-  v.onerror = () => {
-    if (!window.bring) return done();
-    still = -8; v.onerror = done;
-    bring(film, off.signal).then(b => { v.src = URL.createObjectURL(b); play(); }).catch(done);
+  // an iPhone plays a film only from a host that sends it in parts (_worker.js), and never one written into the page (the
+  // standalone file; it may not even say so): then the whole of it first, given 20 s
+  const whole = v.onerror = () => {
+    still = -32; v.onerror = null;
+    (window.bring ? bring(film, off.signal) : fetch(film).then(res => res.blob())).then(b => { v.onerror = done; v.src = URL.createObjectURL(b); play(); }).catch(done);
   };
   document.getElementById("skip").onclick = done;
   // the game's later pictures are fetched while the film has 6 s in hand, or the rest of itself
   window.filmFed = async () => {
     const end = () => v.buffered.length && v.buffered.end(v.buffered.length - 1);
-    while (window.seen >= 0 && end() < Math.min(v.currentTime + 6, (v.duration || Infinity) - 0.3)) await new Promise(r => setTimeout(r, 250));
+    while (window.seen >= 0 && !note.classList.contains("tap") && end() < Math.min(v.currentTime + 6, (v.duration || Infinity) - 0.3)) await new Promise(r => setTimeout(r, 250));
   };
-  note.onclick = () => { if (note.classList.contains("quiet")) { v.muted = false; note.classList.remove("quiet"); v.play(); } };
+  note.onclick = () => {
+    if (!note.matches(".quiet, .tap")) return;
+    v.muted = !volume; note.classList.remove("quiet", "tap"); play();
+  };
   if (last < 0) return done();
   v.src = film; v.currentTime = last; play();
 });
@@ -209,11 +216,11 @@ window.introOver = new Promise(over => {
             "krMountains": "kr-mountains.png", "krFields": "kr-fields.png", "krFront": "kr-front.png", "krGround": "kr-ground.png", "krLedgeL": "kr-ledge-l.png", "krLedgeR": "kr-ledge-r.png", "krPlatform": "kr-platform.png", "krLeaf": "kr-leaf.png", "down1": "down-1.png", "down2": "down-2.png", "down3": "down-3.png", "down4": "down-4.png", "talkMochi": "talk-mochi.png", "talkbuffalo": "talk-buffalo.png", "talkgoose": "talk-goose.png", "talkoctopus": "talk-octopus.png", "talkorangutan": "talk-orangutan.png", 
             "puBlock": "pu-block.png", "puBlockUsed": "pu-block-used.png", "puCrate": "pu-crate.png", "puKetupat": "pu-ketupat.png", "puFire": "pu-fire.png", "puWau": "pu-wau.png", "puFireball": "pu-fireball.png", "puShell": "pu-shell.png", "puShellPeek": "pu-shell-peek.png", "krBall": "kr-ball.png", "krBallPeek": "kr-ball-peek.png",
             "puWell": "pu-well.png", "puJar": "pu-jar.png", "level2Egg": "shot-egg.png", "level3Ink": "shot-ink.png", "puRock": "pu-rock.png", "puStump": "pu-stump.png", "puOneUp": "pu-oneup.png", "roomSwim": "room-swim.png", "roomGlow": "room-glow.png", "roomTree": "room-tree.png", "roomCoins": "room-coins.png", "roomRain": "room-rain.png", "roomCannon": "room-cannon.png", "puCannon": "pu-cannon.png", "puShroom": "pu-shroom.png", "clue1": "clue-1.jpg", "clue2": "clue-2.jpg", "clue3": "clue-3.jpg", "clue4": "clue-4.jpg", "specialWorld": "special-world.jpg", "puRoom1": "pu-room1.jpg", "puRoom2": "pu-room2.jpg", "puRoom3": "pu-room3.jpg", "puRoom4": "pu-room4.jpg", "puDurian": "pu-durian.png", "kmMountains": "km-mountains.png", "kmFields": "km-fields.png", "kmFront": "km-front.png", "kmGround": "km-ground.png", "kmLedgeL": "km-ledge-l.png", "kmLedgeR": "km-ledge-r.png", "kmPlatform": "km-platform.png", "kmHull": "km-hull.png", "kmWater": "km-water.png", "kmShell": "km-shell.png", "kmShellPeek": "km-shell-peek.png", "puTrap": "pu-trap.png", "puSampan": "pu-sampan.png", "level5Mud": "shot-mud.png", "puRoom5": "pu-room5.jpg", "clue5": "clue-5.jpg", "roomRaft": "room-raft.png", "level5CardSharp": "level5-card-sharp.png", "down5": "down-5.png", "goal5": "goal-5.png", "goalGatekm": "goal-gate-km.png", "talkcroc": "talk-croc.png", "goal1": "goal-1.png", "goal2": "goal-2.png", "goal3": "goal-3.png", "goal4": "goal-4.png", "goalMist": "goal-mist.png", "goalSpecial": "goal-special.png", "goalCheckpoint": "goal-checkpoint.png", "level1Teach": "teach.png", "itemKetupat": "item-ketupat.png", "itemFire": "item-fire.png", "itemWau": "item-wau.png", "itemOneUp": "item-oneup.png", "goalGatekp": "goal-gate-kp.png", "goalGatekb": "goal-gate-kb.png", "goalGateko": "goal-gate-ko.png", "goalGatekr": "goal-gate-kr.png"},
-  "atlas": {"titleFx": ["title-fx.png", "title-fx-phaser.json"], "hero": ["hero-teal.png", "hero-teal-phaser.json"], "heroIdle": ["hero-idle.png", "hero-idle-phaser.json"], "boss": ["boss.png", "boss-phaser.json"],
+  "atlas": {"titleFx": ["title-fx.png", "title-fx-phaser.json"], "hero": ["hero-teal.png", "hero-teal-phaser.json"], "heroIdle": ["hero-idle.png", "hero-idle-phaser.json"], "heroMoves": ["hero-moves.png", "hero-moves-phaser.json"], "heroPower": ["hero-power.png", "hero-power-phaser.json"], "boss": ["boss.png", "boss-phaser.json"],
             "goose": ["goose.png", "goose-phaser.json"], "gooseIdle": ["goose-idle.png", "goose-idle-phaser.json"], "duckling": ["duckling.png", "duckling-phaser.json"],
             "rooster": ["rooster.png", "rooster-phaser.json"], "seagull": ["seagull.png", "seagull-phaser.json"], "turtle": ["turtle.png", "turtle-phaser.json"], "octopusIdle": ["octopus-idle.png", "octopus-idle-phaser.json"], "turkey": ["turkey.png", "turkey-phaser.json"],
             "octopus": ["octopus.png", "octopus-phaser.json"], "crab": ["crab.png", "crab-phaser.json"],
-            "monkey": ["monkey.png", "monkey-phaser.json"], "pangolin": ["pangolin.png", "pangolin-phaser.json"], "hornbill": ["hornbill.png", "hornbill-phaser.json"],
+            "seahorse": ["seahorse.png", "seahorse-phaser.json"], "monkey": ["monkey.png", "monkey-phaser.json"], "pangolin": ["pangolin.png", "pangolin-phaser.json"], "hornbill": ["hornbill.png", "hornbill-phaser.json"],
             "orangutan": ["orangutan.png", "orangutan-phaser.json"], "orangutanIdle": ["orangutan-idle.png", "orangutan-idle-phaser.json"], "crocIdle": ["croc-idle.png", "croc-idle-phaser.json"], "horseshoe": ["horseshoe.png", "horseshoe-phaser.json"], "kingfisher": ["kingfisher.png", "kingfisher-phaser.json"],
             "croc": ["croc.png", "croc-phaser.json"], "mudskipper": ["mudskipper.png", "mudskipper-phaser.json"],
             "spider": ["spider.png", "spider-phaser.json"], "bat": ["bat.png", "bat-phaser.json"],
@@ -224,8 +231,8 @@ window.introOver = new Promise(over => {
             "acorn": ["acorn.png", "acorn-phaser.json"], "bee": ["bee.png", "bee-phaser.json"],
             "buffalo": ["buffalo.png", "buffalo-phaser.json"], "buffaloIdle": ["buffalo-idle.png", "buffalo-idle-phaser.json"], "snake": ["snake.png", "snake-phaser.json"]},
   "spritesheet": {"selMochi": ["sel-mochi.png", 317, 438], "selCheer": ["sel-cheer.png", 395, 541], "selCapybara": ["sel-capybara.png", 339, 364], "selBird": ["sel-bird.png", 295, 359],
-                  "pad": ["pad.png", 192], "padStick": ["pad-stick.png", 288], "fxDust": ["fx-dust.png", 300, 89], "fxPaw": ["fx-paw.png", 440, 194], "fxHurt": ["fx-hurt.png", 440, 254], "kpLife": ["kp-life.png", 72, 77], "koLife": ["ko-life.png", 104, 96], "kbLife": ["kb-life.png", 200, 97], "mapPlaces": ["map-places.png", 400, 330], "mapPlacesOff": ["map-places-off.png", 400, 330], "mapStop": ["map-stop.png", 256, 212], "mapMochi": ["map-mochi.png", 183, 214], "kpCoinSpin": ["kp-coin-spin.png", 192], "portalSheet": ["portal-sheet.png", 444, 340], "kpGate": ["kp-gate.png", 445, 540], "koGate": ["ko-gate.png", 937, 540], "kbGate": ["kb-gate.png", 890, 540], "krGate": ["kr-gate.png", 507, 540], "kmGate": ["km-gate.png", 748, 540], "level5Card": ["level5-card-anim.png", 600, 364], "down5Anim": ["down-5-anim.png", 480, 282], "goal5Anim": ["goal-5-anim.png", 480, 302], "roomRaftAnim": ["room-raft-anim.png", 506, 227], "goalGatekmAnim": ["goal-gate-km-anim.png", 518, 417], "level1Card": ["level1-card-anim.png", 760, 272], "level2Card": ["level2-card-anim.png", 600, 392], "level3Card": ["level3-card-anim.png", 600, 389], "level4Card": ["level4-card-anim.png", 600, 396],
-                  "down1Anim": ["down-1-anim.png", 480, 299], "down2Anim": ["down-2-anim.png", 480, 259], "down3Anim": ["down-3-anim.png", 496, 281], "down4Anim": ["down-4-anim.png", 516, 321], "goal1Anim": ["goal-1-anim.png", 528, 256], "goal2Anim": ["goal-2-anim.png", 538, 330], "goal3Anim": ["goal-3-anim.png", 510, 270], "goal4Anim": ["goal-4-anim.png", 480, 281], "goalCheckpointAnim": ["goal-checkpoint-anim.png", 576, 341], "goalGatekbAnim": ["goal-gate-kb-anim.png", 480, 295], "goalGatekoAnim": ["goal-gate-ko-anim.png", 576, 384], "goalGatekpAnim": ["goal-gate-kp-anim.png", 512, 468], "goalGatekrAnim": ["goal-gate-kr-anim.png", 510, 478], "roomSwimAnim": ["room-swim-anim.png", 552, 251], "roomGlowAnim": ["room-glow-anim.png", 512, 254], "roomTreeAnim": ["room-tree-anim.png", 516, 154], "roomCoinsAnim": ["room-coins-anim.png", 480, 181], "roomRainAnim": ["room-rain-anim.png", 526, 245], "roomCannonAnim": ["room-cannon-anim.png", 514, 329], "goalMistAnim": ["goal-mist-anim.png", 524, 270], "goalSpecialAnim": ["goal-special-anim.png", 570, 266], "itemFireAnim": ["item-fire-anim.png", 576, 339], "itemKetupatAnim": ["item-ketupat-anim.png", 576, 231], "itemOneUpAnim": ["item-oneup-anim.png", 514, 225], "itemWauAnim": ["item-wau-anim.png", 516, 188], "hudPanel": ["hud-panel-anim.png", 668, 304], "hudTimer": ["hud-timer-anim.png", 487, 194], "hudPill": ["hud-pill-anim.png", 394, 180], "hudGear": ["hud-gear-anim.png", 194, 188], "hudPortrait": ["hud-portrait-anim.png", 256, 306], "titleBird": ["title-bird.png", 445, 366], "titleCapybara": ["title-capybara.png", 412, 514], "titleMochi": ["title-mochi.png", 528, 606], "titleMochi2": ["title-mochi-2.png", 528, 606], "titleMochi3": ["title-mochi-3.png", 528, 606], "titleBulldog": ["title-bulldog.png", 475, 459],
+                  "pad": ["pad.png", 192], "padStick": ["pad-stick.png", 288], "fxDust": ["fx-dust.png", 300, 89], "fxPaw": ["fx-paw.png", 440, 194], "fxHurt": ["fx-hurt.png", 440, 254], "fxSlash": ["fx-slash.png", 200, 168], "fxHand": ["fx-hand.png", 72, 200], "fxKick": ["fx-kick.png", 300, 197], "fxWhirl": ["fx-whirl.png", 300, 228], "fxFire": ["fx-fire.png", 440, 100], "fxBurst": ["fx-burst.png", 300, 202], "fxGust": ["fx-gust.png", 220, 350], "fxItem": ["fx-item.png", 130, 191], "kpLife": ["kp-life.png", 72, 77], "koLife": ["ko-life.png", 104, 96], "kbLife": ["kb-life.png", 200, 97], "mapPlaces": ["map-places.png", 400, 330], "mapPlacesOff": ["map-places-off.png", 400, 330], "mapStop": ["map-stop.png", 256, 212], "mapMochi": ["map-mochi.png", 232, 213], "kpCoinSpin": ["kp-coin-spin.png", 192], "portalSheet": ["portal-sheet.png", 444, 340], "kpGate": ["kp-gate.png", 445, 540], "koGate": ["ko-gate.png", 937, 540], "kbGate": ["kb-gate.png", 890, 540], "krGate": ["kr-gate.png", 507, 540], "kmGate": ["km-gate.png", 748, 540], "level5Card": ["level5-card-anim.png", 600, 364], "down5Anim": ["down-5-anim.png", 480, 282], "goal5Anim": ["goal-5-anim.png", 480, 302], "roomRaftAnim": ["room-raft-anim.png", 506, 227], "goalGatekmAnim": ["goal-gate-km-anim.png", 518, 417], "level1Card": ["level1-card-anim.png", 760, 272], "level2Card": ["level2-card-anim.png", 600, 392], "level3Card": ["level3-card-anim.png", 600, 389], "level4Card": ["level4-card-anim.png", 600, 396],
+                  "down1Anim": ["down-1-anim.png", 480, 299], "down2Anim": ["down-2-anim.png", 480, 259], "down3Anim": ["down-3-anim.png", 496, 281], "down4Anim": ["down-4-anim.png", 516, 321], "goal1Anim": ["goal-1-anim.png", 528, 256], "goal2Anim": ["goal-2-anim.png", 538, 330], "goal3Anim": ["goal-3-anim.png", 510, 270], "goal4Anim": ["goal-4-anim.png", 480, 281], "goalCheckpointAnim": ["goal-checkpoint-anim.png", 576, 341], "goalGatekbAnim": ["goal-gate-kb-anim.png", 480, 295], "goalGatekoAnim": ["goal-gate-ko-anim.png", 576, 384], "goalGatekpAnim": ["goal-gate-kp-anim.png", 512, 468], "goalGatekrAnim": ["goal-gate-kr-anim.png", 510, 478], "roomSwimAnim": ["room-swim-anim.png", 552, 251], "roomGlowAnim": ["room-glow-anim.png", 512, 254], "roomTreeAnim": ["room-tree-anim.png", 516, 154], "roomCoinsAnim": ["room-coins-anim.png", 480, 181], "roomRainAnim": ["room-rain-anim.png", 526, 245], "roomCannonAnim": ["room-cannon-anim.png", 514, 329], "goalMistAnim": ["goal-mist-anim.png", 524, 270], "goalSpecialAnim": ["goal-special-anim.png", 570, 266], "itemFireAnim": ["item-fire-anim.png", 508, 228], "itemKetupatAnim": ["item-ketupat-anim.png", 576, 231], "itemOneUpAnim": ["item-oneup-anim.png", 514, 225], "itemWauAnim": ["item-wau-anim.png", 516, 188], "hudPanel": ["hud-panel-anim.png", 668, 304], "hudTimer": ["hud-timer-anim.png", 487, 194], "hudPill": ["hud-pill-anim.png", 394, 180], "hudGear": ["hud-gear-anim.png", 194, 188], "hudPortrait": ["hud-portrait-anim.png", 256, 306], "titleBird": ["title-bird.png", 445, 366], "titleCapybara": ["title-capybara.png", 412, 514], "titleMochi": ["title-mochi.png", 528, 606], "titleMochi2": ["title-mochi-2.png", 528, 606], "titleMochi3": ["title-mochi-3.png", 528, 606], "titleBulldog": ["title-bulldog.png", 475, 459],
                   "clearSign": ["clear-sign-anim.png", 580, 167], "clearBar": ["clear-bar-anim.png", 579, 58], "clearBest": ["clear-best-anim.png", 142, 48], "clearNext": ["clear-next-anim.png", 260, 66], "clearAgain": ["clear-again-anim.png", 245, 66],
                   "overSign": ["over-sign-anim.png", 580, 170], "overPlank": ["over-plank-anim.png", 568, 56], "overGo": ["over-go-anim.png", 264, 67], "overRestart": ["over-restart-anim.png", 264, 67]}
 }
@@ -274,8 +281,11 @@ const ARENA_JUMP_V = JUMP_V * Math.sqrt(PLAT.G_HOLD / GRAVITY);
 
 const HERO_HP = 5;
 const BOSS_LEASH = 700;   // hero this far while chased: the boss gives up, goes home and heals (more than half the 960 view, so off screen)
+// the claw marks of each move: from Mochi's feet (px, facing right), how wide, turned by (degrees)
+const SLASH = { attack: [80, -54, 74, 0], attack2: [62, -58, 130, -12, "fxKick"], attack3: [78, -56, 170, 0, "fxKick"], airkick: [70, -72, 150, -6, "fxKick"] };
 const HERO_REACH = 87;    // how far in front of the cat's centre a punch lands: the fist (77 px) and a little more
-const COMBO = ["attack", "attack2"]; // the cat's moves in turn: a punch, then a front kick
+const COMBO = ["attack", "attack2", "attack3"]; // the cat's moves in turn: a punch, a front kick, then a whirl into a claw strike
+const MOVES = [...COMBO, "airkick"], STRONG = "attack3"; // airkick: any attack in the air; STRONG: takes two hits off and throws small ones back
 const COMBO_GAP = 600;
 const ATTACK_BUFFER = 350; // ms a tap of X waits for Mochi to be free   // ms after a move ends in which the next press goes on to the next move
 // a move answers the press at once: its swish sounds on the press, its wind-up (to the strike frame) plays ATTACK_WINDUP
@@ -393,13 +403,14 @@ const HUD_K = 0.8; // the whole top HUD at this size
 const HUD_S = 0.8 * HUD_K; // the Mochi panel is laid out at full size below, then drawn at this scale from the top-left corner
 const HUD_DX = 8.4, HUD_DY = 7.7; // screen px the panel is nudged in by, so the stars on its top-left stay on screen
 const PORTRAIT_X = 59.2 + HUD_DX / HUD_S, PORTRAIT_Y = 55.5 + HUD_DY / HUD_S, PAW_X = 134.6 + HUD_DX / HUD_S, PAW_Y = 65.8 + HUD_DY / HUD_S, PAW_GAP = 27.9;
-const POWER_X = 250, POWER_Y = 122; // the power-up's icon (platform levels), under the mana bar's end, in the panel's px
+const POWER_X = 226, POWER_Y = 162; // the power-up's icon and its count (platform levels), under the mana bar's end, in the panel's px
 const LIVES_X = 262, LIVES_Y = 47; // the lives count (platform levels): right edge on the name plate, in the panel's px
 const PANEL_X = -8.25 * HUD_K + HUD_DX, PANEL_Y = -14.5 * HUD_K + HUD_DY, PANEL_S = 0.373 * HUD_K;
 const GEAR_X = 28 * HUD_K, GEAR_Y = 36 * HUD_K + 8, GEAR_R = 19 * HUD_K; // the ⚙ settings button: centre (in from the right edge) and radius
 const HUD_BOTTOM = 170; // the HUD's pieces end above this line (the boss's bar is drawn by itself)
 const GEAR_S = 0.28 * HUD_K, ROW_S = 0.36 * HUD_K; // hudGear piece scale (its centre is 98,98); timer and counter pills along the top
-const PAD_FRAME = { left: 0, right: 1, run: 2, jump: 3, claw: 4, gear: 5 }; // pad.png: one button per 192 px cell
+const PRESS_AT = { X: "attackAt", J: "attackAt", C: "fireAt", K: "fireAt" }; // when each key of a blow last went down
+const PAD_FRAME = { left: 0, right: 1, run: 2, jump: 3, claw: 4, gear: 5, fire: 6 }; // pad.png: one button per 192 px cell
 // the round badge on a plate with a count (countPlate): its middle and its radius as shares of the plate
 const BADGE = { goalMist: [0.846, 0.49, 0.1], roomCoins: [0.128, 0.532, 0.107] };
 // the boss's health bar, long and thin at the top under the clock, with its name over it (hud-bossbar.png, build_hud3.py bossbar): the frame's size
@@ -682,7 +693,7 @@ class Game extends Phaser.Scene {
     if (!this.started) return key => menu.test(key) || /^(btn|kpSky|kpLife|kpCoin$|kpMist$)/.test(key); // the levels' own, borrowed: buttons, sky, butterflies, a coin and a Mist for the map's board
     const n = String(this.levelN), L = this.L, art = this.plat ? L.art || "kp" : null;
     const cast = [this.BC.atlas, L.monster?.atlas, ...(L.data?.enemies || []).map(e => PLAT_ENEMY[e.type].atlas.find(a => a in ASSETS.atlas))];
-    const atlases = new Set(["hero", "heroIdle", ...cast, ...cast.map(a => a + "Idle")]);
+    const atlases = new Set(["hero", "heroIdle", "heroMoves", "heroPower", ...cast, ...cast.map(a => a + "Idle")]);
     return key => {
       if (key in ASSETS.atlas) return atlases.has(key);
       if (key === "mapClose") return true; // borrowed: the way out of the puzzle
@@ -758,7 +769,7 @@ class Game extends Phaser.Scene {
 
   createAnims() {
     // every atlas lists its animations in its JSON meta (build_final.py, build_boss.py, build_poses.py): the cat's are
-    // (and heroIdle's, her long idle in its own atlas) named as they are, the others "<atlas>_<name>" so they never
+    // (and those of heroIdle, her long idle, and heroMoves, build_moves.py) named as they are, the others "<atlas>_<name>" so they never
     // clash. Frames are names played at fps, or [name, ms]. A monster's long idle in its own atlas ("buffaloIdle",
     // build_monsters_asf.py OWN_IDLE) plays as its monster's: "buffalo_idle"
     // Animations are global: kept across restarts while their atlas is
@@ -766,7 +777,7 @@ class Game extends Phaser.Scene {
       const base = atlas !== "heroIdle" && atlas.endsWith("Idle") ? atlas.slice(0, -4) : atlas;
       for (const [name, a] of Object.entries(this.textures.get(atlas).customData.meta.animations)) {
         const frames = a.frames.map(f => Array.isArray(f) ? { key: atlas, frame: f[0], duration: f[1] } : { key: atlas, frame: f });
-        const key = atlas === "hero" || atlas === "heroIdle" ? name : `${base}_${name}`;
+        const key = /^hero(Idle|Moves)?$/.test(atlas) ? name : `${base}_${name}`;
         if (!this.anims.exists(key)) this.anims.create({ key, frames, frameRate: a.fps || 1000, repeat: a.loop ? -1 : 0 });
       }
     }
@@ -792,13 +803,13 @@ class Game extends Phaser.Scene {
   }
 
   buildInput() {
-    this.keys = this.input.keyboard.addKeys("LEFT,RIGHT,UP,DOWN,SHIFT,SPACE,ENTER,ESC,X,Z,J,A,D,W,S,R,M");
+    this.keys = this.input.keyboard.addKeys("LEFT,RIGHT,UP,DOWN,SHIFT,SPACE,ENTER,ESC,X,Z,J,C,K,A,D,W,S,R,M");
     this.input.keyboard.addCapture("LEFT,RIGHT,UP,DOWN,SPACE"); // keep the page from scrolling
     this.input.keyboard.on("keydown", () => { this.lastInput = this.time.now; });
-    // X/J are kept by the time they went down: JustDown loses a tap released before the next frame reads it,
+    // the claw's and the fire's keys are kept by the time they went down: JustDown loses a tap released before the next frame reads it,
     // and a tap made in the last moments of a punch must still throw the next one
-    this.attackAt = -Infinity;
-    for (const c of ["X", "J"]) this.input.keyboard.on("keydown-" + c, e => { if (!e.repeat) this.attackAt = this.time.now; });
+    this.attackAt = this.fireAt = this.throwAt = -Infinity;
+    for (const c in PRESS_AT) this.input.keyboard.on("keydown-" + c, e => { if (!e.repeat) this[PRESS_AT[c]] = this.time.now; });
     // menus, the select screen and the win card answer taps and clicks; phones also get on-screen buttons in play
     this.input.addPointer(2); // three fingers at once: walk, run and jump/claw together
     this.input.on("pointerdown", p => { this.onTap(p); this.padPress(p); });
@@ -845,13 +856,13 @@ class Game extends Phaser.Scene {
     this.lastInput = this.time.now; // the idle-to-sleep timer starts now
     this.combo = 0; this.comboEnd = -Infinity; // which move of COMBO came last, and when it ended
     this.hero.on("animationcomplete", a => {
-      if (COMBO.includes(a.key)) this.comboEnd = this.time.now;
-      if (a.key === this.busy || (this.busy === "attack" && COMBO.includes(a.key))) this.busy = null;
+      if (MOVES.includes(a.key)) this.comboEnd = this.time.now;
+      if (a.key === this.busy || (this.busy === "attack" && MOVES.includes(a.key))) this.busy = null;
     });
     // each move lands on the frame the atlas names as its strike (the fist first at full reach)
-    const moves = this.textures.get("hero").customData.meta.animations;
+    const moves = Object.assign({}, ...["hero", "heroMoves"].map(a => this.textures.get(a).customData.meta.animations));
     this.hero.on("animationupdate", (a, f) => {
-      if (!COMBO.includes(a.key) || f.textureFrame !== moves[a.key].strike) return;
+      if (!MOVES.includes(a.key) || f.textureFrame !== moves[a.key].strike) return;
       this.heroStrike();
       this.hero.anims.timeScale = ATTACK_RECOVER; this.attackCancelAt = this.time.now + ATTACK_CANCEL;
     });
@@ -870,7 +881,7 @@ class Game extends Phaser.Scene {
   // taps press the same Phaser keys the keyboard does, so every key check in the game works for touch unchanged
   keyDown(name) {
     this.keys[name].onDown({ timeStamp: performance.now() }); this.lastInput = this.time.now;
-    if (name === "X" || name === "J") this.attackAt = this.time.now; // the on-screen button skips the keyboard events
+    if (PRESS_AT[name]) this[PRESS_AT[name]] = this.time.now; // the on-screen button skips the keyboard events
   }
   keyUp(name) { this.keys[name].onUp({ timeStamp: performance.now() }); }
   tapKey(name) { this.keyDown(name); setTimeout(() => this.keyUp(name), 100); } // held a moment: a release clears JustDown; not the scene clock, which stops while paused
@@ -927,12 +938,13 @@ class Game extends Phaser.Scene {
 
   // phones: laid out like Mobile Legends. Left: a joystick that stays in its place. Right: jump and
   // the big claw. See-through, in from the edges, fixed to the screen, shown only in play
-  // hold: pressed while the finger stays on it (jump: held for height); otherwise one tap per touch (claw)
+  // hold: pressed while the finger stays on it (jump: the kite, fire: the big one); otherwise one tap per touch
   buildPad() {
     this.pad = [
       { key: "STICK", dx: 152, dy: 104, r: 84, stick: true, kx: 0, ky: 0 }, // in from the corner like Mobile Legends: clear of the notch, under a resting thumb
       { key: "X", dx: -116, dy: 90, r: 48, icon: "claw" },
       { key: "SPACE", dx: -230, dy: 70, r: 40, icon: "jump", hold: true }, // held: the kite glides
+      { key: "C", dx: -124, dy: 200, r: 40, icon: "fire", hold: true }, // there with the fire power on; held: the big fire grows
     ];
     this.padTouch = new Map(); // pointer id -> the button under that finger
     this.stickHeld = new Set(); // keys the joystick is holding down
@@ -943,6 +955,8 @@ class Game extends Phaser.Scene {
     this.padBox.setVisible(this.started);
     this.layoutPad();
   }
+
+  padOn(b) { return b.icon !== "fire" || this.power === "fire"; }
 
   layoutPad() { // anchored to the bottom corners: the view's width follows the window
     const VW = this.viewW();
@@ -957,6 +971,7 @@ class Game extends Phaser.Scene {
     for (const b of this.pad) {
       const on = held.has(b), y = b.y + (on ? 2 : 0);
       if (b.stick) { this.drawStick(g, b, on); continue; }
+      if (!b.img.setVisible(this.padOn(b)).visible) continue;
       if (on) g.lineStyle(5, 0x3fffe8, 0.5).strokeCircle(b.x, y, b.r);
       b.img.setPosition(b.x, y).setDisplaySize(b.r * 2 * (on ? 0.93 : 1), b.r * 2 * (on ? 0.93 : 1)).setAlpha(on ? 0.9 : 0.55);
     }
@@ -979,7 +994,7 @@ class Game extends Phaser.Scene {
       this.padTouch.set(p.id, stick);
       return this.stickMove(stick, x, y);
     }
-    const b = this.pad.find(b => !b.stick && Math.hypot(x - b.x, y - b.y) < b.r * 1.25) || null; // a little slack around each button
+    const b = this.pad.find(b => !b.stick && this.padOn(b) && Math.hypot(x - b.x, y - b.y) < b.r * 1.25) || null; // a little slack around each button
     if (b === prev) return;
     if (prev) this.padLift(prev);
     if (b) {
@@ -1698,8 +1713,8 @@ class Game extends Phaser.Scene {
 
   // controls panel: one row per key, drawn as a keycap followed by its action
   buildControls(c, cx) {
-    const rows = this.touch ? [["Joystick", "Walk, push far to run"], ["↑", "Jump, again in the air: higher"], ["Joystick ↓", "Drop down, enter secrets"], ["Claw", "Attack  (25 mana)"]]
-      : [["A D / ← →", "Walk"], ["Shift", "Run"], ["Space", "Jump, again in the air: higher"], ["J / X", "Claw  (25 mana)"], ["Esc", "Pause"], ["M", "Sound on / off"]];
+    const rows = this.touch ? [["Joystick", "Walk, push far to run"], ["↑", "Jump, again in the air: higher"], ["Joystick ↓", "Drop down, enter secrets"], ["Claw", "Attack  (25 mana)"], ["Fire", "Fire power, hold: big"]]
+      : [["A D / ← →", "Walk"], ["Shift", "Run"], ["Space", "Jump, again in the air: higher"], ["J / X", "Claw  (25 mana)"], ["K / C", "Fire power, hold: big"], ["Esc", "Pause"], ["M", "Sound on / off"]];
     const pw = 360, ph = 40 + rows.length * 28, px = cx - pw / 2, py = 196;
     const g = this.add.graphics().fillStyle(0x0b2a30, 0.92).fillRoundedRect(px, py, pw, ph, 14).lineStyle(3, 0xf2c14e, 1).strokeRoundedRect(px, py, pw, ph, 14)
       .lineStyle(1, 0x3fd1c4, 0.6).strokeRoundedRect(px + 5, py + 5, pw - 10, ph - 10, 10);
@@ -2257,7 +2272,6 @@ class Game extends Phaser.Scene {
   hitHero(dir, dmg, x) {
     const h = this.hero;
     if (this.heroKO || this.down || this.time.now < this.invulnUntil) return;
-    if (this.plat && this.power) return this.losePower(dir, x);
     this.heroHP = Math.max(0, this.heroHP - dmg); this.safeFor(HERO_INVULN);
     this.sleeping = false;
     h.body.setVelocity(dir * 260, -220);
@@ -2287,13 +2301,14 @@ class Game extends Phaser.Scene {
   }
 
   // one claw hit on the boss; down: a boss level checks for monsters left, a platform level opens its gate
-  strikeBoss(stomped) {
+  strikeBoss(stomped, hits = 1) {
     const b = this.boss, h = this.hero, dx = b.x - h.x;
     if (this.plat) {
       if (this.bossMode === "wait" || this.time.now < this.bossSafe) return; // a shot from outside its arena, or in the talk; or it blinks from the last hit
       this.bossSafe = this.time.now + BOSS.SAFE;
     }
-    b.hp--;
+    const had = b.hp;
+    b.hp -= hits;
     this.impact(b, stomped ? h.x : h.x + Math.sign(dx) * 70, stomped ? h.y + 10 : h.y - 60, b.hp <= 0 ? 0.014 : 0.006); // a stomp: under the feet
     Sfx.hit();
     if (b.hp <= 0) {
@@ -2310,8 +2325,8 @@ class Game extends Phaser.Scene {
       this.bossMode = "hurt"; b.setFlipX(dx > 0).play(this.bk("hurt"));
       b.body.setVelocityX(Math.sign(dx) * 160);
     }
-    if (this.plat && b.hp > 0 && (this.BC.hp - b.hp) % BOSS.FEED === 0) this.spawnItem("ketupat", { x: b.x, home: GROUND - 90, D: { top: GROUND - 24 } }); // a paw back
-    this.drawHud(); this.bossLost();
+    if (this.plat && b.hp > 0 && Math.floor((this.BC.hp - b.hp) / BOSS.FEED) > Math.floor((this.BC.hp - had) / BOSS.FEED)) this.spawnItem("ketupat", { x: b.x, home: GROUND - 90, D: { top: GROUND - 24 } }); // a paw back
+    this.drawHud(); this.bossLost(had);
   }
 
   // the level is clear once the boss and every small monster are down: the win card, the next level opened
@@ -2398,8 +2413,29 @@ class Game extends Phaser.Scene {
     h.anims.stop(); h.setTexture("hero", "jump_" + i);
   }
 
-  // every attack, hit or miss, only sounds: drawn slashes, speed lines and starbursts looked worse than the plain move
-  strikeFx() { Sfx.punch(); }
+  // every attack, hit or miss: its sound and, going where Mochi goes, three teal claw marks at the paw or, for the kicks and
+  // the whirl, a shock wave (build_fx.py)
+  strikeFx() {
+    const h = this.hero, dir = h.flipX ? -1 : 1, [dx, dy, w, turn, key = "fxSlash"] = SLASH[h.anims.currentAnim.key];
+    Sfx.punch();
+    const s = this.fx(key, h.x, h.y, w).setFlipX(dir < 0).setAngle(turn * dir).setDepth(h.depth + 0.02);
+    s.anims.timeScale = 1.6; // over before the next move lands
+    this.keepOn(s, dx * dir, dy);
+  }
+
+  // the ribbon of wind she whirls up as she spins into the third blow (build_fx.py)
+  whirl() {
+    const h = this.hero, s = this.fx("fxWhirl", h.x, h.y, 145).setFlipX(h.flipX).setDepth(h.depth + 0.02);
+    s.anims.timeScale = 2; // gone as the blow lands
+    this.keepOn(s, 0, -44);
+  }
+
+  // s stays at s.off (dx, dy) from Mochi's feet for as long as it lives, moved right before each frame is drawn
+  keepOn(s, dx, dy) {
+    s.off = [dx, dy];
+    const follow = () => s.active ? s.setPosition(this.hero.x + s.off[0], this.hero.y + s.off[1]) : this.events.off("prerender", follow);
+    this.events.on("prerender", follow); follow();
+  }
 
   // hit feedback: the one hit flares, camera shake, a short hit-stop, and the drawn hit at the contact point, thrown the way the
   // blow goes: Mochi's own is a teal paw stamp, a blow to Mochi a coral crash with tufts of fur (build_fx.py)
@@ -2502,10 +2538,10 @@ class Game extends Phaser.Scene {
   }
 
   // the health just lost: pale gold for a moment, then it runs out to the left
-  bossLost() {
+  bossLost(had) {
     if (this.bossPlate.alpha < 1) return; // a plate is in its place
     const [x, y, w, h] = this.bossSlot, one = w / this.BC.hp;
-    const r = this.add.rectangle(x + one * Math.max(0, this.boss.hp), y, one, h, 0xf3cf73).setOrigin(0).setScrollFactor(0).setDepth(12);
+    const left = Math.max(0, this.boss.hp), r = this.add.rectangle(x + one * left, y, one * (had - left), h, 0xf3cf73).setOrigin(0).setScrollFactor(0).setDepth(12);
     this.tweens.add({ targets: r, scaleX: 0, delay: 380, duration: 380, ease: "Quad.easeIn", onComplete: () => r.destroy() });
   }
 
@@ -2517,26 +2553,28 @@ class Game extends Phaser.Scene {
     this.shadow.setPosition(h.x, GROUND + 2).setScale(s).setAlpha(s);
   }
 
-  attackPressed() { // an X/J tap from the last ATTACK_BUFFER ms, used up when read
-    if (this.time.now - this.attackAt > ATTACK_BUFFER) return false;
-    this.attackAt = -Infinity; return true;
+  attackPressed(at = "attackAt") { // an X/J tap from the last ATTACK_BUFFER ms, used up when read
+    if (this.time.now - this[at] > ATTACK_BUFFER) return false;
+    this[at] = -Infinity; return true;
   }
 
-  oneShot(key) {
+  // move: this one of MOVES, and the combo goes on from its first (the flying kick, the big fire's throw)
+  oneShot(key, move) {
     this.busy = key;
-    if (key === "attack") { // a press soon after the last move ended chains the next one: punch, kick
-      const moves = COMBO.filter(k => this.anims.exists(k));
-      this.combo = this.time.now - this.comboEnd < COMBO_GAP ? (this.combo + 1) % moves.length : 0;
-      key = moves[this.combo];
+    if (key === "attack") { // a press soon after the last move ended chains the next one: punch, kick, whirl
+      this.combo = !move && this.time.now - this.comboEnd < COMBO_GAP ? (this.combo + 1) % COMBO.length : 0;
+      key = move || COMBO[this.combo]; this.throwing = null;
     }
     this.hero.play(key);
-    if (COMBO.includes(key)) { this.hero.anims.timeScale = ATTACK_WINDUP; this.attackCancelAt = 0; Sfx.noise(0.08, 0.12, 2600, "bandpass", 0, 900); } // the swish on the press; the blow sounds at the strike
+    if (key === STRONG) this.whirl();
+    if (MOVES.includes(key)) { this.hero.anims.timeScale = ATTACK_WINDUP; this.attackCancelAt = 0; Sfx.noise(0.08, 0.12, 2600, "bandpass", 0, 900); } // the swish on the press; the blow sounds at the strike
   }
 
   // the follow-through after a strike gives way to moving, a jump or the next press (which then chains the combo)
   attackCancel(dir, now) {
     if (this.busy !== "attack" || !this.attackCancelAt || now < this.attackCancelAt) return;
-    if (dir || now - this.jumpBuffer < PLAT.BUFFER || now - this.attackAt <= ATTACK_BUFFER) { this.busy = null; this.comboEnd = now; this.attackCancelAt = 0; }
+    if (this.hero.anims.currentAnim.key === "airkick") dir = 0; // steering does not end it: landing does (updatePlat)
+    if (dir || now - this.jumpBuffer < PLAT.BUFFER || now - this.attackAt <= ATTACK_BUFFER || now - this.throwAt <= ATTACK_BUFFER) { this.busy = null; this.comboEnd = now; this.attackCancelAt = 0; }
   }
 
   playIf(key) {

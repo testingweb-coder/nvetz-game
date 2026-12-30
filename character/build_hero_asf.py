@@ -16,8 +16,9 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
-from build_hero_video import CELL_H, CELL_W, FEET_Y, IDLE_CX, IDLE_H, PADX, bbox, only_cat, pack, strip_fx
+from build_hero_video import CELL_H, CELL_W, FEET_Y, IDLE_CX, IDLE_H, PADX, bbox, only_cat, pack
 
 ASF = Path(__file__).resolve().parent / "asf"
 Q, K = ASF / "q" / "actions", ASF / "qk"
@@ -73,10 +74,14 @@ def frames(anim):
     return idx, [LOOP[anim][3]] * len(idx), True
 
 
-def load(anim, i, fx=False):
+def load(anim, i):
     f = REGISTERED[anim] / f"frame_{i:06d}.png" if anim in REGISTERED else KEYED[anim] / "frames-clean" / f"clean_{i:04d}.png"
     a = np.asarray(Image.open(f).convert("RGBA"))
-    return only_cat(strip_fx(a) if fx else a)  # drops Nexabot's watermark and the punch clip's sparks
+    a = only_cat(a)  # drops Nexabot's watermark
+    if anim in ("walk", "run"):  # the key took a spot of the ear's pink with the backdrop's: closed with the colour around it
+        y0, y1 = bbox(a)[1::2]; solid = a[..., 3] > 250; hole = ndimage.binary_fill_holes(solid) & ~solid; hole[y0 + (y1 - y0) * 3 // 10:] = False
+        near = ndimage.distance_transform_edt(hole, return_distances=False, return_indices=True); a[hole] = a[tuple(near)][hole]
+    return a
 
 
 def head_x(a):
@@ -85,12 +90,18 @@ def head_x(a):
     return np.nonzero(a[y0:y0 + (y1 - y0) * 3 // 10, :, 3] > 128)[1].mean()
 
 
-def place(a, cx, ground, S, own_feet=False):
-    """One frame into a cell: the clip's still pose centre (cx) on IDLE_CX, its ground on FEET_Y (own_feet: this
-    frame's own bottom)."""
-    x0, y0, x1, y1 = bbox(a)
-    p = Image.fromarray(a).crop((x0, y0, x1, y1))
+def place(a, cx, ground, S, box=None):
+    """One frame into a cell: the clip's still pose centre (cx) on IDLE_CX, its ground on FEET_Y. box: what is cut out, one
+    for a whole action (each frame's own box, rounded to px, shook the body whenever the tail moved); none: this
+    frame's own, standing on its own bottom."""
+    own_feet = box is None
+    x0, y0, x1, y1 = own = bbox(a)
+    p = Image.fromarray(a).crop(own)  # without the matte's faint haze around her
+    if box:
+        whole = Image.new("RGBA", (box[2] - box[0], box[3] - box[1])); whole.paste(p, (x0 - box[0], y0 - box[1]))
+        p, (x0, y0, x1, y1) = whole, box
     p = p.resize((max(1, round(p.width * S)), max(1, round(p.height * S))), Image.LANCZOS)
+    p.putalpha(p.getchannel("A").point(lambda v: v * (v > 20)))  # the resize's fringe, unseen, would widen the sheet
     x = round(PADX + IDLE_CX + (x0 - cx) * S)
     y = FEET_Y - p.height if own_feet else round(FEET_Y - (ground - y1) * S) - p.height
     if p.width > CELL_W or y < 0 or not 0 <= x <= CELL_W - p.width:
@@ -112,11 +123,12 @@ def main():
         idx, ms, loop = frames(anim)
         f0 = bbox(load(anim, 0))
         cx, ground, S = (f0[0] + f0[2]) / 2, f0[3], IDLE_H / (f0[3] - f0[1])
-        imgs = [load(anim, i, anim == "attack") for i in idx]
+        imgs = [load(anim, i) for i in idx]
+        bs = [bbox(a) for a in imgs]; box = (*(min(b[i] for b in bs) for i in (0, 1)), *(max(b[i] for b in bs) for i in (2, 3)))
         for k, a in enumerate(imgs):
             # the clip hops forward: each jump pose keeps its head where frame 0's head is, so she does not slide
             c = cx + head_x(a) - head_x(load(anim, 0)) if anim == "jump" else cx
-            cells.append(place(a, c, ground, S, own_feet=anim == "jump")); names.append(f"{anim}_{k}")
+            cells.append(place(a, c, ground, S, None if anim == "jump" else box)); names.append(f"{anim}_{k}")
         if anim == "jump":  # in the air the head stays level and only the legs move: the air poses' tops go to jump_1's
             first = len(cells) - len(imgs)
             top = bbox(np.asarray(cells[first + JUMP_AIR[0]]))[1]

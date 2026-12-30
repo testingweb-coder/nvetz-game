@@ -1573,7 +1573,7 @@ const PlatformMixin = {
   layoutPlatHud() {
     // GAP between pieces (their side sparkles included). Narrow views: the row (two 389-wide pills, the 473-wide
     // timer) shrinks to fit beside the Mochi panel
-    const GAP = 8, VW = this.viewW(), y = GEAR_Y, gearL = this.gearX() - 96 * GEAR_S;
+    const GAP = 8, VW = this.viewW(), y = GEAR_Y, gearL = this.gearX() - 96 * GEAR_S * this.gearK();
     const S = Math.min(ROW_S, (gearL - (PANEL_X + this.barW() + 657 * PANEL_S) - 4 * GAP) / 1251);
     for (const p of [this.timerPiece, this.coinPiece, this.flowerPiece]) p.setScale(S);
     // a pill whose art ends at right: returns its icon socket's centre x (art 1..390 wide, socket at 86,113)
@@ -2041,7 +2041,7 @@ const PlatformMixin = {
     Z.bar = this.add.graphics(); Z.barAt = [VW / 2 - 90, H - 13];
     Z.words = text(VW / 2, H - 34, "Susun gambar! Tekan dua keping untuk tukar tempat.", 17, "#fff3c4");
     Z.close = { x: VW - this.sideW() - 34, y: 32 };
-    c.add([Z.ring, Z.mark, Z.bar, Z.words, this.add.image(Z.close.x, Z.close.y, "mapClose").setDisplaySize(40, 40)]);
+    c.add([Z.ring, Z.mark, Z.bar, Z.words, this.add.image(Z.close.x, Z.close.y, "mapClose").setScale(this.roundR() / 60)]);
     if (Z.over) this.endPuzzle(Z.over === "won");
     this.paintPuzzle();
   },
@@ -2069,7 +2069,7 @@ const PlatformMixin = {
   tapPuzzle(x, y) {
     const Z = this.puzzle, i = Z.hit(x, y);
     if (Z.over) return this.leavePuzzle();
-    if (Math.hypot(x - Z.close.x, y - Z.close.y) < 28) return this.quitPuzzle();
+    if (Math.hypot(x - Z.close.x, y - Z.close.y) < Math.max(28, this.tapR())) return this.quitPuzzle();
     if (i >= 0) { Z.cur = i; this.pickPiece(i); }
   },
 

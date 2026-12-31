@@ -35,6 +35,14 @@ def key_clip(path):
     return np.dstack([img, a * 255]).astype(np.uint8)
 
 
+def key_unpink(path):
+    """for one with nothing pink or purple on it: the magenta left in its outline goes too"""
+    a = key_magenta_trim(path).astype(int)
+    spill = np.clip(np.minimum(a[..., 0], a[..., 2]) - a[..., 1], 0, None)
+    a[..., 0] -= spill; a[..., 2] -= spill
+    return a.astype(np.uint8)
+
+
 # master, its keyer, and the part kept (px of the master)
 WHO = {
     "mochi": ("talk-gen/mochi-angry.mp4", key_clip, (100, 0, 1100, 720)),
@@ -43,6 +51,7 @@ WHO = {
     "octopus": ("mon/octopus-master-2.png", key_magenta_trim, (60, 180, 1990, 1500)),
     "orangutan": ("mon/orangutan-master.png", key_magenta_trim, (420, 50, 880, 440)),
     "croc": ("mon/croc-master.png", key_magenta_trim, (600, 190, 1130, 600)),
+    "spider": ("mon/spider-master.png", key_unpink, (440, 150, 990, 572)),
 }
 
 

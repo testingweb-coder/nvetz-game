@@ -9,8 +9,9 @@ plate stays centred), and fades out at its edge: nothing that moves is cut off i
 -> final/<name>-anim.png, SHOWN cells of the size it prints (game.html's spritesheet table), played once by popPlate.
 """
 import functools, json, subprocess, sys, tempfile, glob
+import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage
 
 from teal import fire_plate
@@ -24,9 +25,10 @@ ROOM = (48, 72)  # most px added on each side, across and down
 FEATHER = 10  # px over which a cell fades at its edge
 MARK = np.s_[572:628, 1132:1188]  # the clip maker's faint corner mark
 OFF = {"goal-gate-kb": np.s_[115:, 472:]}  # bits of the old plate's net left beside the board: taken off every cell
-FROM = {"item-fire": 1.75, "room-glow": 2, "goal-gate-kp": 2.5, "goal-gate-kr": 1.3, "goal-gate-km": 1.6, "goal-5": 2}  # s into the clip where the plate is whole: room-glow began as its mushroom alone, item-fire with its old words
-LEAFY = {"goal-gate-kr", "goal-gate-km"}  # ferns: cut frond by frond
-WHOLE = {"goal-gate-kp", "goal-gate-kr", "goal-gate-km", "goal-5", "down-5"}  # the plate itself is a frame of the clip (build_rooms.py plate)
+FROM = {"item-fire": 1.75, "room-glow": 2, "goal-gate-kp": 2.5, "goal-gate-kr": 1.3, "goal-gate-km": 1.6, "goal-5": 2, "goal-6": 6.25, "down-6": 2, "goal-gate-kv": 1.75}  # s into the clip where the plate is whole: room-glow began as its mushroom alone, item-fire with its old words
+BACK = {"goal-gate-kv": 21, "goal-6": 15}  # that many frames, there and back: after them the old gate comes back into the clip, and a glare hides goal-6's crystals
+LEAFY = {"goal-gate-kr", "goal-gate-km", "goal-gate-kv"}  # ferns: cut frond by frond
+WHOLE = {"goal-gate-kp", "goal-gate-kr", "goal-gate-km", "goal-5", "down-5", "goal-gate-kv", "goal-6", "down-6", "room-chime"}  # the plate itself is a frame of the clip (build_rooms.py plate)
 NECK = 0.84  # the necklace over the FIRE PAW! plate's coin: a little larger than it, so none shows
 CLIP_K = 1280 / 1920  # the clip comes back 1280x720 for the 1920x1080 start frame
 
@@ -91,11 +93,43 @@ def room_key(img, name):
     return a
 
 
+@functools.lru_cache
+def first(name, i):
+    from build_select import ROOT, clip_frames
+    return clip_frames(ROOT / D / f"clip-{name}.mp4", (i + 5) / 24)[i]
+
+
+def eight_legs(f):
+    """down-6: KZMart gave the beaten spider ten legs. The two right of its head go (they hold still, the head rocks a little: found by
+    its eye and its fang); the rim under their feet is drawn on from the clean columns beside them"""
+    f = f.copy(); q = lambda *p: [(720 + x / 4, 190 + y / 4) for x, y in p]  # noqa: E731  measured on a crop four times as large
+    def at(x, y, w, h):  # where that bit of the clip's 48th frame is now: px it has moved
+        r = 16; m = cv2.matchTemplate(f[y - r:y + h + r, x - r:x + w + r].astype(np.uint8), first("down-6", 48)[y:y + h, x:x + w], cv2.TM_CCOEFF_NORMED)
+        return np.subtract(cv2.minMaxLoc(m)[3], r)
+    eye, fang = at(740, 262, 32, 48), at(742, 218, 20, 36)
+    head = [tuple(np.add(p, fang)) for p in q((138, 122), (150, 146), (166, 185), (172, 238))] + [tuple(np.add(p, eye)) for p in q((185, 262), (206, 305), (219, 365), (216, 420), (214, 470))]
+    im = Image.new("L", (1280, 720)); ImageDraw.Draw(im).polygon(head + q((262, 500), (262, 640), (660, 640), (660, 480), (420, 60), (200, 60)), fill=255)
+    on = np.asarray(im) > 0; on[319:] = False
+    f[on] = np.median(f[:8].reshape(-1, 3), 0)
+    for a, b, ya, yb in ((788, 821, 319, 323), (836, 882, 324, 320.5)):
+        for x in range(a + 1, b):
+            k = (x - a) / (b - a); y = np.arange(316, 344); d = y - (ya + (yb - ya) * k)
+            col = lambda c, y0: np.stack([np.interp(y0 + d, np.arange(720), f[:, c, i]) for i in range(3)], -1)  # noqa: E731,B023
+            f[316:344, x] = col(a, ya) * (1 - k) + col(b, yb) * k
+    return f
+
+
+FIX = {"down-6": eight_legs}
+
+
 def frames(name):
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(FROM.get(name, 0)), "-i", f"{D}/clip-{name}.mp4", "-t", str(SECS),
                         "-vf", f"fps={FPS}", f"{tmp}/%03d.png"], check=True)
-        return [np.asarray(Image.open(f).convert("RGB")).astype(np.float32) for f in sorted(glob.glob(f"{tmp}/*.png"))[:FRAMES]]
+        out = [np.asarray(Image.open(f).convert("RGB")).astype(np.float32) for f in sorted(glob.glob(f"{tmp}/*.png"))[:FRAMES]]
+        out = [FIX.get(name, np.asarray)(f) for f in out]
+        n = BACK.get(name)
+        return ((out[:n] + out[n - 2:0:-1]) * 3)[:FRAMES] if n else out
 
 
 def alone(a, img, dust):

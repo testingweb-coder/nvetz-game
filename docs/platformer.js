@@ -52,10 +52,11 @@ const PLAT = {
   SHELL_V: 470, SHELL_WAKE: 7000, SHELL_SAFE: 260,
   LEAF_V: 730, LEAF_TAP_V: 700, // a bouncy leaf's fling: jump held (G_HOLD, apex ~200 px), not held (G_FALL, ~110 px)
   FRUIT_WARN: 300, FRUIT_G: 1500, FRUIT_GAP: 2200, // a durian: shadow before it drops (ms), its fall, ms till the next
+  SPIKE_WARN: 650, SPIKE_H: 104, // a stalactite: how long it shakes before it drops (ms); how far it hangs into the view
   // the boss's arena: Mochi this far into its view starts it; how long the view takes to close in and open again (ms);
   // the story: ms a letter, then ms the finished line stays by itself
   ARENA_IN: 0.29, ARENA_MS: 750, STORY_LETTER: 26, TALK_UP: 100,
-  ROOM_CUT: 0.7, ROOM_FLOOR: 0.835, PORTAL_BACK: 300, PORTAL_H: 190, PORTAL_STEP: 22, GATE_H: { kp: 240, ko: 215, kb: 205, kr: 235, km: 235 }, // a secret room: copies of its picture's left 70% (no way out) before the whole picture; where Mochi's feet stand in it
+  ROOM_CUT: 0.7, ROOM_FLOOR: 0.835, PORTAL_BACK: 300, PORTAL_H: 190, PORTAL_STEP: 22, GATE_H: { kp: 240, ko: 215, kb: 205, kr: 235, km: 235, kv: 235 }, // a secret room: copies of its picture's left 70% (no way out) before the whole picture; where Mochi's feet stand in it
   // level 5's river, under every gap: its surface, px under the floor; an upturned boat (LV.platforms sink) goes down at SINK px/s under
   // Mochi and comes up at RISE; feet DROWN px under the floor are in too deep
   RIVER: 14, SINK: 62, RISE: 110, DROWN: 96,
@@ -68,6 +69,7 @@ const ROOMS = {
   rain: { mids: 0, zoom: 1.36, say: "COIN RAIN!", MS: 12000, GAP: 150 },                          // coins fall for MS, one every GAP
   cannon: { mids: 2, zoom: 1, say: "HOP INTO THE CANNON!", at: [300, 900, 1500], VX: 338, VY: 663, G: 1100 }, // shot along an arc of coins
   glow: { mids: 2, zoom: 1, say: "LIGHT UP THE MUSHROOMS!", at: [320, 660, 1000, 1340, 1680], DARK: 0.6 },    // bouncy; each one lit takes some dark away
+  chime: { mids: 2, zoom: 1, say: "REPEAT THE TUNE!", at: [420, 700, 980, 1260], TUNE: [3, 4, 5], NOTES: [392, 494, 587, 784], TINT: [0x4fe0e4, 0xffd24a, 0x8df07a, 0xff8a5a], BEAT: 620 }, // crystals sing a tune: strike or land on them in that order; notes a round, Hz, ms a note
   raft: { mids: 2, zoom: 1, say: "RIDE THE SAMPAN!", V: 112, DECK: 34, W: 176, ROW: 0.6 }, // the boat drifts to the way out by itself: px/s, its deck above the river's bed, its length, the deck's row in its picture
 };
 // the Special World's puzzle, by level: how its picture is cut (columns, rows), s to put it right, and what it tells
@@ -77,6 +79,7 @@ const PUZZLE = {
   3: { grid: [4, 3], time: 90, tell: "Ayah belayar seorang diri, ke sungai di hujung laut." },
   4: { grid: [4, 3], time: 90, tell: "Ayah masuk gerbang batu ni seorang diri. Demi aku." },
   5: { grid: [5, 3], time: 110, tell: "Ayah ikat loceng di dahan bakau, supaya aku jumpa jalan." },
+  6: { grid: [5, 4], time: 140, tell: "Ayah bagi kunci pada anak labah-labah. Dia tahu aku akan datang." },
 };
 const PUZZLE_COINS = 20, PUZZLE_FRAME = [480, 157, 584, 403]; // the inside of the frame in special-world.jpg: x, y, w, h
 // the boss's fight (bossTurn): a ketupat falls every so many hits; ms it draws back before a bite, ms it walks up before a move, ms it cannot be hit again after a hit, ms it does not
@@ -89,6 +92,7 @@ const BOSS_POSE = {
   octopus: { wind: "roar_7", leap: "roar_3", land: "roar_0", dash: ["roar_2", "roar_3", "roar_5", "roar_3"], aim: "attack_2", toss: "attack_10" },
   orangutan: { wind: "roar_1", leap: "roar_4", land: "roar_1", aim: "attack_2", toss: "attack_6" },
   croc: { wind: "attack_2", leap: "roar_7", land: "roar_1", dash: ["walk_0", "walk_6", "walk_12", "walk_18"], aim: "attack_2", toss: "attack_6" },
+  spider: { wind: "roar_1", leap: "roar_6", land: "roar_0", aim: "attack_2", toss: "attack_6" },
 };
 // S the scene, A this move's state, b the boss, P its poses, q its pace, less once it is quicker. A.left: rounds still to go
 const BOSS_ACT = {
@@ -201,6 +205,36 @@ const BOSS_ACT = {
       if (--A.left > 0) S.actStep("wind"); else S.actStep("rest", 1.8);
     }
   },
+  // up its thread and out of sight; its shadow follows Mochi, stops for a moment, and down it comes there. Quicker, its landing
+  // shakes stalactites loose
+  hang(S, A, b, P, q) {
+    const roof = PLAT.VIEW_TOP - 60, h = S.hero, thread = () => {
+      const top = PLAT.VIEW_TOP - PLAT.CAM_UP, end = b.y - 105 * S.BC.scale / 0.78;
+      (S.bossThread ??= S.add.rectangle(0, top, 3, 1, 0xf2f7fa).setOrigin(0.5, 0).setDepth(b.depth - 0.01)).setPosition(b.x - S.bossSide() * 26, top).setSize(3, Math.max(1, end - top));
+    };
+    if (A.step === "wind") {
+      if (!A.n++) { S.faceHero(); Sfx[S.BC.call](); }
+      b.setFrame(P.wind).setScale(S.BC.scale * 1.05, S.BC.scale * (1 - 0.12 * Math.min(1, A.t / 0.3)));
+      if (A.t > 0.45 * q) { b.setScale(S.BC.scale).setFrame(P.leap).body.setAllowGravity(false).setVelocity(0, -620); S.dust(b.x, GROUND, 6); Sfx.wind(); S.actStep("up"); }
+    } else if (A.step === "up") {
+      thread();
+      if (b.y > roof && A.t < 1.5) return;
+      S.markSpot(b.x); S.actStep("follow");
+    } else if (A.step === "follow") {
+      const still = A.t > 1.3 * q;
+      b.body.reset(still ? b.x : b.x + Phaser.Math.Clamp(S.bossClamp(h.x) - b.x, -4.4, 4.4) * Math.min(3, S.game.loop.delta / 16.7), roof);
+      S.bossSafe = S.time.now + 150; S.bossMark.x = b.x; thread();
+      if (still && !A.n++) { S.faceHero(); Sfx.noise(0.3, 0.2, 2600, "bandpass", 0, 700); }
+      if (A.t > 1.3 * q + 0.5) { b.setFrame(P.leap).body.setVelocityY(800); Sfx[S.BC.call](); S.actStep("drop"); }
+    } else {
+      thread(); S.bossTouch();
+      if (!b.body.blocked.down) return;
+      S.bossThread.destroy(); S.bossThread = null;
+      S.bossLand(true); b.setFrame(P.land);
+      if (S.bossMad) for (const [i, dx] of [-190, 190].entries()) S.fruits.push({ x: S.bossClamp(h.x + dx), next: S.time.now + 250 + i * 260, img: null, shadow: null, once: true });
+      if (--A.left > 0) S.actStep("wind"); else S.actStep("rest", 1.8);
+    }
+  },
   // beats its chest until the durians fall
   rain(S, A, b) {
     if (A.n) return void (A.t > 1.6 && S.actStep("rest", 1.4));
@@ -231,6 +265,9 @@ const PLAT_ENEMY = {
   mudskipper: { kind: "hop", atlas: ["mudskipper"], scale: 0.62, body: [100, 90], hp: 2, speed: 210, jump: 450, wake: 410 },
   horseshoe: { kind: "walk", atlas: ["horseshoe"], cell: [288, 270], scale: 0.5, body: [170, 125], hp: 3, speed: 70, shell: "kmShell", wide: 0.98 },
   kingfisher: { kind: "fly", atlas: ["kingfisher"], scale: 0.7, body: [110, 80], hp: 1, speed: 0 },
+  scorpion: { kind: "walk", atlas: ["scorpion"], scale: 0.62, body: [130, 90], hp: 2, speed: 105 },
+  cricket: { kind: "hop", atlas: ["cricket"], scale: 0.62, body: [100, 90], hp: 2, speed: 220, jump: 470, wake: 420 },
+  bat: { kind: "fly", atlas: ["bat"], scale: 0.68, body: [110, 80], hp: 1, speed: 0 },
 };
 // terrain art (character/build_kampung.py): the grass surface's row in kp-ground / kp-ledge-*, their size, the ledge's
 // lip past the block edge, the tile's width; kp-platform's grass surface row and grass width. The surface rows sit ~10
@@ -251,7 +288,9 @@ const KP = { TOP: 22, H: 128, LEDGE: 122, LIP: 12, TILE: 540, PLAT_TOP: 28, PLAT
 // a level's terrain and scenery art (LEVELS[n].art): key prefix, grass surface row of its ground (KP.TOP for kp).
 // The sky, coin, mist, flags and sign are kp's in every level; ko-platform is drawn on kp-platform's frame.
 const PLAT_ART = { kp: { TOP: 22 }, ko: { TOP: 26, behind: true, mirror: ["Mountains"] }, kb: { TOP: 41, mirror: ["Mountains"] },
-  kr: { TOP: 61, behind: true, mirror: ["Mountains", "Fields"] }, km: { TOP: 15, behind: true, mirror: ["Mountains", "Fields"] } }; // TOP: build_terrain.py prints ko's and kr's (straw and ferns stand above the feet)
+  kr: { TOP: 61, behind: true, mirror: ["Mountains", "Fields"] }, km: { TOP: 15, behind: true, mirror: ["Mountains", "Fields"] },
+  kv: { TOP: 6, behind: true, mirror: ["Sky", "Mountains", "Fields"], back: 0x3d4241, leaf: "kvWeb", face: 40, drop: "kvSpike", bits: 0xe4d8bc } }; // TOP: build_terrain.py prints ko's and kr's (straw and ferns stand above the feet)
+// back: the colour behind everything (the sky's top); leaf, drop: what flings Mochi up and what falls, where not a leaf and a durian; face: how far under the picture's top the leaf throws him; bits: what it breaks into
 // behind: raised blocks stand behind the floor, whose straw or moss covers their foot (kp's and kb's are drawn over it)
 
 // the scenery moves: the sky drifts (px/s), the front plants sway and water glints; hills, trees and houses stand still
@@ -260,7 +299,7 @@ const PLAT_ART = { kp: { TOP: 22 }, ko: { TOP: 26, behind: true, mirror: ["Mount
 // on every pixel there or (blue) only blue ones; fall: a waterfall's box (x0, y0, x1, y1), light running down it
 const SKY_DRIFT = 5;
 const WIND = {
-  kpFront: { top: 0.55, base: 0.95, amp: 7 }, koFront: { top: 0.65, base: 0.9, amp: 7 }, kbFront: { top: 0.55, base: 0.9, amp: 7 }, krFront: { top: 0.55, base: 0.95, amp: 7 }, kmFront: { top: 0.62, base: 0.97, amp: 7 },
+  kpFront: { top: 0.55, base: 0.95, amp: 7 }, koFront: { top: 0.65, base: 0.9, amp: 7 }, kbFront: { top: 0.55, base: 0.9, amp: 7 }, krFront: { top: 0.55, base: 0.95, amp: 7 }, kmFront: { top: 0.62, base: 0.97, amp: 7 }, kvFront: { top: 0.62, base: 0.95, amp: 5 },
   koMountains: { fall: [0.53, 0.38, 0.59, 0.82] }, krMountains: { fall: [0.735, 0.42, 0.765, 0.59] },
   kbMountains: { water: 0.54 }, krFields: { water: 0.6, blue: true }, kmMountains: { water: 0.62 }, kmFields: { water: 0.68 }, kmWater: { water: 0.06 },
 };
@@ -329,8 +368,10 @@ const PlatformMixin = {
     // copies its picture into a power-of-two canvas (4096 wide for these, the limit on many phones), and its
     // up-and-down repeat drew the picture's bottom row as a line along its top.
     // fy: share of the camera's rise the layer follows (the sky stays put on screen, the rest drop away by depth)
-    this.parallax = [["kpSky", 0.04, 0, -12, 1], [A + "Mountains", 0.18, 0.18, -11, 1], [A + "Fields", 0.42, 0.42, -10, 1], [A + "Front", 1.2, 1.2, 6, 0.5]].map(([key, f, fy, d, s]) => {
-      const t = this.textures.get(key).getSourceImage(), sky = key === "kpSky", h = sky ? PLAT.VIEW : H * s, sc = h / t.height;
+    // The cave has a wall of its own for a sky: it does not drift
+    const skyKey = this.textures.exists(A + "Sky") ? A + "Sky" : "kpSky";
+    this.parallax = [[skyKey, 0.04, 0, -12, 1], [A + "Mountains", 0.18, 0.18, -11, 1], [A + "Fields", 0.42, 0.42, -10, 1], [A + "Front", 1.2, 1.2, 6, 0.5]].map(([key, f, fy, d, s]) => {
+      const t = this.textures.get(key).getSourceImage(), sky = key === skyKey, h = sky ? PLAT.VIEW : H * s, sc = h / t.height;
       // mirror (PLAT_ART): a picture whose ends do not join: every other copy is drawn flipped, each end meets its mirror
       return { key, f, fy, d, sc, y0: sky ? PLAT.VIEW_TOP : H - h, tw: t.width * sc, imgs: [], pipe: windPipeline(this.game, key, t.width, t.height), mirror: PLAT_ART[A].mirror?.includes(key.slice(A.length)) };
     });
@@ -415,7 +456,7 @@ const PlatformMixin = {
     const w = x1 - x0 + 2 * KP.LIP, ends = ledge + tex("LedgeR");
     let n = Math.max(0, Math.round((w - ends) / TILE));
     if (n > 0 && w / (ends + n * TILE) < 0.75) n--; // squashing more than this crowds the rocks
-    const sx = w / (ends + n * TILE), TOP = PLAT_ART[A].TOP;
+    const sx = (w + (n + 1) / 2) / (ends + n * TILE), TOP = PLAT_ART[A].TOP; // the pieces lap half a px: edge to edge, a hairline showed between them
     // kp's picture is 106 px deep under the feet: a hill taller than that (top 164) would end in mid-air over the flat
     // fill, so it is drawn deeper, down to the floor's grass. A `behind` floor reaches the view's bottom the same way
     const deep = this.textures.get(A + "Ground").getSourceImage().height / ART - TOP;
@@ -425,8 +466,8 @@ const PlatformMixin = {
     // picture's bottom corners round off over a pit. Not behind a raised block, whose picture always reaches the
     // floor's grass: its rounded bottom corners showed the flat fill at the sides
     if (top >= GROUND && !PLAT_ART[A].behind) this.add.graphics().setDepth(-1).fillStyle(this.floorFill(A), 1).fillRect(x0 + 30, top + 80, x1 - x0 - 60, H - top);
-    this.add.image(x, y, A + "LedgeL").setOrigin(0).setScale(sx / ART, sy / ART).setDepth(d); x += ledge * sx;
-    for (let i = 0; i < n; i++, x += TILE * sx) this.add.image(x, y, A + "Ground").setOrigin(0).setScale(sx / ART, sy / ART).setDepth(d);
+    this.add.image(x, y, A + "LedgeL").setOrigin(0).setScale(sx / ART, sy / ART).setDepth(d); x += ledge * sx - 0.5;
+    for (let i = 0; i < n; i++, x += TILE * sx - 0.5) this.add.image(x, y, A + "Ground").setOrigin(0).setScale(sx / ART, sy / ART).setDepth(d);
     this.add.image(x, y, A + "LedgeR").setOrigin(0).setScale(sx / ART, sy / ART).setDepth(d);
   },
 
@@ -529,7 +570,7 @@ const PlatformMixin = {
     this.events.on("postupdate", this.aimCamera, this).once("shutdown", () => this.events.off("postupdate", this.aimCamera, this));
     // no pixel snapping here: it rounds Mochi and a moving platform separately, so a rider flickered by a pixel
     this.cameras.main.setRoundPixels(false);
-    this.cameras.main.setBackgroundColor(0x3494e1); // kp-sky's top colour: a rising camera can lead the sky by a pixel
+    this.cameras.main.setBackgroundColor(PLAT_ART[this.art].back ?? 0x3494e1); // kp-sky's top colour: a rising camera can lead the sky by a pixel
     this.createPlatHud();
     this.drawHud();
     this.lesson = null; this.lessons = []; this.learnt = new Set();
@@ -737,6 +778,7 @@ const PlatformMixin = {
     for (const b of this.blockGroup.getChildren().slice()) if (b.D.crate && this.overlaps(box, b.body)) this.breakCrate(b);
     for (const f of this.fruits) if (f.img && this.overlaps(box, { x: f.img.x - 22, y: f.img.y - 22, width: 44, height: 44 })) { this.addScore(PLAT.SCORE.crate, f.img.x, f.img.y - 30); this.smashFruit(f); }
     for (const s of this.bossShots) if (this.overlaps(box, { x: s.img.x - 20, y: s.img.y - 20, width: 40, height: 40 })) { this.addScore(PLAT.SCORE.crate, s.img.x, s.img.y - 30); this.breakShot(s); }
+    if (this.inRoom && this.room.bells) for (const c of this.room.bells) if (this.overlaps(box, { x: c.x - 38, y: GROUND - 118, width: 76, height: 118 }) && once(c)) this.ringBell(c);
     if (this.boss && this.bossMode !== "dead" && this.overlaps(box, this.boss.body) && once(this.boss)) this.strikeBoss(false, hits);
   },
 
@@ -1068,7 +1110,7 @@ const PlatformMixin = {
     this.heroHP = Math.max(0, this.heroHP - 1);
     this.drawHud(); this.hudHit(1); Sfx.yelp();
     if (this.river) this.splash(this.hero.x, GROUND + PLAT.RIVER);
-    if (this.heroHP <= 0) return this.gameOver(`Mochi fell into the ${this.river ? "river" : "paddy"}!`, true);
+    if (this.heroHP <= 0) return this.gameOver(`Mochi fell into the ${this.river ? "river" : this.art === "kv" ? "dark" : "paddy"}!`, true);
     this.cameras.main.flash(250, 255, 255, 255);
     this.placeAtRespawn();
   },
@@ -1391,7 +1433,7 @@ const PlatformMixin = {
 
   endAct() {
     this.boss.setScale(this.BC.scale).setAngle(0).body.setAllowGravity(true).setGravityY(0);
-    this.bossMark?.destroy(); this.bossMark = null;
+    this.bossMark?.destroy(); this.bossMark = null; this.bossThread?.destroy(); this.bossThread = null;
     this.bossMode = "chase"; this.bossReadyAt = this.time.now + 300;
   },
 
@@ -1409,7 +1451,7 @@ const PlatformMixin = {
     this.tweens.killTweensOf(b); this.surfaceBoss();
     b.setAlpha(1).setScale(this.BC.scale).setAngle(0).body.setAllowGravity(true).setGravityY(0);
     this.bossShadow.setScale(1);
-    this.bossShots?.forEach(s => s.img.destroy()); this.bossMark?.destroy();
+    this.bossShots?.forEach(s => s.img.destroy()); this.bossMark?.destroy(); this.bossThread?.destroy(); this.bossThread = null;
     this.fruits = this.fruits.filter(f => !f.once || void this.clearFruit(f));
     Object.assign(this, { bossShots: [], bossWaves: [], bossMark: null, bossAct: null, bossMad: false, bossBit: false, bossTurns: 0, bossSafe: 0, bossFirm: 0 });
   },
@@ -1649,13 +1691,17 @@ const PlatformMixin = {
   },
 
   // level 2's durians (LV.fruit: x): while Mochi is near, one falls at x again and again, its shadow showing first, past the monsters;
-  // level 4's bouncy leaves (LV.leaves: x): on the surface at x, they fling a Mochi landing on them high
+  // level 4's bouncy leaves (LV.leaves: x): on the surface at x, they fling a Mochi landing on them high. Level 6: stalactites, which
+  // hang from the roof and shake before they fall, and spiders' webs (PLAT_ART drop, leaf)
   createHazards() {
+    const { drop = "puDurian", leaf = "krLeaf", face = 10, bits = 0xd8d040 } = PLAT_ART[this.art];
+    this.drop = { key: drop, bits, hangs: drop === "kvSpike" };
     this.fruits = (this.LV.fruit || []).map(x => ({ x, next: 0, img: null, shadow: null }));
+    if (this.drop.hangs) for (const f of this.fruits) this.hangSpike(f);
     this.leaves = (this.LV.leaves || []).map(x => {
       const ground = this.surfaceTopAt(x, 160, true) ?? GROUND; // on the floor or a hill, like the secret props
-      const img = this.add.image(x, ground + 4, "krLeaf").setOrigin(0.5, 1).setScale(1 / ART).setDepth(1.6);
-      return { x, top: ground + 4 - img.displayHeight + 10, img, s: 1 / ART }; // the leaf's face is 10 px under the picture's top
+      const img = this.add.image(x, ground + 4, leaf).setOrigin(0.5, 1).setScale(1 / ART).setDepth(1.6);
+      return { x, top: ground + 4 - img.displayHeight + face, img, s: 1 / ART };
     });
     if (this.room?.play === "glow") this.leaves.push(...this.room.shrooms); // level 4's secret room: they fling the same way
   },
@@ -1677,29 +1723,44 @@ const PlatformMixin = {
         f.top = this.surfaceTopAt(f.x, -400) ?? H + 80;
         f.shadow = this.add.ellipse(f.x, f.top + 2, 56, 14, 0x000000, 0.28).setScale(0.15).setDepth(1);
         this.tweens.add({ targets: f.shadow, scale: 1, duration: PLAT.FRUIT_WARN + 750 });
-        f.dropAt = now + PLAT.FRUIT_WARN;
+        f.dropAt = now + (this.drop.hangs ? PLAT.SPIKE_WARN : PLAT.FRUIT_WARN);
+        if (this.drop.hangs) { if (!f.spike) this.hangSpike(f); Sfx.noise(0.35, 0.16, 700, "bandpass", 0, 300); }
+      }
+      if (f.spike && !f.img) { // hangs from the view's top edge, grown out again after a fall; shakes, dust trickling, before it lets go
+        const s = f.spike, shakes = f.shadow && now < f.dropAt;
+        f.out = Math.min(1, f.out + dt * (f.once ? 6 : 1.2));
+        s.setPosition(f.x + (shakes ? Math.sin(now / 14) * 2.6 : 0), top - 12 - (1 - f.out) * PLAT.SPIKE_H).setVisible(!this.inRoom);
+        if (shakes && now > (f.puff || 0)) { f.puff = now + 170; this.dust(f.x, top + PLAT.SPIKE_H * 0.6, 1); }
       }
       if (f.shadow && !f.img && now >= f.dropAt) {
-        f.img = this.add.image(f.x, top - 40, "puDurian").setScale(1 / ART).setDepth(2.5); f.vy = 0;
+        f.img = this.drop.hangs ? f.spike : this.add.image(f.x, top - 40, this.drop.key).setScale(1 / ART).setDepth(2.5); f.vy = 0; f.spike = null;
+        if (this.drop.hangs) f.img.setOrigin(0.5).setY(f.img.y + f.img.displayHeight / 2); // from its middle now, as a durian
         Sfx.tone(900, 500, 0.25, "sine", 0.05);
       }
       if (!f.img) continue;
-      f.vy += PLAT.FRUIT_G * dt; f.img.y += f.vy * dt; f.img.angle += 160 * dt;
-      const box = { x: f.img.x - 18, y: f.img.y - 18, width: 36, height: 36 };
+      f.vy += PLAT.FRUIT_G * dt; f.img.y += f.vy * dt; if (!this.drop.hangs) f.img.angle += 160 * dt;
+      const tall = this.drop.hangs ? f.img.displayHeight * 0.44 : 18, box = { x: f.img.x - 18, y: f.img.y - tall, width: 36, height: 2 * tall };
       if (!this.down && now >= this.invulnUntil && this.overlaps(box, this.inset(b, 12))) { this.hitHero(Math.sign(h.x - f.x) || 1, 1, f.x); this.smashFruit(f); continue; }
-      if (f.img.y + 20 >= f.top) this.smashFruit(f);
+      if (f.img.y + (this.drop.hangs ? f.img.displayHeight / 2 : 20) >= f.top) this.smashFruit(f);
     }
     this.fruits = this.fruits.filter(f => !(f.once && f.fell)); // the boss's
   },
 
   smashFruit(f) {
     const x = f.img.x, y = f.img.y;
-    Sfx.smash(); this.dust(x, y + 16, 6); this.sparkle(x, y, 0xd8d040, 6);
+    Sfx.smash(); this.dust(x, y + 16, 6); this.sparkle(x, y, this.drop.bits, 6);
     this.clearFruit(f); f.fell = true; f.next = this.time.now + PLAT.FRUIT_GAP + Math.random() * 600;
   },
 
   clearFruit(f) {
     f.img?.destroy(); f.shadow?.destroy(); f.img = null; f.shadow = null;
+    if (f.once) { f.spike?.destroy(); f.spike = null; } else if (this.drop.hangs && !f.spike) this.hangSpike(f);
+  },
+
+  // the stalactite of the fall spot f, still drawn back into the roof (updateHazards lets it out)
+  hangSpike(f) {
+    f.spike = this.add.image(f.x, -9999, this.drop.key).setOrigin(0.5, 0).setDepth(2.5); f.out = 0;
+    f.spike.setScale(PLAT.SPIKE_H / f.spike.height);
   },
 
   // the secret (LV.secret: { x, exit, prop, room, ladder, play }): the prop stands on the ground at x and again at exit. Down on it
@@ -1742,12 +1803,17 @@ const PlatformMixin = {
       img.body.setAllowGravity(false).setImmovable(true).setSize(img.width * 0.86, 40 / s).setOffset(img.width * 0.07, deck); img.body.friction.x = 0;
       R.boat = { img, x: img.x, y: img.y, boat: true, gone: false };
       this.secretCoins = [0, 1, 2, 3, 4].map(i => ({ arc: [f(330 + i * 330), f(530 + i * 330), i % 2 ? 230 : 190, i % 2 ? 110 : 70, 6] }));
+    } else if (S.play === "chime") {
+      this.softGlow();
+      R.bells = D.at.map((x, i) => {
+        const img = this.add.image(f(x), GROUND + 6, "puChime" + (i + 1)).setOrigin(0.5, 1).setDepth(1.6), s = 118 / img.height;
+        const lit = this.add.image(f(x), GROUND - 62, "softGlow").setDisplaySize(290, 290).setAlpha(0).setTint(D.TINT[i]).setBlendMode("ADD").setDepth(1.7);
+        return { i, x: f(x), top: GROUND - 92, img: img.setScale(s), s, bell: true, lit };
+      });
+      Object.assign(R, { round: 0, tune: [], step: 0, at: 0, sing: -1 });
+      this.secretCoins = [{ line: [f(130), f(290), 250, 4] }, { line: [f(1480), f(1760), 250, 6] }];
     } else {
-      if (!this.textures.exists("softGlow")) {
-        const t = this.textures.createCanvas("softGlow", 128, 128), g = t.getContext(), a = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-        a.addColorStop(0, "rgba(95,255,224,1)"); a.addColorStop(0.4, "rgba(95,255,224,0.4)"); a.addColorStop(1, "rgba(95,255,224,0)");
-        g.fillStyle = a; g.fillRect(0, 0, 128, 128); t.refresh();
-      }
+      this.softGlow();
       R.dark = veil(0x05030f, D.DARK, -8); R.lit = 0;
       R.shrooms = D.at.map(x => {
         const img = this.add.image(f(x), GROUND + 6, "puShroom").setOrigin(0.5, 1).setDepth(1.6), s = 96 / img.height;
@@ -1755,6 +1821,14 @@ const PlatformMixin = {
       });
       this.secretCoins = D.at.map(x => ({ line: [f(x - 40), f(x + 40), 70, 3] }));
     }
+  },
+
+  // a soft round light: mint for the mushrooms, white for the crystals, which tint it
+  softGlow() {
+    if (this.textures.exists("softGlow")) this.textures.remove("softGlow");
+    const t = this.textures.createCanvas("softGlow", 128, 128), g = t.getContext(), a = g.createRadialGradient(64, 64, 0, 64, 64, 64), c = this.LV.secret.play === "chime" ? "255,255,255" : "95,255,224";
+    a.addColorStop(0, `rgba(${c},1)`); a.addColorStop(0.4, `rgba(${c},0.4)`); a.addColorStop(1, `rgba(${c},0)`);
+    g.fillStyle = a; g.fillRect(0, 0, 128, 128); t.refresh();
   },
 
   // water: every press of jump (or holding it) is a stroke up; Mochi sinks slowly
@@ -1797,6 +1871,13 @@ const PlatformMixin = {
         this.splash(h.x, GROUND - D.DECK + 8); Sfx.yelp(); this.busy = null; this.lastGround = 0; b.reset(boat.center.x, boat.y - 90);
       } else if (!onGround && R.boat.gone && boat.right < this.ladderX + 46) h.x += D.V * dt; // the air drifts along with the boat: a jump comes down on it again
     }
+    if (R.play === "chime") {
+      this.singTune(now);
+      for (const c of R.bells) if (b.velocity.y > 60 && Math.abs(h.x - c.x) < 46 && b.prev.y + b.height <= c.top + 12 && b.bottom >= c.top) { // landed on: it rings and tosses Mochi up
+        b.y = c.top - b.height; b.setVelocityY(-PLAT.STOMP_V); this.jumping = true; this.jumpCut = false; this.lastGround = 0; this.airJump = true; this.jumpFrom = c.top;
+        this.ringBell(c);
+      }
+    }
     const s = R.shot;
     if (R.play !== "cannon" || this.busy === "hurt") return false;
     if (!s) {
@@ -1818,6 +1899,46 @@ const PlatformMixin = {
     if (onGround && now - s.fired > 250) { R.shot = null; return false; }
     this.jumpPose(true, now);
     return true;
+  },
+
+  // the crystals sing the round's tune, one lighting up after the other; then they wait for Mochi to ring it back
+  singTune(now) {
+    const R = this.room, D = R.D;
+    if (R.at && now >= R.at && R.sing < R.tune.length) {
+      if (R.sing >= 0) this.lightBell(R.bells[R.tune[R.sing]]);
+      R.sing++; R.at = now + D.BEAT;
+    }
+  },
+
+  lightBell(c, wrong) {
+    const f = ROOMS.chime.NOTES[c.i];
+    if (wrong) Sfx.tone(170, 120, 0.3, "sawtooth", 0.08); else { Sfx.tone(f, f, 0.5, "sine", 0.2); Sfx.tone(f * 2, f * 2, 0.3, "triangle", 0.06); }
+    this.tweens.killTweensOf([c.lit, c.img]); c.img.setScale(c.s); c.lit.setAlpha(wrong ? 0.25 : 0.95);
+    this.tweens.add({ targets: c.lit, alpha: 0, duration: 520, ease: "Quad.easeIn" });
+    this.tweens.add({ targets: c.img, scaleY: c.s * 1.08, duration: 90, yoyo: true, ease: "Quad.easeOut" });
+  },
+
+  // Mochi rang crystal c. The right one: on to the next note, coins at the end of each round, an extra life after the last;
+  // a wrong one: the same tune again
+  ringBell(c) {
+    const R = this.room, now = this.time.now;
+    if (R.won || !R.tune.length || R.sing < R.tune.length) return void this.lightBell(c); // not its turn yet: only the sound
+    if (R.tune[R.step] !== c.i) { this.lightBell(c, true); R.step = 0; R.sing = -1; R.at = now + 900; return; }
+    this.lightBell(c);
+    this.sparkle(c.x, c.top, ROOMS.chime.TINT[c.i], 8);
+    if (++R.step < R.tune.length) return;
+    for (let i = 0; i < 5; i++) this.time.delayedCall(200 + i * 90, () => { this.coinsTotal++; this.popCoin(c.x + (i - 2) * 30, c.top - 10); });
+    if (++R.round < R.D.TUNE.length) return this.newTune(now + 1500);
+    R.won = true; Sfx.checkpoint();
+    for (const [i, b] of R.bells.entries()) this.time.delayedCall(500 + i * 130, () => this.lightBell(b));
+    this.spawnItem("1up", { x: this.ladderX - 150, home: GROUND - 90, D: { top: GROUND - 24 } });
+  },
+
+  // no crystal twice running: the second flash could not be told from the first
+  newTune(at) {
+    const R = this.room, t = [];
+    while (t.length < R.D.TUNE[R.round]) { const i = Phaser.Math.Between(0, R.bells.length - 1); if (i !== t[t.length - 1]) t.push(i); }
+    Object.assign(R, { tune: t, step: 0, sing: -1, at });
   },
 
   splash(x, y) {
@@ -1893,6 +2014,7 @@ const PlatformMixin = {
       this.warping = false;
       const R = this.room;
       if (R.boat) { R.boat.gone = false; R.boat.img.body.reset(R.boat.x, R.boat.y); } // a second visit
+      if (R.play === "chime" && !R.won) this.newTune(this.time.now + 2200);
       if (R.play === "rain" && !R.until) { R.next = this.time.now + 700; R.until = R.next + R.D.MS; }
       this.roomSign(R.play[0].toUpperCase() + R.play.slice(1), 2600, R.D.say);
     });

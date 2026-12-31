@@ -24,6 +24,12 @@ RIVER = ("Finished background art for a 2D side-scrolling platform game, bright 
          "At the far right end a small lit wooden jetty with a short ladder and one warm hanging lantern. No boat, no moon, no characters, no animals, no people, no coins. "
          "One still illustration for the whole clip: nothing moves or appears, camera locked, no text, no border.")
 Path("secret-gen/room5.txt").write_text(RIVER, encoding="utf-8")
+Path("secret-gen/room6.txt").write_text(
+    "Finished background art for a 2D side-scrolling platform game, bright cel-shaded cartoon style, clean dark outlines, rich painted detail, seen straight from the side. "
+    "The lowest quarter of the picture is one flat level empty floor of smooth pale stone from the left edge to the right edge, with nothing standing on it. THE SCENE: the inside of one gigantic round hollow geode deep under a mountain: the whole curved back wall is lined with thousands of clear crystals, "
+    "deep blue in the shadows, bright sky blue and white where a soft light from above touches them, with bands of cream and honey-gold stone round the rim, calm and magical like a cathedral. The middle is a little darker and simple. "
+    "At the far right a round hole in the wall is open to bright golden daylight with a short wooden ladder up to it. No characters, no animals, no people, no coins, no purple. "
+    "One still illustration for the whole clip: nothing moves or appears, camera locked, no text, no border.", encoding="utf-8")
 for name, scene in ROOMS.items():
     Path(f"secret-gen/{name}.txt").write_text(ROOM.format(scene=scene) + STILL, encoding="utf-8")
 
@@ -50,6 +56,10 @@ CLUES = {
 Path("secret-gen/clue5.txt").write_text(
     f"One finished storybook illustration for a cartoon game, full picture from edge to edge, bright cel-shaded style, clean dark outlines, rich painted light. The photo shows THE FATHER, {FATHER}; it is only a character reference on blank paper: draw a new picture of him with the same face, colours and clothes. He is the only character: no other cat, no child, no animal. "
     "He stands large in the middle. THE SCENE: a mangrove river at night full of golden fireflies. The father stands in a small wooden sampan and ties a small golden bell with a teal ribbon to a mangrove branch above him with both hands, looking at it with a brave, loving, sad smile. A lantern glows in the boat, gold light on the dark teal water, arching roots on both sides. "
+    "One still picture for the whole clip: nothing moves, camera locked, no text.", encoding="utf-8")
+Path("secret-gen/clue6.txt").write_text(
+    f"One finished storybook illustration for a cartoon game, full picture from edge to edge, bright cel-shaded style, clean dark outlines, rich painted light. The photo shows THE FATHER, {FATHER}; draw a new picture of him with the same face, colours and clothes. He is the only cat; no person. "
+    "He kneels large in the middle. THE SCENE: a limestone cave with blue crystals and tall stalagmites, one warm beam of daylight from above. The father kneels, seen from the side, and with a gentle smile ties a brown cord with a small brass key round the neck of one little fluffy slate-blue baby spider with big friendly amber eyes, on a stone in front of him. His lantern stands beside him. Far behind them the cave opens on a tall waterfall. "
     "One still picture for the whole clip: nothing moves, camera locked, no text.", encoding="utf-8")
 for name, scene in CLUES.items():
     Path(f"secret-gen/{name}.txt").write_text(CLUE + scene + STILL, encoding="utf-8")

@@ -33,6 +33,15 @@ GATES = {
 }
 for name, (what, looks, shut, move, done) in GATES.items():
     Path(f"gate-gen/{name}.txt").write_text(LOOK.format(what=what) + looks + PAW + OPEN.format(shut=shut, move=move, done=done) + STILL.format(what="gate"), encoding="utf-8")
+# level 6 has no layout: painted from words alone (gen.sh)
+Path("gate-gen/gate6.txt").write_text(
+    "The whole background is one flat solid pure magenta (#FF00FF) from the first second to the last: no sky, no ground, no cave, no mist, no glow, no light rays, no shadow, no particles on it. "
+    "Richly painted 2D cartoon game art, clean dark outlines, deep light and shade, cracks and wax-like layers in the stone. "
+    "ONE cave gate for a 2D platform game, seen straight from the front, whole, in the middle of the picture, 640 pixels wide and 600 high, plain magenta all round it. "
+    "A pointed arch of pale cream and warm tan limestone, two thick columns that flow together at the top like melted wax, short stalactites hanging under the arch, clear blue crystal clusters at both feet. "
+    "At the top of the arch one round shiny gold coin with a cat's paw print. "
+    "The doorway is closed by six tall upright bars of shiny clear blue crystal with pointed tops, close side by side, deep blue behind them. "
+    "Camera locked, a still picture: nothing moves or appears. No people, no animals, no text, no pink, no purple.", encoding="utf-8")
 
 Path("gate-gen/portal.txt").write_text(LOOK.format(what="round magic portal") +
     "A ring of big carved pale grey stone blocks standing upright on two low stone steps, with flowing leaf carving in the stone, round gold studs with teal gems, and a thin bright gold inner rim. "
@@ -67,3 +76,6 @@ DOORS = {
 }
 for name, (what, fix, shut, move, done) in DOORS.items():
     Path(f"gate-gen/{name}.txt").write_text(SPRITE.format(what=what, fix=fix, shut=shut, move=move, done=done), encoding="utf-8")
+
+# the cave gate's inside starts dark, not lit: a brief of its own
+Path("gate-gen/door6.txt").write_text('A flat 2D game sprite on a flat solid pure magenta (#FF00FF) screen: the photo is the finished art of ONE cave gate, a limestone arch with a door of six blue crystal bars. Keep the arch, the gold paw coin, the stalactites and the crystals at its feet exactly as they are, same size, same place, never moving. ACTION: second 0 to 1, nothing moves, the crystal bars are up. Second 1 to 5, all six crystal bars with their cross rails sink straight down together, slowly and evenly, into the ground at the foot of the arch until nothing of them is left, while the dark inside of the arch lights up into one flat, plain, even sheet of warm golden-yellow light that fills the whole doorway. Second 5 to the end, nothing moves: the doorway is open and all golden. No scenery, path or view inside it. The light stays inside the arch. Camera locked on a tripod, no zoom, the whole gate stays in view. The magenta stays flat and even: no particles, sparkles, dust, rays, glow or shadow. No text, no characters.', encoding="utf-8")

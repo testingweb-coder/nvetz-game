@@ -1,4 +1,4 @@
-// Spreads hit-block rows along levels 1-5 (phase B): over plain ground only, clear of hills, platforms, coins, pits,
+// Spreads hit-block rows along levels 1-6 (phase B): over plain ground only, clear of hills, platforms, coins, pits,
 // flags, the sign, the gate and the boss arena; one row every ~SPACING px. Phase D: also the secret's entrance and
 // exit (a fifth of the way in, then 600+ px on: a short skip, not most of the level) and three hidden blocks (one a 1UP). Rewrites each level's
 // `secret:` and `blocks:` lines.
@@ -10,10 +10,10 @@ const S = 48, TOP = 162, SPACING = 300, EDGE = 110;
 const PATTERNS = ["CPcO", "oco", "cPc", "O", "ccCcc", "oPo", "cOc", "CoC"];
 // the secret's look per level: entrance prop, bonus room, the room picture's way out (share of its width), its play (platformer.js ROOMS), and where
 // the entrance stands (pinned, so moving coins cannot move it; level 4's: on top of the tree wall, reached by a bouncy leaf)
-const SECRET = { 1: ["puWell", "puRoom1", 0.85, 1730, "swim"], 2: ["puJar", "puRoom2", 0.97, 1330, "rain"], 3: ["puRock", "puRoom3", 0.86, 1990, "cannon"], 4: ["puStump", "puRoom4", 0.85, 1980, "glow"], 5: ["puTrap", "puRoom5", 0.88, 3110, "raft"] };
-const POWERS = { 1: ["fire", "ketupat", "wau"], 2: ["wau", "ketupat", "fire"], 3: ["ketupat", "fire", "wau"], 4: ["wau", "fire", "ketupat"], 5: ["fire", "wau", "ketupat"] };
+const SECRET = { 1: ["puWell", "puRoom1", 0.85, 1730, "swim"], 2: ["puJar", "puRoom2", 0.97, 1330, "rain"], 3: ["puRock", "puRoom3", 0.86, 1990, "cannon"], 4: ["puStump", "puRoom4", 0.85, 1980, "glow"], 5: ["puTrap", "puRoom5", 0.88, 3110, "raft"], 6: ["puGeode", "puRoom6", 0.86, 3070, "chime"] };
+const POWERS = { 1: ["fire", "ketupat", "wau"], 2: ["wau", "ketupat", "fire"], 3: ["ketupat", "fire", "wau"], 4: ["wau", "fire", "ketupat"], 5: ["fire", "wau", "ketupat"], 6: ["wau", "ketupat", "fire"] };
 
-for (const n of [1, 2, 3, 4, 5]) {
+for (const n of [1, 2, 3, 4, 5, 6]) {
   const path = `final/level${n}.js`, src = fs.readFileSync(path, "utf8");
   const L = eval(src.replace(/^const LEVEL\d+ =/m, "(") .replace(/};\s*$/, "})"));
   const coins = [];

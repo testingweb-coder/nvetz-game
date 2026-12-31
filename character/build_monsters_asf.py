@@ -35,7 +35,7 @@ CELL, CH, FEET, COLS = 192, 192, 180, 8  # cell width, height, feet line; build(
 # level 1's boss: game.html LEVELS[1].boss cell and feet. Wider than its old 320 px square: the lunge and the fallen
 # pose are longer than the standing buffalo
 SIZE = {"buffalo": (440, 320, 304), "goose": (440, 320, 304), "octopus": (440, 320, 304), "orangutan": (440, 320, 304),   # levels 2 to 4's bosses the same
-        "croc": (512, 320, 304),  # its bite stretches it half as long again
+        "croc": (512, 320, 304), "spider": (512, 320, 304),  # the crocodile's bite stretches it half as long again
         "horseshoe": (288, 288, 270)}  # half as large again as the other monsters': its long tail takes half the width (platformer.js createEnemies)
 
 # game action: (ASF set/action, how to cut, ms each). Cuts: ("loop", shortest, longest cycle) or
@@ -123,23 +123,41 @@ SRC = {
              "attack": ("croc-w/attack", ("shot", 12), 60),
              "hurt": ("croc-w/defeat", ("recoil", 5, 34), 70),
              "faint": ("croc-w/defeat", ("fall", 14), 90)},
+    # level 6
+    "cricket": {"idle": ("cricket-w/idle", ("loop", 36, 100), 1000 / 24),
+                "hurt": ("cricket-w/hurt", ("shot", 7), 70),
+                "faint": ("cricket-w/defeat", ("fall", 12), 80)},
+    "scorpion": {"walk": ("scorpion-w/walk", ("loop", 12, 40), 1000 / 24),
+                 "hurt": ("scorpion-w/hurt", ("shot", 7), 70),
+                 "faint": ("scorpion-w/defeat", ("fall", 12), 80)},
+    "bat": {"fly": ("bat-w/walk", ("loop", 8, 40), 1000 / 24),
+            "hurt": ("bat-w/hurt", ("shot", 7), 70),
+            "faint": ("bat-w/defeat", ("fall", 12), 80)},
+    "spider": {"idle": ("spider-w/idle", ("loop", 48, 95), 1000 / 24),
+               "walk": ("spider-w/walk", ("loop", 20, 40), 1000 / 24),
+               "roar": ("spider-w/cast", ("shot", 15), 80),
+               "attack": ("spider-w/attack", ("shot", 12), 60),
+               "hurt": ("spider-w/defeat", ("recoil", 5, 34), 70),
+               "faint": ("spider-w/defeat", ("fall", 14), 90)},
 }
-OWN_IDLE = {"buffalo": ("idle",), "goose": ("idle",), "octopus": ("idle",), "orangutan": ("idle",), "croc": ("idle",)}  # these in final/<name>-idle.png (atlas "<name>Idle" in game.html): no room in the main one
+OWN_IDLE = {"buffalo": ("idle",), "goose": ("idle",), "octopus": ("idle",), "orangutan": ("idle",), "croc": ("idle",), "spider": ("idle",)}  # these in final/<name>-idle.png (atlas "<name>Idle" in game.html): no room in the main one
 # the squirrel's hop poses (platformer.js sets them by name) from its jump: crouch, leap (highest), land
-HOP = {"squirrel": "squirrel-w/jump", "rooster": "rooster-w/jump", "monkey": "monkey-w/jump", "mudskipper": "mudskipper-w/jump", "seahorse": "seahorse-w/jump"}
+HOP = {"squirrel": "squirrel-w/jump", "rooster": "rooster-w/jump", "monkey": "monkey-w/jump", "mudskipper": "mudskipper-w/jump", "seahorse": "seahorse-w/jump", "cricket": "cricket-w/jump"}
 # level 2 has no old atlas to match: the master pose's width in cell px (heights ~120, 150, 140, 270)
 WANT = {"duckling": 75, "rooster": 116, "turkey": 123, "goose": 193, "crab": 110, "turtle": 130, "seagull": 110, "octopus": 210, "seahorse": 84,
         "monkey": 128, "pangolin": 175, "hornbill": 125, "orangutan": 162,
-        "mudskipper": 135, "horseshoe": 276, "kingfisher": 150, "croc": 324}
+        "mudskipper": 135, "horseshoe": 276, "kingfisher": 150, "croc": 324,
+        "cricket": 150, "scorpion": 150, "bat": 160, "spider": 330}
 STEADY = {("buffalo", "walk")}  # the clip walks in place but sways back and forth: each frame shifted so its torso stays put
 # area grows for real here (wings spread), not a generator zoom: frames are not scaled back. (The defeats are zooms:
 # the goose's grew 2x, like the buffalo's, and drew it lying twice its size.)
 NOZOOM = {("goose", "roar"), ("orangutan", "roar"), ("hornbill", "fly"), ("hornbill", "hurt"), ("hornbill", "faint"),
-          ("croc", "roar"), ("kingfisher", "fly"), ("kingfisher", "hurt"), ("kingfisher", "faint")}
+          ("croc", "roar"), ("kingfisher", "fly"), ("kingfisher", "hurt"), ("kingfisher", "faint"),
+          ("spider", "roar"), ("bat", "fly"), ("bat", "hurt"), ("bat", "faint")}
 # a shot cut by hand: (first, last) frame, or the frames in order. rooster hurt: a second rooster runs in at 23-32; the squawk after is the hurt
-RANGE = {("seahorse", "hurt"): (5, 36), ("seahorse", "faint"): (48, 84), ("rooster", "hurt"): (33, 50), ("crab", "hurt"): (27, 49), ("monkey", "hurt"): (21, 32), ("hornbill", "hurt"): (8, 30),
+RANGE = {("cricket", "hurt"): (12, 27), ("scorpion", "hurt"): [22, 23, 24, 25, 26, 27, 30], ("spider", "roar"): (3, 57), ("spider", "attack"): (8, 58), ("scorpion", "faint"): [6, 12, 21, 27, 30, 33, 36, 39, 42, 45, 48, 54], ("spider", "hurt"): [7, 8, 9, 20, 21, 23, 25, 28, 39], ("spider", "faint"): [9, 20, 22, 24, 33, 42, 66, 72, 75, 78, 81, 84, 87, 93], ("bat", "hurt"): (29, 46), ("bat", "faint"): (18, 57), ("seahorse", "hurt"): (5, 36), ("seahorse", "faint"): (48, 84), ("rooster", "hurt"): (33, 50), ("crab", "hurt"): (27, 49), ("monkey", "hurt"): (21, 32), ("hornbill", "hurt"): (8, 30),
          ("orangutan", "attack"): [7, 12, 16, 20, 24, 26, 30, 36, 44, 51, 58, 65], ("orangutan", "hurt"): [22, 27, 31, 35, 37, 33, 28, 23]}  # monkey: a fist and a burst before 21; crab: frame 26 has an orange flame swoosh; orangutan: 27-29 of its swing have a pink smear; KZMart refused its hurt clip, so the dizzy stagger of its faint, down and up again
-MID = {"bee": 0.6, "seagull": 0.6, "hornbill": 0.6, "kingfisher": 0.6}  # flyers: the body's middle on this fraction of the cell, not the feet on FEET
+MID = {"bee": 0.6, "seagull": 0.6, "hornbill": 0.6, "kingfisher": 0.6, "bat": 0.6}  # flyers: the body's middle on this fraction of the cell, not the feet on FEET
 BAD_GATES = ("edge", "turn", "extra")  # not "background": a few off-key backdrop pixels, the keyed body is fine
 
 
@@ -378,9 +396,65 @@ def build(name):
         air()
 
 
+def stand(name, a, cut=212, low=24):
+    """The spider on the floor (feet line 304): KZMart drew it from above, only its front foot was down and the other
+    seven hung 20-60 px over the line. The body comes down `low` px, and each leg under row `cut` is made longer or
+    shorter until its foot is on the ground: a hand's breadth from the front feet (314) to the far ones (298). A foot
+    lifted in a step stays lifted; the key, and the jaws' feelers, only come down with the body"""
+    act, k = name.rsplit("_", 1)
+    w = float(np.interp(int(k), [6, 10], [1, 0])) if act == "faint" else 1  # on its back it lies on the line already
+    low = round(6 + (low - 6) * w)
+    H, W = a.shape[:2]
+    out = np.zeros_like(a, np.float32)
+    top = a.astype(np.float32); top[..., :3] *= top[..., 3:] / 255  # premultiplied: no dark fringe where rows are blended
+    legs = top.copy(); top[cut:] = 0
+    out[low:] = top[:H - low]
+    solid = a[..., 3] > 60; solid[:cut] = False
+    lab, n = ndimage.label(solid)
+    lab = np.where(np.arange(H)[:, None] >= cut, ndimage.grey_dilation(lab, size=(5, 5)), 0)  # their soft edges too
+    r, b = a[..., 0].astype(int), a[..., 2].astype(int)
+    bronze = (r > b + 30) & (r < 215) & solid
+    ys = np.arange(H, dtype=np.float32)
+    for i in range(1, n + 1):
+        m = lab == i
+        cols = np.flatnonzero((m & solid).any(0))
+        if not len(cols):
+            continue
+        x0, x1 = cols[0], cols[-1] + 1
+        foot = np.array([np.flatnonzero(m[:, x] & solid[:, x]).max() + 1 if (m[:, x] & solid[:, x]).any() else cut for x in range(x0, x1)])
+        key = (bronze & m)[:, x0:x1].any(0)
+        if x1 - x0 < 62:  # one leg, or the key on its cord
+            tips = [(int(foot.argmax()), int(foot.max()), key.sum() > 6 or (foot.max() < 237 and x0 > 274 and x1 < 353))]
+        else:  # legs that touch each other, the key or the belly: every low point of the outline is a foot
+            tips = [(x, int(foot[x]), key[max(0, x - 4):x + 5].any()) for x in range(len(foot))
+                    if foot[x] == foot[max(0, x - 14):x + 15].max() and foot[x] > cut + 12 and (x == 0 or foot[x - 1] != foot[x])]
+        if not tips:
+            tips = [(0, int(foot.max()), True)]
+        at = lambda y: float(np.interp(y, [cut, 240, 256, 266, 289, 304], [cut + low, 298, 300, 306, 309, 314]))  # noqa: E731
+        grow = [0 if still else ((at(y) - cut - low) / max(y - cut, 1) - 1) * w for _, y, still in tips]
+        px, gy = [], []  # a leg is stretched as a whole: the change from one to the next lies in the gap between them
+        for j, (x, _, _) in enumerate(tips):
+            before = (x - tips[j - 1][0]) * 0.4 if j else 99
+            after = (tips[j + 1][0] - x) * 0.4 if j + 1 < len(tips) else 99
+            px += [x - min(16, before), x + min(16, after)]; gy += [grow[j]] * 2
+        g = np.interp(np.arange(W) - x0, px, gy)
+        g[x0:x1] = np.minimum(g[x0:x1], (H - 5 - cut - low) / np.maximum(foot - cut, 1) - 1)  # none goes below the cell
+        for x in range(max(0, x0 - 3), min(W, x1 + 3)):
+            src = cut + (ys - cut - low) / (1 + g[x])
+            col = np.where(m[:, x, None], legs[:, x], 0)
+            y0 = np.clip(np.floor(src).astype(int), 0, H - 1); f = (src - y0)[:, None]
+            leg = col[y0] * (1 - f) + col[np.minimum(y0 + 1, H - 1)] * f
+            leg[ys < cut + low] = 0
+            out[:, x] = leg + out[:, x] * (1 - leg[:, 3:] / 255)
+    out[..., :3] /= np.maximum(out[..., 3:], 1) / 255
+    return out.clip(0, 255).astype(np.uint8)
+
+
 def write(fname, cells, anims, meta):
-    if fname.startswith(("seahorse", "mudskipper", "kingfisher", "horseshoe", "croc")):  # level 5's: a fast tail or wing keeps the backdrop's pink at its edge
+    if fname.startswith(("seahorse", "mudskipper", "kingfisher", "horseshoe", "croc", "bat", "cricket", "scorpion", "spider")):  # level 5's and 6's: a fast tail or wing keeps the backdrop's pink at its edge
         cells = {n: Image.fromarray(dark_rim(np.asarray(c).astype(np.float32)).clip(0, 255).astype(np.uint8)) for n, c in cells.items()}
+    if fname.startswith("spider"):
+        cells = {n: Image.fromarray(stand(n, np.asarray(c))) for n, c in cells.items()}
     cols = 4096 // CELL if CELL > 192 else COLS  # the boss: as many columns as 4096 px holds
     rows = -(-len(cells) // cols)
     assert CH * rows <= 4096, f"{fname}: {len(cells)} cells do not fit a 4096 px atlas"

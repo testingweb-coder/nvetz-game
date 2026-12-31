@@ -35,6 +35,7 @@ SFX_TAG = "<!-- sfx.js: the recorded sounds (Sfx.load fetches it; build_standalo
 LOOPS = ("sel-mochi", "sel-cheer", "sel-capybara", "sel-bird")
 QUALITY = {"logo.png": (None, 85), "title-fx.png": (95, 100), "menu-plate.jpg": (90, 85)} | {f"{n}.png": (75, 50) for n in LOOPS} | {f"goal-gate-{n}-anim.png": (70, 50) for n in ("kr", "km")} | {"goose.png": (76, 70)}
 QUALITY |= {f"fx-{n}.png": (75, 60) for n in ("burst", "dust", "fire", "gust", "hand", "hurt", "item", "kick", "paw", "slash", "whirl")} | {"hero-moves.png": (75, 60), "seahorse.png": (75, 60), "hero-power.png": (None, 85)}  # the effects and Mochi's moves: a third smaller, the same to the eye; flat light on clear ground is smallest lossless
+QUALITY |= {f"{n}.png": (75, 60) for n in ("spider", "spider-idle", "cricket", "scorpion", "down-6-anim", "goal-6-anim", "goal-gate-kv-anim", "level6-card-anim", "room-chime-anim")}  # level 6's big sheets: a third smaller, the same to the eye
 
 
 def webp_bytes(name, src=None):
@@ -128,7 +129,7 @@ def main():
     assert html.count(f'"{FILM}"') == 1, f"game.html names {FILM} more or less than once"
     html = html.replace(f'"{FILM}"', f'"data:video/mp4;base64,{base64.b64encode((FIN / FILM).read_bytes()).decode("ascii")}"')
     html = html.replace(PHASER_TAG, inline).replace(SFX_TAG, f"<script>{sfx}</script>")
-    for js in ("level1.js", "level2.js", "level3.js", "level4.js", "level5.js", "platformer.js"):  # the platform level's data and code
+    for js in ("level1.js", "level2.js", "level3.js", "level4.js", "level5.js", "level6.js", "platformer.js"):  # the platform level's data and code
         tag, code = f'<script src="{js}"></script>', (FIN / js).read_text(encoding="utf-8")
         assert html.count(tag) == 1 and "</script" not in code.lower(), f"game.html no longer loads {js} the expected way"
         html = html.replace(tag, f"<script>{code}</script>")

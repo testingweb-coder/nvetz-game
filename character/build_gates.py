@@ -14,12 +14,12 @@ from build_pop3 import key, unpink
 from build_select import FIN, ROOT, clip_frames
 
 CELLS, COLS, CELL_H = 12, 4, 540  # px high: the game draws a gate ~230 high in its 520 px view, up to 2.5x
-ART = {1: "kp", 2: "ko", 3: "kb", 4: "kr", 5: "km"}
-SPAN = {1: (0.4, 1.8, 6), 2: (1.3, 1.8, 6.2), 3: (0.4, 2.7, 5.6), 4: (0.4, 1.6, 6.4), 5: (0.4, 1.9, 6.6)}  # level: (s its shut picture is good from, s the door starts, s it is open)
+ART = {1: "kp", 2: "ko", 3: "kb", 4: "kr", 5: "km", 6: "kv"}
+SPAN = {1: (0.4, 1.8, 6), 2: (1.3, 1.8, 6.2), 3: (0.4, 2.7, 5.6), 4: (0.4, 1.6, 6.4), 5: (0.4, 1.9, 6.6), 6: (0.1, 1.0, 5.6)}  # level: (s its shut picture is good from, s the door starts, s it is open)
 
 # where a door moves in the clip (x0, y0, x1, y1): the rest is the same in every cell, off the open gate (a spark on gate 1's top, the
 # first picture's leaves on gate 2's trees)
-MOVES = {1: (0, 230, 1280, 720), 2: (430, 215, 850, 720), 5: (430, 206, 850, 720)}
+MOVES = {1: (0, 230, 1280, 720), 2: (430, 215, 850, 720), 5: (430, 206, 850, 720), 6: (470, 190, 815, 720)}
 
 
 def cut(rgb):
@@ -49,8 +49,13 @@ def build(n):
                 g = s[y0:y1, 488:796]; pink = np.minimum(g[..., 0], g[..., 2]) - g[..., 1].astype(float) > 25
                 g[pink] = np.broadcast_to(shots[-1][y, 488:796], g.shape)[pink]
             s[686:, 480:804] = s[20, 20]
+    if n == 6:  # its doorway stops short of the floor: down to it, dark until the light is all the way down
+        dark, light = np.median(shots[0][570:592, 545:555], (0, 1)) * 0.7, np.median(shots[-1][560:600, 520:760], (0, 1))
+        for s in shots:
+            g = s[604:657, 486:796].astype(float); pink = np.minimum(g[..., 0], g[..., 2]) - g[..., 1] > 12; pink &= g[..., 0] > 60; pink[18:, 16:294] |= (g[18:, 16:294, 0] > 170) & (np.minimum(g[..., 0], g[..., 2]) - g[..., 1] > -62)[18:, 16:294]
+            s[604:657, 486:796][pink] = light if s[596, 545:555].mean(0)[0] > 170 else dark
     cells = [cut(s) for s in shots]
-    if n == 5:  # the backdrop's pink between its leaves and roots
+    if n in (5, 6):  # the backdrop's pink between its leaves and roots
         for c in cells:
             v = c[..., :3].astype(int); over = np.clip(np.minimum(v[..., 0], v[..., 2]) - v[..., 1], 0, None)
             c[..., 0] -= over.astype(np.uint8); c[..., 2] -= over.astype(np.uint8)

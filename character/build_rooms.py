@@ -15,12 +15,12 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-from build_pop3 import hang, CLIP_K, FROM, LEAFY, WHOLE, alone, build, dark_rim, key, leafy, room_key, whole
+from build_pop3 import hang, CLIP_K, FROM, LEAFY, WHOLE, alone, build, dark_rim, key, leafy, room_key, whole, FIX
 from build_select import FIN, ROOT, clip_frames
 from teal import fire_plate
 
-AT = {}  # s of the clip its picture is taken at, where 2 is not the best
-OUT = {**{f"room{n}": f"pu-room{n}" for n in (1, 2, 3, 4, 5)}, **{f"clue{n}": f"clue-{n}" for n in (1, 2, 3, 4, 5)}, "special": "special-world"}
+AT = {"clue6": 5.8}  # s of the clip its picture is taken at, where 2 is not the best
+OUT = {**{f"room{n}": f"pu-room{n}" for n in range(1, 7)}, **{f"clue{n}": f"clue-{n}" for n in range(1, 7)}, "special": "special-world"}
 STAR = (slice(540, 660), slice(1100, 1220))
 PROPS = (("pu-cannon", 300), ("pu-shroom", 300))  # left to right in the picture: name, px high
 
@@ -43,6 +43,15 @@ def still(name, clip=None, t=2):
     return f
 
 
+def lift(f, n=48):
+    """room 6: its floor lies n px lower in the picture than the other rooms' (platformer.js ROOM_FLOOR): the picture moves up, its brick front goes on below, darker"""
+    for x0, x1, src in ((0, 190, 290), (1085, 1280, 692)):  # the black boulders in its two lower corners: bricks from the middle over them
+        w = np.clip(np.minimum(np.arange(x1 - x0) + (99 if x0 == 0 else 0), np.arange(x1 - x0)[::-1] + (99 if x1 == 1280 else 0)) / 12, 0, 1)[None, :, None] * np.clip(np.arange(80) / 8, 0, 1)[:, None, None]
+        f[640:, x0:x1] = f[640:, x0:x1] * (1 - w) + f[640:, src:src + x1 - x0].copy() * w
+    more = f[-n - 1:-1][::-1] * np.linspace(0.92, 0.55, n)[:, None, None]
+    return np.concatenate([f[n:], more])
+
+
 def props():
     a = key(still("props"))
     a[..., 3][a[..., 3] < 24] = 0
@@ -59,7 +68,8 @@ def props():
 
 def plate(name):
     f = still(name, ROOT / "pop3" / f"clip-{name}.mp4", FROM.get(name, 0))
-    a = whole(leafy(f.astype(np.float32))) if name in LEAFY else room_key(f, name) if name.startswith(("room-", "item-")) else key(f)
+    f = FIX.get(name, np.asarray)(f)
+    a = whole(leafy(f.astype(np.float32))) if name in LEAFY else room_key(f, name) if name.startswith(("room-", "item-")) and name not in WHOLE else key(f)
     if name != "room-cannon" and name not in LEAFY: a = alone(a, f, False)  # not its sparks
     if name in WHOLE: a = dark_rim(a)
     if name == "item-fire": a = hang(fire_plate(a))
@@ -86,4 +96,4 @@ if __name__ == "__main__":
     for name in sys.argv[1:] or [*OUT, "props"]:
         if name == "props": props()
         elif name.startswith(("room-", "goal-", "down-", "item-")): plate(name)
-        else: Image.fromarray((wide(still(name)) if name == "special" else still(name)).astype(np.uint8)).save(FIN / f"{OUT[name]}.jpg", quality=88, optimize=True); print(OUT[name])
+        else: Image.fromarray((wide(still(name)) if name == "special" else lift(still(name)) if name == "room6" else still(name)).astype(np.uint8)).save(FIN / f"{OUT[name]}.jpg", quality=88, optimize=True); print(OUT[name])

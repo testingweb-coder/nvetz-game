@@ -1,4 +1,4 @@
-// Audits final/level1-5.js for layout traps the jump check (platformer.js checkLevel) does not see:
+// Audits final/level1-6.js for layout traps the jump check (platformer.js checkLevel) does not see:
 //  - a hit-block too close to a raised surface (hill or platform): Mochi standing there, or jumping up onto it, has
 //    the block at body or head height, so it walls him in or bumps his head short of the top
 //  - a coin inside a hill, a block or a platform, or two coins / a coin and a Nvetz Mist on top of each other
@@ -20,7 +20,7 @@ const coinPoints = coins => coins.flatMap(c => {
 });
 
 let total = 0, before = null;
-for (const n of [1, 2, 3, 4, 5]) {
+for (const n of [1, 2, 3, 4, 5, 6]) {
   const L = load(n), out = [];
   // raised surfaces: where Mochi stands with his body above GROUND - BODY_H
   const raised = [...L.hills.map(([x0, x1, top]) => ({ x0, x1, top, what: `hill ${x0}-${x1} top ${top}` })),
@@ -63,7 +63,7 @@ for (const n of [1, 2, 3, 4, 5]) {
     if (x1 - x0 < (SLOW ? 150 : 190)) out.push(`${e.type} ${e.x0} walks only ${Math.round(x1 - x0)} px`);
   }
   const now = { "px of course": L.arena, "px per monster": -Math.round(L.arena / L.enemies.length), monsters: L.enemies.length,
-    chasers: L.enemies.filter(e => ["squirrel", "rooster", "seahorse", "monkey", "mudskipper"].includes(e.type)).length,
+    chasers: L.enemies.filter(e => ["squirrel", "rooster", "seahorse", "monkey", "mudskipper", "cricket"].includes(e.type)).length,
     "hills and platforms": L.hills.length + L.platforms.length, "px per flag": Math.round(L.arena / L.checkpoints.length) };
   for (const k in before) if (now[k] <= before[k]) out.push(`${Math.abs(now[k])} ${k}, after ${Math.abs(before[k])} in level ${n - 1}`);
   before = now;

@@ -237,7 +237,7 @@ def names(H=150):
     from pathlib import Path
     from build_pop3 import key
     from build_select import ROOT, clip_frames
-    for n in range(1, 6):
+    for n in range(1, 7):
         clip = ROOT / f"hud3/names/{n}.mp4"
         if not clip.exists(): continue
         if n == 3:  # purple on magenta, and the picture grows: its first moment, cut from outside in
@@ -249,6 +249,9 @@ def names(H=150):
         rim = ndimage.distance_transform_edt(a[..., 3] > 24) < (2.5 if n == 3 else 4)  # what the magenta left on the gold rim
         over = np.clip(a[..., 2] - np.minimum(a[..., 0], a[..., 1]) * 0.62, 0, None) * rim
         a[..., 2] -= over
+        if n == 6:  # the cobweb, thin lines the magenta shows through: white again
+            thick = ndimage.binary_dilation(ndimage.binary_opening(a[..., 3] > 150, iterations=4), iterations=5)
+            a[~thick, :3] = 226, 234, 238
         im = Image.fromarray(a.clip(0, 255).astype(np.uint8)); im = im.crop(im.getchannel("A").point(lambda v: 255 * (v > 24)).getbbox())
         im = im.resize((round(im.width * H / im.height), H), Image.LANCZOS); im.save(f"final/hud-name-{n}.png", optimize=True); print(n, im.size)
 

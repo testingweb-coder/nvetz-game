@@ -2179,11 +2179,11 @@ class Game extends Phaser.Scene {
     this.tweens.add({ targets: plate, scale, alpha: 1, duration: 240, ease: "Back.easeOut" });
     this.tweens.add({ targets: plate, alpha: 0, y: y - 12, delay: ms, duration: 300, onComplete: () => plate.destroy() });
     this.movePlate(plate, parts[0]);
-    const bar = this.bossHud; // the boss's bar has the same place: it waits until the plate is gone, a beaten boss's stays away
+    const bar = this.bossHud; // the boss's bar has the same place: it waits until the plate is gone, a beaten boss's stays away (no boss yet: its pictures are still on their way)
     if (!bar) return;
     this.tweens.killTweensOf(bar);
     for (const o of bar) o.setAlpha(0);
-    if (this.boss.hp > 0) this.tweens.add({ targets: bar, alpha: 1, delay: ms + 150, duration: 250 });
+    if (!this.boss || this.boss.hp > 0) this.tweens.add({ targets: bar, alpha: 1, delay: ms + 150, duration: 250 });
   }
 
   // a boss's two drawn plates, DEFEAT THE BUFFALO! (goal-N.png) and BUFFALO DEFEATED! (down-N.png, both build_goal_plates.py),
